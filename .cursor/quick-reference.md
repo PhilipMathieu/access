@@ -16,9 +16,6 @@ uv pip install -r requirements.txt
 
 ### Data Management
 ```bash
-# Pull data with DVC
-dvc pull
-
 # Download OSMnx graphs
 python src/download_graphs.py
 ```
