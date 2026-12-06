@@ -364,7 +364,7 @@ def create_ejblocks(
     # Calculate population density
     logger.info("Calculating population density")
     merge["POPDENSE"] = merge["P1_001N"].astype(np.float64) / merge["ALAND20"].astype(np.float64)
-    merge["POPDENSE"].replace(np.inf, np.nan, inplace=True)
+    merge["POPDENSE"] = merge["POPDENSE"].replace(np.inf, np.nan)
 
     # Dissolve blocks (aggregate by GEOID20)
     logger.info("Dissolving blocks")

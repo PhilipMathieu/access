@@ -49,7 +49,7 @@ access/
 
 ### Environment Management
 - **uv**: Primary environment and package management (see `pyproject.toml`)
-- Python version: 3.10 (specified in `.python-version`)
+- Python version: 3.13 (specified in `.python-version`)
 - Virtual environment: `.venv/` (created with `uv venv`)
 
 ### Data Version Control
@@ -160,9 +160,9 @@ The notebooks follow a numbered sequence:
    uv pip install -r requirements.txt  # Alternative: install from requirements.txt
    ```
 
-3. Install Python 3.10 (if needed):
+3. Install Python 3.13 (if needed):
    ```bash
-   uv python install 3.10
+   uv python install 3.13
    ```
 
 ### Data Setup

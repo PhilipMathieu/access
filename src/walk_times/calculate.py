@@ -40,7 +40,7 @@ def load_graph(
     G = ox.load_graphml(str(graph_path))
 
     logger.info(f"Projecting graph to {crs}")
-    G = ox.project_graph(G, crs)
+    G = ox.project_graph(G, to_crs=crs)
 
     return G
 

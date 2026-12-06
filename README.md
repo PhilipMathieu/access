@@ -94,9 +94,9 @@ This project uses `uv` for Python environment and package management.
    curl -LsSf https://astral.sh/uv/install.sh | sh
    ```
 
-2. Install Python 3.10 (if needed):
+2. Install Python 3.13 (if needed):
    ```bash
-   uv python install 3.10
+   uv python install 3.13
    ```
 
 ### Setup

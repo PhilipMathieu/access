@@ -19,7 +19,7 @@ args = parser.parse_args()
 if __name__ == "__main__":
     # load graph and create geodataframe with nodes
     G = ox.load_graphml(args.graph)
-    G = ox.project_graph(G, "EPSG:3857")
+    G = ox.project_graph(G, to_crs="EPSG:3857")
     gdf_nodes = ox.graph_to_gdfs(G, edges=False).reset_index()
     print("Loaded", args.graph)
 

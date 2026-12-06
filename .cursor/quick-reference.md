@@ -68,7 +68,7 @@ python src/find_centroids.py -g data/graphs/maine_walk.graphml input.shp -o _cus
 
 ## Important Notes
 
-- Python 3.10 (specified in `.python-version`)
+- Python 3.13 (specified in `.python-version`)
 - Package manager: `uv`
 - Virtual environment: `.venv/`
 - Coordinate system: EPSG:3857 (Web Mercator)

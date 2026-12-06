@@ -97,7 +97,7 @@ class TestCalculate:
     """Tests for calculate module."""
 
     @patch("walk_times.calculate.ox.load_graphml")
-    @patch("walk_times.calculate.ox.project_graph")
+    @patch("walk_times.calculate.ox.project_graph", autospec=True)
     def test_load_graph(self, mock_project, mock_load, sample_graph):
         """Test loading and projecting graph."""
         mock_load.return_value = sample_graph
