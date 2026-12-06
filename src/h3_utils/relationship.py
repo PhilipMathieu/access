@@ -1,217 +1,182 @@
-"""H3 relationship file generation."""
+"""Block-to-H3 crosswalk on the h3 v4 API.
+
+For each census block, the candidate cells are every cell the block overlaps
+(``h3.h3shape_to_cells_experimental(..., contain="overlap")``). Each candidate
+hexagon is intersected with the block in an equal-area CRS (EPSG:26919 by
+default) and the intersection area, divided by the block's area, is that
+cell's share of the block. Zero-area slivers are dropped and each block's
+fractions are renormalized to sum to 1.
+
+There is no sub-block population, so ``pop_fraction`` equals
+``area_fraction``: a block's residents are spread over its cells by area.
+"""
 
 import logging
+from collections.abc import Iterable
 from pathlib import Path
 
 import geopandas as gpd
-
-# Import h3 library directly (local h3 package is not installed as top-level)
-import h3 as h3_lib
+import h3
+import numpy as np
 import pandas as pd
-from tqdm import tqdm
+import shapely
 
-from config.defaults import (
-    DEFAULT_CRS,
-    DEFAULT_H3_RESOLUTION_AREA,
-    DEFAULT_H3_RESOLUTION_POPULATION,
-)
-from config.regions import RegionConfig
-
-tqdm.pandas()
+from config.defaults import DEFAULT_EQUAL_AREA_CRS, DEFAULT_H3_RESOLUTIONS_MAP
 
 logger = logging.getLogger(__name__)
 
+GEOGRAPHIC_CRS = "EPSG:4326"
+CROSSWALK_COLUMNS = ["GEOID20", "h3id", "res", "area_fraction", "pop_fraction"]
+DEFAULT_SLIVER_TOLERANCE = 1e-9
 
-def get_boundary_tiles(row, resolution: int) -> list:
-    """Get H3 tiles from polygon boundary coordinates.
 
-    Args:
-        row: GeoDataFrame row with geometry
-        resolution: H3 resolution level
+def cells_for_geometry(geom: shapely.Geometry, res: int) -> list[str]:
+    """Return every H3 cell at ``res`` that overlaps ``geom`` (lng/lat, EPSG:4326).
 
-    Returns:
-        List of H3 tile IDs
+    Polygons, MultiPolygons and holes are handled by ``h3.geo_to_h3shape``,
+    which reads the shapely ``__geo_interface__``.
     """
-    try:
-        coords = list(row["geometry"].exterior.coords)
-    except AttributeError:
-        coords = [coord for poly in row["geometry"].geoms for coord in list(poly.exterior.coords)]
-    h3ids = [h3_lib.geo_to_h3(lat, lng, resolution) for lng, lat in coords]
-    return list(set(h3ids))
+    if geom is None or geom.is_empty:
+        return []
+    shape = h3.geo_to_h3shape(geom)
+    return list(h3.h3shape_to_cells_experimental(shape, res, contain="overlap"))
 
 
-def calculate_h3_fractions(
-    blocks_gdf: gpd.GeoDataFrame,
-    resolution: int,
-    method: str = "area",
+def hex_polygons(h3ids: Iterable[str], crs: str = GEOGRAPHIC_CRS) -> gpd.GeoSeries:
+    """Build hexagon polygons for ``h3ids`` from ``h3.cell_to_boundary``.
+
+    Returns a GeoSeries indexed by h3id, in ``crs`` (EPSG:4326 by default).
+    """
+    ids = list(h3ids)
+    # cell_to_boundary returns (lat, lng) pairs; shapely wants (x=lng, y=lat).
+    polys = [shapely.Polygon([(lng, lat) for lat, lng in h3.cell_to_boundary(c)]) for c in ids]
+    series = gpd.GeoSeries(polys, index=pd.Index(ids, name="h3id"), crs=GEOGRAPHIC_CRS)
+    return series if crs == GEOGRAPHIC_CRS else series.to_crs(crs)
+
+
+def build_crosswalk(
+    blocks: gpd.GeoDataFrame,
+    res: int,
+    geoid_col: str = "GEOID20",
+    area_crs: str = DEFAULT_EQUAL_AREA_CRS,
+    sliver_tolerance: float = DEFAULT_SLIVER_TOLERANCE,
 ) -> pd.DataFrame:
-    """Calculate H3 fractions for blocks.
+    """Build the block-to-hex crosswalk at one resolution.
 
     Args:
-        blocks_gdf: GeoDataFrame with blocks and geometry
-        resolution: H3 resolution level
-        method: "area" or "population" (default: "area")
+        blocks: Block polygons with a ``geoid_col`` column and a CRS.
+        res: H3 resolution.
+        geoid_col: Block identifier column (default ``GEOID20``).
+        area_crs: Equal-area CRS for intersections (default EPSG:26919).
+        sliver_tolerance: Pieces whose share of the block is at or below this
+            are dropped before renormalizing.
 
     Returns:
-        DataFrame with GEOID20, h3id, and fraction columns
+        DataFrame with ``GEOID20``, ``h3id``, ``res``, ``area_fraction`` and
+        ``pop_fraction``; each block's fractions sum to 1. ``attrs`` holds
+        diagnostics: ``max_raw_deviation`` (largest ``|sum - 1|`` of the
+        unnormalized fractions over blocks), ``n_slivers_dropped`` and
+        ``n_blocks``.
     """
-    logger.info(f"Calculating H3 fractions using {method} method at resolution {resolution}")
+    if blocks.crs is None:
+        raise ValueError("blocks must have a CRS")
+    if blocks[geoid_col].duplicated().any():
+        raise ValueError(f"{geoid_col} must be unique")
 
-    # Polyfill blocks
-    logger.info("Polyfilling blocks")
-    blocks = blocks_gdf[["GEOID20", "geometry"]].h3.polyfill(resolution)
+    geoids = blocks[geoid_col].astype(str).to_numpy()
+    geoms_ll = blocks.geometry.to_crs(GEOGRAPHIC_CRS)
+    geoms_ll = shapely.make_valid(geoms_ll.to_numpy())
+    geoms_eq = shapely.make_valid(blocks.geometry.to_crs(area_crs).to_numpy())
 
-    # Add boundary tiles
-    logger.info("Adding boundary tiles")
-    blocks["h3_boundary"] = blocks.progress_apply(
-        lambda row: get_boundary_tiles(row, resolution), axis=1
+    # Candidate (block, cell) pairs. One h3 call per block; everything after is vectorized.
+    cell_lists = [cells_for_geometry(g, res) for g in geoms_ll]
+    counts = np.fromiter((len(c) for c in cell_lists), dtype=np.int64, count=len(cell_lists))
+    block_idx = np.repeat(np.arange(len(cell_lists)), counts)
+    pair_cells = np.array([c for cells in cell_lists for c in cells], dtype=object)
+
+    unique_cells, cell_idx = np.unique(pair_cells, return_inverse=True)
+    hexes_eq = hex_polygons(unique_cells, crs=area_crs).to_numpy()
+
+    inter_area = shapely.area(shapely.intersection(geoms_eq[block_idx], hexes_eq[cell_idx]))
+    block_area = shapely.area(geoms_eq)
+
+    pairs = pd.DataFrame(
+        {
+            "block": block_idx,
+            "h3id": pair_cells.astype(str),
+            "raw": inter_area / block_area[block_idx],
+        }
     )
-    blocks["h3ids"] = (blocks["h3_polyfill"] + blocks["h3_boundary"]).apply(set).apply(list)
+    raw_sum = pairs.groupby("block")["raw"].sum().reindex(range(len(geoids)), fill_value=0.0)
+    max_dev = float(np.abs(raw_sum.to_numpy() - 1.0).max()) if len(raw_sum) else 0.0
 
-    # Calculate fractions
-    if method == "area":
-        logger.info("Calculating area fractions")
-        blocks = blocks.to_crs(DEFAULT_CRS)
+    keep = pairs["raw"] > sliver_tolerance
+    n_dropped = int((~keep).sum())
+    pairs = pairs[keep].copy()
 
-        def calculate_area_fraction(row):
-            h3ids = pd.DataFrame.from_records(
-                [{"fraction": 0, "h3id": tile} for tile in row["h3ids"]], index="h3id"
-            )
-            h3ids = h3ids.h3.h3_to_geo_boundary().to_crs(DEFAULT_CRS)
-            h3ids["fraction"] = (
-                h3ids["geometry"].intersection(row["geometry"]).area / row["geometry"].area
-            )
-            return list(zip(h3ids.index.values, h3ids["fraction"], strict=False))
-
-        blocks["h3_fraction"] = blocks.progress_apply(calculate_area_fraction, axis=1)
-
-    elif method == "population":
-        logger.info("Calculating population fractions")
-        blocks = blocks.to_crs(DEFAULT_CRS)
-
-        def calculate_population_fraction(row):
-            population = row["P1_001N"]
-            h3ids = pd.DataFrame(
-                {"POPULATION": [population for tile in row["h3ids"]]}, index=row["h3ids"]
-            )
-            h3ids = h3ids.h3.h3_to_geo_boundary().to_crs(DEFAULT_CRS)
-            fraction = h3ids["geometry"].intersection(row["geometry"]).area / row["geometry"].area
-            h3ids["POPULATION"] = population * fraction
-            return [
-                {tile["index"]: tile["POPULATION"]}
-                for tile in h3ids[["POPULATION"]].reset_index().to_dict("records")
-            ]
-
-        blocks["h3_population"] = blocks.progress_apply(calculate_population_fraction, axis=1)
-        blocks = blocks.explode("h3_population")
-        blocks["h3id"] = blocks["h3_population"].apply(lambda x: list(x.keys())[0])
-        blocks["population_fraction"] = blocks["h3_population"].apply(lambda x: list(x.values())[0])
-
-        # Group by h3id and sum population fractions
-        result = blocks.groupby("h3id", as_index=False).sum(numeric_only=True)
-        result = result[["h3id", "population_fraction"]].rename(
-            columns={"population_fraction": "h3_fraction"}
-        )
-        return result
-
-    # Explode for area method
-    blocks_explode = blocks[["GEOID20", "h3_fraction"]].explode("h3_fraction")
-    blocks_explode["h3id"] = blocks_explode["h3_fraction"].apply(lambda x: x[0])
-    blocks_explode["h3_fraction"] = blocks_explode["h3_fraction"].apply(lambda x: x[1])
-
-    return blocks_explode[["GEOID20", "h3id", "h3_fraction"]]
-
-
-def generate_h3_relationship_area(
-    blocks_path: str | Path,
-    output_path: str | Path,
-    resolution: int = DEFAULT_H3_RESOLUTION_AREA,
-    region_config: RegionConfig | None = None,  # noqa: ARG001
-) -> pd.DataFrame:
-    """Generate H3 relationship file using area fractions.
-
-    Args:
-        blocks_path: Path to blocks shapefile
-        output_path: Path to save relationship CSV file
-        resolution: H3 resolution level (default: 8)
-        region_config: Optional region configuration (currently unused but reserved for future)
-
-    Returns:
-        DataFrame with relationship data
-    """
-    logger.info(f"Generating H3 relationship file (area method) at resolution {resolution}")
-
-    if str(blocks_path).endswith(".parquet"):
-        blocks_raw = gpd.read_parquet(str(blocks_path))
-    else:
-        blocks_raw = gpd.read_file(str(blocks_path))  # Fallback for existing shapefiles
-    result = calculate_h3_fractions(blocks_raw, resolution, method="area")
-
-    logger.info(f"Saving relationship file to {output_path}")
-    output_path = Path(output_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    if str(output_path).endswith(".parquet"):
-        result.to_parquet(output_path, index=False)
-    else:
-        result.to_csv(output_path, index=False)  # Fallback for CSV output
-
-    return result
-
-
-def generate_h3_relationship_population(
-    blocks_path: str | Path,
-    output_path: str | Path,
-    resolution: int = DEFAULT_H3_RESOLUTION_POPULATION,
-    census_api_key: str | None = None,
-    region_config: RegionConfig | None = None,
-) -> pd.DataFrame:
-    """Generate H3 relationship file using population-weighted fractions.
-
-    Args:
-        blocks_path: Path to blocks shapefile
-        output_path: Path to save relationship CSV file
-        resolution: H3 resolution level (default: 8)
-        census_api_key: Census API key (required if blocks don't have P1_001N)
-        region_config: Optional region configuration (used to get state_fips if needed)
-
-    Returns:
-        DataFrame with relationship data
-    """
-    logger.info(f"Generating H3 relationship file (population method) at resolution {resolution}")
-
-    if str(blocks_path).endswith(".parquet"):
-        blocks_raw = gpd.read_parquet(str(blocks_path))
-    else:
-        blocks_raw = gpd.read_file(str(blocks_path))  # Fallback for existing shapefiles
-
-    # Check if population data exists
-    if "P1_001N" not in blocks_raw.columns:
-        if not census_api_key:
-            raise ValueError("census_api_key required if blocks don't have P1_001N column")
-
-        # Get state FIPS from region_config or extract from GEOID20
-        if region_config:
-            state_fips = region_config.state_fips
-        else:
-            # Extract state FIPS from first GEOID20
-            state_fips = blocks_raw["GEOID20"].iloc[0][:2]
-
-        logger.info(f"Fetching census population data for state FIPS: {state_fips}")
-        from merging.analysis import fetch_census_data
-
-        census_data = fetch_census_data(census_api_key, state_fips)
-        blocks_raw = blocks_raw.merge(
-            census_data, left_on="GEOID20", right_on="GEOID20", how="left"
+    missing = sorted(set(range(len(geoids))) - set(pairs["block"]))
+    if missing:
+        raise ValueError(
+            f"{len(missing)} block(s) got no H3 cell with positive area, e.g. {geoids[missing[0]]}"
         )
 
-    result = calculate_h3_fractions(blocks_raw, resolution, method="population")
+    pairs["area_fraction"] = pairs["raw"] / pairs.groupby("block")["raw"].transform("sum")
+    out = pd.DataFrame(
+        {
+            "GEOID20": geoids[pairs["block"].to_numpy()],
+            "h3id": pairs["h3id"].to_numpy(),
+            "res": np.int8(res),
+            "area_fraction": pairs["area_fraction"].to_numpy(),
+        }
+    )
+    out["pop_fraction"] = out["area_fraction"]
+    out = out.sort_values(["GEOID20", "h3id"], ignore_index=True)
+    out.attrs.update(
+        {"max_raw_deviation": max_dev, "n_slivers_dropped": n_dropped, "n_blocks": len(geoids)}
+    )
+    logger.info(
+        f"H3 res {res}: {len(geoids):,} blocks -> {len(out):,} block-cell pairs, "
+        f"{out['h3id'].nunique():,} cells; max pre-normalization deviation {max_dev:.3g}, "
+        f"{n_dropped} sliver(s) dropped"
+    )
+    return out
 
-    logger.info(f"Saving relationship file to {output_path}")
-    output_path = Path(output_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    if str(output_path).endswith(".parquet"):
-        result.to_parquet(output_path, index=False)
-    else:
-        result.to_csv(output_path, index=False)  # Fallback for CSV output
 
-    return result
+def crosswalk_path(output_dir: str | Path, state_fips: str, res: int) -> Path:
+    """Path of the crosswalk parquet for one state and resolution."""
+    return Path(output_dir) / f"tl_2020_{state_fips}_tabblock20_h3_{res}.parquet"
+
+
+def read_blocks(blocks_path: str | Path) -> gpd.GeoDataFrame:
+    """Read block polygons from GeoParquet or any file GDAL reads (shapefile zip, GeoJSON)."""
+    if str(blocks_path).endswith(".parquet"):
+        return gpd.read_parquet(str(blocks_path))
+    return gpd.read_file(str(blocks_path))
+
+
+def generate_h3_crosswalks(
+    blocks_path: str | Path,
+    output_dir: str | Path,
+    state_fips: str,
+    resolutions: Iterable[int] = DEFAULT_H3_RESOLUTIONS_MAP,
+    area_crs: str = DEFAULT_EQUAL_AREA_CRS,
+) -> dict[int, Path]:
+    """Build and write the block-to-hex crosswalk at each resolution (pipeline step 5).
+
+    Writes ``{output_dir}/tl_2020_{state_fips}_tabblock20_h3_{res}.parquet``.
+
+    Returns:
+        Mapping of resolution to the parquet path written.
+    """
+    blocks = read_blocks(blocks_path)[["GEOID20", "geometry"]]
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    written = {}
+    for res in resolutions:
+        xwalk = build_crosswalk(blocks, res, area_crs=area_crs)
+        path = crosswalk_path(output_dir, state_fips, res)
+        xwalk.to_parquet(path, index=False)
+        logger.info(f"Wrote H3 res {res} crosswalk: {path}")
+        written[res] = path
+    return written

@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from dotenv import load_dotenv
 
-from config.defaults import DEFAULT_H3_RESOLUTION_AREA, DEFAULT_TRAVEL_SPEED, DEFAULT_TRIP_TIMES
+from config.defaults import DEFAULT_H3_RESOLUTIONS_MAP, DEFAULT_TRAVEL_SPEED, DEFAULT_TRIP_TIMES
 from config.inputs import (
     CENSUS_PL_INPUT,
     EQUITY_SOURCES,
@@ -32,7 +32,7 @@ from config.inputs import (
 )
 from config.regions import get_region_config
 from exceptions import DataError, ProcessingError, ValidationError
-from h3_utils.relationship import generate_h3_relationship_area
+from h3_utils.relationship import generate_h3_crosswalks
 from merging.analysis import create_ejblocks
 from merging.blocks import dissolve_blocks, merge_walk_times
 from utils.validation import (
@@ -373,20 +373,16 @@ def run_pipeline(
         logger.info("=" * 70)
 
         try:
-            blocks_path = region_config.get_blocks_path(with_nodes=False)
-            h3_output = Path(
-                f"data/blocks/tl_2020_{region_config.state_fips}_tabblock20_h3_{DEFAULT_H3_RESOLUTION_AREA}.parquet"
+            written = generate_h3_crosswalks(
+                blocks_path=region_config.get_blocks_path(with_nodes=False),
+                output_dir=region_config.data_root / "blocks",
+                state_fips=region_config.state_fips,
+                resolutions=DEFAULT_H3_RESOLUTIONS_MAP,
             )
-
-            generate_h3_relationship_area(
-                blocks_path=blocks_path,
-                output_path=h3_output,
-                resolution=DEFAULT_H3_RESOLUTION_AREA,
-                region_config=region_config,
-            )
-            logger.info(f"✓ H3 relationship file generated: {h3_output}")
+            for res, path in written.items():
+                logger.info(f"✓ H3 res {res} crosswalk generated: {path}")
         except Exception as e:
-            logger.error(f"✗ Error generating H3 relationship file: {e}")
+            logger.error(f"✗ Error generating H3 crosswalks: {e}", exc_info=True)
             success = False
     else:
         logger.info("Skipping H3 processing step")

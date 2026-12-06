@@ -233,21 +233,27 @@ generate_all_figures(
 
 ### H3 (`src/h3_utils/`)
 
-H3 hexagon spatial indexing:
+Block-to-hex crosswalk and rollup on the h3 v4 API. Blocks stay the analytic unit; hexes are for maps and regional figures.
 
 ```python
-from h3_utils.relationship import generate_h3_relationship_area
-from h3_utils.joins import h3_join
+import geopandas as gpd
+import pandas as pd
+from h3_utils import generate_h3_crosswalks, rollup
 
-# Generate H3 relationship file
-generate_h3_relationship_area(
+# Pipeline step 5: write data/blocks/tl_2020_23_tabblock20_h3_{8,9}.parquet
+# (GEOID20, h3id, res, area_fraction, pop_fraction; areas in EPSG:26919)
+generate_h3_crosswalks(
     blocks_path="data/blocks/tl_2020_23_tabblock20.zip",
-    output_path="data/blocks/tl_2020_23_tabblock20_h3_10.csv",
-    resolution=10,
+    output_dir="data/blocks",
+    state_fips="23",
+    resolutions=[8, 9],
 )
 
-# Join data with H3 relationship file
-df_h3 = h3_join("data/joins/ejblocks.shp.zip", resolution=6)
+# Roll block results up to res-8 hexes: counts are split and summed,
+# shares and walk times are population-weighted means
+ejblocks = gpd.read_parquet("data/joins/ejblocks.parquet")
+xwalk = pd.read_parquet("data/blocks/tl_2020_23_tabblock20_h3_8.parquet")
+hexes = rollup(ejblocks, xwalk, res=8, flag_cols=["AC_10_bool"], disadvantaged_col="TC_bool")
 ```
 
 ### Configuration (`src/config/`)
