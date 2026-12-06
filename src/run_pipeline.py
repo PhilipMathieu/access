@@ -22,6 +22,14 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from dotenv import load_dotenv
 
 from config.defaults import DEFAULT_H3_RESOLUTION_AREA, DEFAULT_TRAVEL_SPEED, DEFAULT_TRIP_TIMES
+from config.inputs import (
+    CENSUS_PL_INPUT,
+    EQUITY_SOURCES,
+    RELATIONSHIP_INPUT,
+    equity_path,
+    equity_source,
+    input_path,
+)
 from config.regions import get_region_config
 from exceptions import DataError, ProcessingError, ValidationError
 from h3_utils.relationship import generate_h3_relationship_area
@@ -48,7 +56,7 @@ logger = logging.getLogger(__name__)
 load_dotenv()
 
 
-def check_required_files(region_config) -> bool:
+def check_required_files(region_config, equity_source_key: str = "cejst1") -> bool:
     """Check that all required input files exist."""
     logger.info("Checking required files...")
 
@@ -56,8 +64,8 @@ def check_required_files(region_config) -> bool:
         ("Graph", Path("data/graphs/maine_walk.graphml")),
         ("Blocks", region_config.get_blocks_path(with_nodes=True)),
         ("Conserved Lands", Path("data/conserved_lands/Maine_Conserved_Lands_with_nodes.shp.zip")),
-        ("CEJST", Path("data/cejst-me.zip")),
-        ("Relationship File", region_config.get_relationship_file_path()),
+        (f"Equity source ({equity_source_key})", equity_path(equity_source_key)),
+        ("Relationship File", input_path(RELATIONSHIP_INPUT)),
     ]
 
     missing_files = []
@@ -85,8 +93,9 @@ def run_pipeline(
     skip_h3: bool = False,
     n_jobs: int = -1,
     results_version: str | None = None,
-    equity_flag: str = "TC",
+    equity_flag: str | None = None,
     assignment: str = "ceil_weighted",
+    equity_source_key: str = "cejst1",
 ) -> bool:
     """Run the complete analysis pipeline.
 
@@ -100,8 +109,12 @@ def run_pipeline(
         skip_h3: Skip H3 processing step
         n_jobs: Number of parallel workers for walk times (-1 = all CPUs, 1 = serial)
         results_version: If set, the analysis step writes results/<version>/results.json
-        equity_flag: Tract disadvantaged flag, "TC" (v1) or "SN_C"
-        assignment: Tract-to-block rule, "ceil_weighted" (v1) or "largest_overlap"
+        equity_flag: Tract disadvantaged flag; None means the source's default
+            ("TC" for cejst1, "SN_C" for cejst2, "RPL_EJI" for eji2024)
+        assignment: Tract-to-block rule for 2010-tract sources, "ceil_weighted" (v1)
+            or "largest_overlap"
+        equity_source_key: "cejst1" (v1), "cejst2" or "eji2024"; paths come from
+            data/manifest.toml via config.inputs
 
     Returns:
         True if pipeline completed successfully, False otherwise
@@ -122,15 +135,26 @@ def run_pipeline(
 
     logger.info(f"Processing state: {region_config.state_name} (FIPS: {region_config.state_fips})")
 
+    # Equity source, flag and pinned input paths (from data/manifest.toml)
+    source = equity_source(equity_source_key)
+    equity_flag = equity_flag or source.default_flag
+    if equity_flag not in source.flags:
+        logger.error(f"--equity-flag {equity_flag} is not valid for {equity_source_key}")
+        return False
+    cejst_path = equity_path(equity_source_key)
+    relationship_path = input_path(RELATIONSHIP_INPUT)
+    pinned_census = input_path(CENSUS_PL_INPUT)
+    census_path: Path | None = pinned_census if pinned_census.exists() else None
+
     # Check required files
-    if not check_required_files(region_config):
+    if not check_required_files(region_config, equity_source_key):
         return False
 
     # Get Census API key
     if census_api_key is None:
         census_api_key = os.getenv("CENSUS_API_KEY")
 
-    if not census_api_key and not skip_analysis:
+    if not census_api_key and census_path is None and not skip_analysis:
         logger.error("CENSUS_API_KEY not found. Set it in .env file or pass as argument.")
         logger.error("Skipping analysis step. Set skip_analysis=True to skip this check.")
         return False
@@ -239,19 +263,21 @@ def run_pipeline(
             # Validation checkpoint: Validate input files
             logger.info("Validating input files for ejblocks creation...")
             validate_file_exists(blocks_path, "Dissolved blocks file")
-            validate_file_exists(Path("data/cejst-me.zip"), "CEJST file")
-            validate_file_exists(region_config.get_relationship_file_path(), "Relationship file")
+            validate_file_exists(cejst_path, f"Equity file ({equity_source_key})")
+            validate_file_exists(relationship_path, "Relationship file")
 
             create_ejblocks(
                 blocks_path=blocks_path,
                 census_api_key=census_api_key,
-                cejst_path="data/cejst-me.zip",
-                relationship_file_path=region_config.get_relationship_file_path(),
+                cejst_path=cejst_path,
+                relationship_file_path=relationship_path,
                 output_path=ejblocks_output,
                 state_fips=region_config.state_fips,
                 region_config=region_config,
                 flag=equity_flag,
                 assignment=assignment,
+                equity_source=equity_source_key,
+                census_path=census_path,
             )
 
             # Validation checkpoint: Validate ejblocks output
@@ -270,26 +296,30 @@ def run_pipeline(
                 record = ejblocks_record(
                     ejblocks_gdf,
                     results_version,
-                    description=f"Pipeline run ({equity_flag}, {assignment}).",
+                    description=f"Pipeline run ({source.label}, {equity_flag}, {assignment}).",
                     method={
-                        "equity_flag": f"CEJST, {equity_flag} via "
-                        "merging.analysis.process_cejst_data",
+                        "equity_flag": f"{source.label}, {equity_flag} via "
+                        "merging.analysis.create_ejblocks",
+                        "equity_source": equity_source_key,
                         "flag": equity_flag,
-                        "assignment": assignment,
+                        "assignment": (
+                            assignment
+                            if source.tract_vintage == 2010
+                            else "nested (2020 tracts, GEOID20[:11])"
+                        ),
                         "population": "2020 P.L. 94-171 P1_001N",
                         "access": "AC_s > 0 for any s <= t (cumulative over trip-time bins)",
                         "trip_times": DEFAULT_TRIP_TIMES,
                     },
                     inputs={
-                        "cejst": input_record("data/cejst-me.zip"),
-                        "relationship_2010_2020": input_record(
-                            region_config.get_relationship_file_path()
-                        ),
+                        "equity": input_record(cejst_path),
+                        "relationship_2010_2020": input_record(relationship_path),
                         "ejblocks": input_record(ejblocks_output),
                     },
                     trip_times=DEFAULT_TRIP_TIMES,
                     source=f"src/run_pipeline.py --results-version {results_version} "
-                    f"--equity-flag {equity_flag} --assignment {assignment}",
+                    f"--equity-source {equity_source_key} --equity-flag {equity_flag} "
+                    f"--assignment {assignment}",
                 )
                 logger.info(f"✓ Wrote results: {write_record(record)}")
         except (DataError, ValidationError, ProcessingError) as e:
@@ -404,7 +434,18 @@ def main():
         help="Write results/<version>/results.json (2x2 at 10 and 60 min, MANOVA) "
         "in the analysis step",
     )
-    parser.add_argument("--equity-flag", choices=["TC", "SN_C"], default="TC")
+    parser.add_argument(
+        "--equity-source",
+        choices=list(EQUITY_SOURCES),
+        default="cejst1",
+        help="Equity layer: cejst1 (v1, default), cejst2 or eji2024",
+    )
+    parser.add_argument(
+        "--equity-flag",
+        choices=["TC", "SN_C", "RPL_EJI"],
+        default=None,
+        help="Tract flag (default: TC for cejst1, SN_C for cejst2, RPL_EJI for eji2024)",
+    )
     parser.add_argument(
         "--assignment", choices=["ceil_weighted", "largest_overlap"], default="ceil_weighted"
     )
@@ -423,6 +464,7 @@ def main():
         results_version=args.results_version,
         equity_flag=args.equity_flag,
         assignment=args.assignment,
+        equity_source_key=args.equity_source,
     )
 
     sys.exit(0 if success else 1)
