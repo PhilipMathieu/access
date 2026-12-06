@@ -1,0 +1,139 @@
+{
+  "version": "v1",
+  "description": "Published 2023 run (notebook 4 outputs). Statistics recomputed from the published counts; 'published' holds the values as printed in the notebook.",
+  "rerunnable": false,
+  "not_rerunnable_reason": "Block-level inputs (2023 walk times, conserved lands, OSM graph) were pinned only by DVC and are not recoverable.",
+  "source": "notebooks/4 statistical_analysis.ipynb",
+  "method": {
+    "equity_flag": "CEJST 1.0, TC > 0 (2010 tracts mapped to 2020 blocks, area-weighted mean rounded up with ceil)",
+    "population": "2020 P.L. 94-171 P1_001N",
+    "access": "AC_s > 0 for any s <= t (cumulative over trip-time bins)",
+    "trip_times": [
+      5,
+      10,
+      15,
+      20,
+      30,
+      45,
+      60
+    ]
+  },
+  "n_blocks": null,
+  "inputs": null,
+  "results": {
+    "10min": {
+      "counts": {
+        "not_disadvantaged": {
+          "access": 257017,
+          "no_access": 733056,
+          "total": 990073
+        },
+        "disadvantaged": {
+          "access": 77683,
+          "no_access": 294603,
+          "total": 372286
+        },
+        "total": 1362359
+      },
+      "share_with_access": {
+        "not_disadvantaged": 0.25959398953410506,
+        "disadvantaged": 0.20866484369543845
+      },
+      "risk_ratio": {
+        "estimate": 1.244071521281282,
+        "ci95": [
+          1.235288338565549,
+          1.2529171544356774
+        ]
+      },
+      "odds_ratio": {
+        "estimate": 1.3296455158808096,
+        "ci95": [
+          1.317610294699335,
+          1.3417906683139371
+        ]
+      },
+      "chi2": {
+        "statistic": 3786.7229295141665,
+        "df": 1,
+        "pvalue": 0.0
+      },
+      "published": {
+        "risk_ratio": {
+          "estimate": 1.244,
+          "ci95": [
+            1.235,
+            1.253
+          ]
+        },
+        "odds_ratio": {
+          "estimate": 1.33,
+          "ci95": [
+            1.318,
+            1.342
+          ]
+        },
+        "chi2": 3786.722929514167,
+        "source": "notebooks/4 statistical_analysis.ipynb, cell 9 output"
+      }
+    },
+    "60min": {
+      "counts": {
+        "not_disadvantaged": {
+          "access": 896336,
+          "no_access": 93737,
+          "total": 990073
+        },
+        "disadvantaged": {
+          "access": 271449,
+          "no_access": 100837,
+          "total": 372286
+        },
+        "total": 1362359
+      },
+      "share_with_access": {
+        "not_disadvantaged": 0.9053231428389624,
+        "disadvantaged": 0.729141036729826
+      },
+      "risk_ratio": {
+        "estimate": 1.2416296672853684,
+        "ci95": [
+          1.2390759661533792,
+          1.2441886315244224
+        ]
+      },
+      "odds_ratio": {
+        "estimate": 3.552151333819372,
+        "ci95": [
+          3.517246686898683,
+          3.587402369402883
+        ]
+      },
+      "chi2": {
+        "statistic": 68597.98863767541,
+        "df": 1,
+        "pvalue": 0.0
+      },
+      "published": {
+        "risk_ratio": {
+          "estimate": 1.242,
+          "ci95": [
+            1.239,
+            1.244
+          ]
+        },
+        "odds_ratio": {
+          "estimate": 3.552,
+          "ci95": [
+            3.517,
+            3.587
+          ]
+        },
+        "chi2": 68597.98863767541,
+        "source": "notebooks/4 statistical_analysis.ipynb, cell 12 output"
+      }
+    }
+  },
+  "generated": "2026-12-06",
+  "generator": "src/baseline_from_tiles.py v1"
+}
