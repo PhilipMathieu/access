@@ -1,0 +1,137 @@
+{
+  "version": "v1.1b-tiles",
+  "description": "v1.1b decomposition step on the webmap tiles: TC > 0 flag, largest_overlap assignment (crosswalk change only, relative to v1-tiles).",
+  "rerunnable": true,
+  "source": "src/baseline_from_tiles.py tiles --assignment largest_overlap",
+  "method": {
+    "equity_flag": "CEJST 1.0, TC > 0 via merging.analysis.process_cejst_data (2010 tract with the largest AREALAND_INT overlap; ties to AREALAND_INT + AREAWATER_INT, then to the flagged tract)",
+    "population": "TIGER/Line 2020 tl_2020_23_tabblock20 POP20",
+    "access": "AC_s > 0 for any s <= t, AC_* from blocks.pmtiles (zoom 11, first feature per GEOID20)",
+    "trip_times": [
+      5,
+      10,
+      15,
+      20,
+      30,
+      45,
+      60
+    ]
+  },
+  "n_blocks": 47138,
+  "inputs": {
+    "blocks_pmtiles": {
+      "path": "docs/data/blocks.pmtiles",
+      "sha256": "0ea22e262277a1ae2f9c0eb465477cfe120a77eb5a07d39376e6f9ede69be62f"
+    },
+    "tiger_tabblock20": {
+      "path": "data/raw/tiger2020/2026-12-06/tl_2020_23_tabblock20.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2020/TABBLOCK20/tl_2020_23_tabblock20.zip",
+      "sha256": "0570b36a68b14f08ba23eb69d44f48b03c2c7e40e7cb6c3a0df0bdc5b3dc5d05"
+    },
+    "cejst_1_0": {
+      "path": "archived/cejst-me.zip",
+      "sha256": "8e245d97fce7f25c52876a03a77cf0fdca3f00941c68343338521dc61bd70356"
+    },
+    "relationship_2010_2020": {
+      "path": "archived/tab2010_tab2020_st23_me.txt",
+      "sha256": "0388e49bfe046c204ce344295e3a21b40f357eb6a85f9863f61e6ee3dd2264f5"
+    }
+  },
+  "checks": {
+    "blocks_in_tiles": 47138,
+    "blocks_in_tiger": 47138,
+    "population_tiger_total": 1362359,
+    "population_in_tile_blocks": 1362359,
+    "tile_blocks_missing_population": 0,
+    "tile_blocks_missing_TC": 0,
+    "tile_ac_fields": [
+      "AC_10",
+      "AC_15",
+      "AC_20",
+      "AC_30",
+      "AC_45",
+      "AC_5",
+      "AC_60"
+    ]
+  },
+  "results": {
+    "10min": {
+      "counts": {
+        "not_disadvantaged": {
+          "access": 258760,
+          "no_access": 732002,
+          "total": 990762
+        },
+        "disadvantaged": {
+          "access": 73826,
+          "no_access": 297771,
+          "total": 371597
+        },
+        "total": 1362359
+      },
+      "share_with_access": {
+        "not_disadvantaged": 0.26117271352756766,
+        "disadvantaged": 0.19867221748291833
+      },
+      "risk_ratio": {
+        "estimate": 1.314591022521924,
+        "ci95": [
+          1.3050855162764015,
+          1.3241657615095592
+        ]
+      },
+      "odds_ratio": {
+        "estimate": 1.4257977856014963,
+        "ci95": [
+          1.412710830158775,
+          1.4390059749153696
+        ]
+      },
+      "chi2": {
+        "statistic": 5720.771075521514,
+        "df": 1,
+        "pvalue": 0.0
+      }
+    },
+    "60min": {
+      "counts": {
+        "not_disadvantaged": {
+          "access": 903666,
+          "no_access": 87096,
+          "total": 990762
+        },
+        "disadvantaged": {
+          "access": 273913,
+          "no_access": 97684,
+          "total": 371597
+        },
+        "total": 1362359
+      },
+      "share_with_access": {
+        "not_disadvantaged": 0.9120919050185615,
+        "disadvantaged": 0.7371238196217946
+      },
+      "risk_ratio": {
+        "estimate": 1.2373659360058937,
+        "ci95": [
+          1.234875109776708,
+          1.2398617863992683
+        ]
+      },
+      "odds_ratio": {
+        "estimate": 3.700160162224113,
+        "ci95": [
+          3.6630316703188597,
+          3.7376649885526563
+        ]
+      },
+      "chi2": {
+        "statistic": 70567.6686029169,
+        "df": 1,
+        "pvalue": 0.0
+      }
+    }
+  },
+  "generated": "2026-12-06",
+  "generator": "src/baseline_from_tiles.py tiles --assignment largest_overlap"
+}
