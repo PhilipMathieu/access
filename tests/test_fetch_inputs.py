@@ -186,7 +186,7 @@ class TestManifest:
         assert fi.load_manifest(path) == entries
         text = path.read_text()
         assert text.startswith("# Pinned inputs")
-        assert "Geofabrik" in text
+        assert "S4 fills this in" not in text  # S3's Geofabrik placeholder was removed in S4
 
     def test_upsert_replaces_by_name(self, tmp_path):
         path = tmp_path / "manifest.toml"

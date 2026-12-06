@@ -18,6 +18,8 @@ MANIFEST_PATH = REPO / "data" / "manifest.toml"
 RELATIONSHIP_INPUT = "block_relationship_2010_2020"
 CENSUS_PL_INPUT = "census_pl2020_blocks"
 CONSERVED_LANDS_INPUT = "conserved_lands"
+TIGER_BLOCKS_INPUT = "tiger2020_blocks"
+OSM_INPUT = "osm_geofabrik_maine"
 
 # EJI 2024 "high" cumulative burden: top tertile of the national percentile
 # rank. The EJI 2024 Technical Documentation defines tertiles as the

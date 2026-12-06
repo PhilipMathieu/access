@@ -12,7 +12,7 @@
 # (made by a subcommand of fetch_inputs.py; not refetchable).
 #
 # This file is written by src/fetch_inputs.py; edits by hand are fine but keep
-# the layout (comments other than this header and the footer are not kept).
+# the layout (comments other than this header are not kept).
 
 [[input]]
 name = "tiger2020_blocks"
@@ -115,6 +115,16 @@ kind = "census_api"
 notes = "2020 Census P.L. 94-171 Redistricting Data, all Maine blocks: P1_001N total, P1_003N white alone, P2_001N/P2_002N total/Hispanic, P3_001N total 18 and over. Under-18 = P1_001N - P3_001N. The API key is added at fetch time and not stored. The API reformatting its JSON would change the hash; the values would not change."
 record_count = 47138
 
-# Geofabrik Maine OSM extract (S4 fills this in): name = "osm_geofabrik_maine",
-# path = "data/raw/geofabrik/<date>/maine-latest.osm.pbf", the extract's
-# timestamp in notes, refetchable = false (the -latest URL changes daily).
+[[input]]
+name = "osm_geofabrik_maine"
+path = "data/raw/geofabrik/2026-12-06/maine-261205.osm.pbf"
+url = "https://download.geofabrik.de/north-america/us/maine/maine-261205.osm.pbf"
+sha256 = "b026ae6aa2ece694e2c30b58321c865c5ae900602615adad6c4faa2d2d1531a9"
+size = 91396494
+retrieved = "2026-12-06"
+licence = "ODbL-1.0 (OpenStreetMap contributors; extract by Geofabrik GmbH)"
+refetchable = false
+kind = "snapshot"
+notes = "Geofabrik daily extract for Maine, OSM data as of 2026-12-05T21:22:02Z (PBF header osmosis_replication_timestamp; replication sequence 4994, maine/updates/state.txt). maine-latest.osm.pbf redirected (HTTP 307) to this dated file; Geofabrik MD5 7270b7aef52851ceef410287461c1171 matches. Geofabrik keeps only recent dailies, so this file cannot be fetched again later: stage it for upload. Geofabrik moved US states to north-america/us/<state>/; the old us/maine-latest.osm.pbf path returns 301. Used by S4 for the walk graph (walk_times.network)."
+osm_timestamp = "2026-12-05T21:22:02Z"
+replication_sequence = 4994

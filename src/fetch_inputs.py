@@ -84,15 +84,10 @@ MANIFEST_HEADER = """\
 # (made by a subcommand of fetch_inputs.py; not refetchable).
 #
 # This file is written by src/fetch_inputs.py; edits by hand are fine but keep
-# the layout (comments other than this header and the footer are not kept).
+# the layout (comments other than this header are not kept).
 """
 
-MANIFEST_FOOTER = """\
-
-# Geofabrik Maine OSM extract (S4 fills this in): name = "osm_geofabrik_maine",
-# path = "data/raw/geofabrik/<date>/maine-latest.osm.pbf", the extract's
-# timestamp in notes, refetchable = false (the -latest URL changes daily).
-"""
+MANIFEST_FOOTER = ""
 
 
 class ManifestError(Exception):
