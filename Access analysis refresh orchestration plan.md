@@ -93,6 +93,15 @@ Strike any you disagree with before approving.
    - S1 must reproduce the equity-side populations exactly and RR 1.307 to 3 decimals.
    - The hex rollup must reproduce the block 2x2 to within 1 person per cell.
 
+10. **Decided by you on Dec 6, after S3 and S4:**
+   - **EJI 2024:** a tract is disadvantaged when `RPL_EJI > 0.6666`, the documentation's "high" tertile.
+   - **`PUB_ACCESS`:**
+     - "Restricted – land owner permission required" (all 4 spellings) counts as no public access.
+     - "Contact landowner for additional information" (both capitalizations) counts as allowed.
+     - The other ambiguous values stay as S3 mapped them.
+   - **Islands:** v2 routes on every connected network component. v2a keeps v1's largest-component graph.
+   - **MANOVA (my default, not yet confirmed):** it uses the 0/1 disadvantaged flag, because the newer layers have no `TC` count.
+
 ## What I won't do without asking
 
 - Push the branch, open a PR, merge, or touch `main` or `gh-pages`.
