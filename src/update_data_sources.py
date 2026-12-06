@@ -2,9 +2,11 @@
 """
 Update data sources when new versions become available.
 This script downloads and updates data files based on probe_data_sources.py metadata.
+
+Conserved lands and CEJST are retired here (S3): they are pinned in
+``data/manifest.toml`` and downloaded and verified by ``src/fetch_inputs.py``.
 """
 
-import json
 import logging
 import shutil
 import sys
@@ -126,60 +128,21 @@ def update_census_tiger_line(name: str, config: dict) -> bool:
         return False
 
 
-def update_arcgis_service(name: str, config: dict) -> bool:
-    """Update ArcGIS REST service data."""
-    url = config["url"]
-    params = config.get("params", {})
-    local_path = config.get("local_path")
+def update_arcgis_service(name: str, config: dict) -> bool:  # noqa: ARG001
+    """Retired (S3): the conserved-lands download moved to ``fetch_inputs.py``.
 
-    if not local_path:
-        logging.error(f"{name}: No local_path specified")
-        return False
+    The old code requested ``resultRecordCount=None`` from a dead MapServer and
+    would have kept only the first page (2,000 of 12,851 records). The
+    replacement pages through the FeatureServer, checks the count against
+    ``returnCountOnly``, writes GeoParquet and records the snapshot in
+    ``data/manifest.toml``::
 
-    local_dir = Path(local_path)
-
-    try:
-        # Modify params to get all features
-        download_params = params.copy()
-        download_params["where"] = "1=1"
-        download_params["resultRecordCount"] = None  # Get all records
-        download_params["outFields"] = "*"
-        download_params["f"] = "geojson"  # Request GeoJSON format
-
-        logging.info(f"Downloading {name} from ArcGIS service...")
-        response = requests.get(url, params=download_params, timeout=300)
-        response.raise_for_status()
-
-        data = response.json()
-
-        if "features" in data:
-            # Save as GeoJSON
-            output_file = local_dir / f"{name.replace(' ', '_')}.geojson"
-            local_dir.mkdir(parents=True, exist_ok=True)
-
-            with open(output_file, "w") as f:
-                json.dump(data, f)
-
-            logging.info(f"{name}: Successfully downloaded {len(data['features'])} features")
-
-            # Update metadata
-            metadata = load_metadata()
-            source_metadata = metadata.get(name, {})
-            source_metadata["local_date"] = datetime.now().isoformat()
-            source_metadata["update_available"] = False
-            source_metadata["last_updated"] = datetime.now().isoformat()
-            source_metadata["feature_count"] = len(data["features"])
-            metadata[name] = source_metadata
-            save_metadata(metadata)
-
-            return True
-        else:
-            logging.error(f"{name}: No features in response")
-            return False
-
-    except Exception as e:
-        logging.error(f"Error updating {name}: {e}")
-        return False
+        uv run python -I src/fetch_inputs.py conserved-lands
+    """
+    logging.error(
+        f"{name}: retired. Run `uv run python -I src/fetch_inputs.py conserved-lands` instead."
+    )
+    return False
 
 
 def update_osmnx_graphs(name: str, config: dict) -> bool:
@@ -224,34 +187,18 @@ def update_osmnx_graphs(name: str, config: dict) -> bool:
         return False
 
 
-def update_cejst(name: str, config: dict) -> bool:
-    """Update CEJST data - downloads full US shapefile."""
-    url = config.get("url")
-    local_path = config.get("local_path", "data/cejst-us.zip")
-    local_file = Path(local_path)
+def update_cejst(name: str, config: dict) -> bool:  # noqa: ARG001
+    """Retired (S3): CEJST is pinned in ``data/manifest.toml`` and fetched there.
 
-    if not url:
-        logging.error(f"{name}: No URL specified")
-        return False
+    The old code wrote ``data/cejst-us.zip``, which the pipeline never read.
+    Each equity source now has one path (its manifest entry), used by both the
+    fetcher and ``run_pipeline.py --equity-source``::
 
-    # Download the full US shapefile
-    logging.info(f"Downloading CEJST full US shapefile from {url}")
-    if download_file(url, local_file):
-        # Extract the zip file
-        extract_dir = local_file.parent / local_file.stem
-        if extract_zip(local_file, extract_dir):
-            logging.info(f"{name}: Successfully downloaded and extracted full US shapefile")
-            # Update metadata
-            metadata = load_metadata()
-            source_metadata = metadata.get(name, {})
-            source_metadata["local_date"] = datetime.now().isoformat()
-            source_metadata["update_available"] = False
-            source_metadata["last_updated"] = datetime.now().isoformat()
-            metadata[name] = source_metadata
-            save_metadata(metadata)
-            return True
-
-    logging.error(f"{name}: Failed to download CEJST shapefile")
+        uv run python -I src/fetch_inputs.py fetch cejst2_usa
+    """
+    logging.error(
+        f"{name}: retired. Run `uv run python -I src/fetch_inputs.py fetch cejst2_usa` instead."
+    )
     return False
 
 

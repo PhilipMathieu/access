@@ -116,12 +116,8 @@ DATA_SOURCES = {
     },
     "Maine GeoLibrary Conserved Lands": {
         "type": "arcgis",
-        "url": "https://gis.maine.gov/arcgis/rest/services/acf/Conserved_Lands/MapServer/0/query",
-        "alternative_urls": [
-            "https://www.maine.gov/geolib/catalog.html",
-            "https://gis.maine.gov/arcgis/rest/services/",
-        ],
-        "local_path": "data/conserved_lands",
+        "url": "https://services1.arcgis.com/RbMX0mRVOFNTdLzd/arcgis/rest/services/"
+        "Maine_Conserved_Lands_All/FeatureServer/0/query",
         "params": {
             "where": "1=1",
             "outFields": "*",
@@ -129,18 +125,18 @@ DATA_SOURCES = {
             "returnGeometry": "true",
             "resultRecordCount": "1",
         },
-        "description": "Maine Conserved Lands dataset from Maine GeoLibrary. Service endpoint may have changed - check Maine GeoLibrary catalog.",
+        "description": "Maine Conserved Lands FeatureServer layer (download with "
+        "`src/fetch_inputs.py conserved-lands`, which pages through all records).",
     },
     "CEJST (Climate Equity and Justice Screening Tool)": {
         "type": "http",
-        "url": "https://dblew8dgr6ajz.cloudfront.net/data-versions/2.0/data/score/downloadable/2.0-shapefile-codebook.zip",
+        "url": "https://zenodo.org/api/records/21843288/files/2.0-shapefile-codebook.zip/content",
         "alternative_urls": [
-            "https://public-environmental-data-partners.github.io/j40-cejst-2/en/downloads",
-            "https://screeningtool.geoplatform.gov/api/v1/cejst/download-file/state/me",
-            "https://screeningtool.geoplatform.gov/api/v1/cejst/download-file/state/ME",
+            "https://dblew8dgr6ajz.cloudfront.net/data-versions/2.0/data/score/downloadable/"
+            "2.0-shapefile-codebook.zip",
         ],
-        "local_path": "data/cejst-us.zip",
-        "description": "CEJST Version 2.0 shapefile covering all US census tracts from public-environmental-data-partners.github.io/j40-cejst-2",
+        "description": "CEJST 2.0 national shapefile (Zenodo 10.5281/zenodo.21843288, CC0); "
+        "pinned as cejst2_usa in data/manifest.toml (`src/fetch_inputs.py fetch cejst2_usa`).",
     },
 }
 
