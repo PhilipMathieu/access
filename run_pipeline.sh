@@ -151,20 +151,20 @@ echo "============================================================"
 import os
 os.chdir('..')  # Change back to project root
 from config.regions import get_region_config
-from config.defaults import DEFAULT_H3_RESOLUTION_AREA
-from h3_utils.relationship import generate_h3_relationship_area
+from config.defaults import DEFAULT_H3_RESOLUTIONS_MAP
+from h3_utils.relationship import generate_h3_crosswalks
 from pathlib import Path
 
 region_config = get_region_config('Maine')
-h3_output = Path(f'data/blocks/tl_2020_{region_config.state_fips}_tabblock20_h3_{DEFAULT_H3_RESOLUTION_AREA}.csv')
-
-generate_h3_relationship_area(
+region_config.data_root = Path('data')
+written = generate_h3_crosswalks(
     blocks_path=region_config.get_blocks_path(with_nodes=False),
-    output_path=h3_output,
-    resolution=DEFAULT_H3_RESOLUTION_AREA,
-    region_config=region_config,
+    output_dir=region_config.data_root / 'blocks',
+    state_fips=region_config.state_fips,
+    resolutions=DEFAULT_H3_RESOLUTIONS_MAP,
 )
-print(f'✓ H3 relationship file generated: {h3_output}')
+for res, path in written.items():
+    print(f'✓ H3 res {res} crosswalk generated: {path}')
 ")
 
 echo ""
