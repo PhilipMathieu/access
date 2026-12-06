@@ -37,7 +37,6 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/config", "src/walk_times", "src/merging", "src/analysis", "src/visualization", "src/h3_utils"]
-force-include = { "src/config" = "config", "src/walk_times" = "walk_times", "src/merging" = "merging", "src/analysis" = "analysis", "src/visualization" = "visualization", "src/h3_utils" = "h3_utils" }
 
 [tool.uv.sources]
 # If you need to pin specific versions or use alternative sources, add them here
