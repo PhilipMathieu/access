@@ -1,0 +1,29 @@
+{
+  "tiles": "docs/data/blocks.pmtiles",
+  "tiles_sha256": "0ea22e262277a1ae2f9c0eb465477cfe120a77eb5a07d39376e6f9ede69be62f",
+  "zoom": 11,
+  "blocks_new": 47138,
+  "blocks_matched_in_tiles": 47138,
+  "10min": {
+    "block_agreement": 0.9788,
+    "blocks_old_only": 426,
+    "blocks_new_only": 574,
+    "blocks_both": 10558,
+    "pop_share_old": 0.2441,
+    "pop_share_new": 0.2493,
+    "pop_agreement": 0.975,
+    "pop_old_only": 13512,
+    "pop_new_only": 20529
+  },
+  "60min": {
+    "block_agreement": 0.9892,
+    "blocks_old_only": 171,
+    "blocks_new_only": 336,
+    "blocks_both": 33953,
+    "pop_share_old": 0.8644,
+    "pop_share_new": 0.8681,
+    "pop_agreement": 0.9923,
+    "pop_old_only": 2719,
+    "pop_new_only": 7801
+  }
+}

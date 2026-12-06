@@ -1,0 +1,55 @@
+{
+  "town": "Brunswick",
+  "polygon_source": "OSM boundary relation (admin_level 8) in the Geofabrik extract; graph_from_polygon is graph_from_place without the Nominatim geocode",
+  "town_area_km2": 140.6,
+  "overpass_queried": "2026-12-06T23:41:51+00:00",
+  "osm_extract_timestamp": "2026-12-05T21:22:02Z",
+  "osmnx": "2.2.0",
+  "overpass": {
+    "nodes": 5287,
+    "edges": 13752,
+    "edges_undirected": 6876
+  },
+  "extract_pipeline": {
+    "nodes": 5287,
+    "edges": 13752,
+    "edges_undirected": 6876
+  },
+  "extract_pipeline_filter": {
+    "ways_read": 6052,
+    "ways_kept": 5568,
+    "ways_dropped": 484,
+    "dropped_by_highway": {
+      "residential": 119,
+      "service": 102,
+      "motorway": 51,
+      "motorway_link": 46,
+      "primary": 43,
+      "tertiary": 37,
+      "pedestrian": 24,
+      "trunk": 19,
+      "unclassified": 16,
+      "cycleway": 8,
+      "secondary": 7,
+      "primary_link": 4,
+      "proposed": 4,
+      "trunk_link": 2,
+      "path": 2
+    }
+  },
+  "extract_vs_overpass_pct": {
+    "nodes": 0.0,
+    "edges": 0.0
+  },
+  "statewide_clipped": {
+    "nodes": 5287,
+    "edges": 13752,
+    "edges_undirected": 6876
+  },
+  "statewide_vs_overpass_pct": {
+    "nodes": 0.0,
+    "edges": 0.0
+  },
+  "tolerance_pct": 15,
+  "pass": true
+}

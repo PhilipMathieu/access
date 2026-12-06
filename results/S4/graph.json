@@ -1,0 +1,54 @@
+{
+  "osm_input": "osm_geofabrik_maine",
+  "osm_sha256": "b026ae6aa2ece694e2c30b58321c865c5ae900602615adad6c4faa2d2d1531a9",
+  "osm_timestamp": "2026-12-05T21:22:02Z",
+  "osmnx": "2.2.0",
+  "network_type": "walk (osmnx._overpass._network_filter_matches, bidirectional)",
+  "retain_all": false,
+  "simplify": true,
+  "xml_bytes": {
+    "highways": 543024624,
+    "walk": 499080293
+  },
+  "filter": {
+    "ways_read": 291054,
+    "ways_kept": 257397,
+    "ways_dropped": 33657,
+    "dropped_by_highway": {
+      "service": 24065,
+      "residential": 3591,
+      "cycleway": 1104,
+      "motorway": 979,
+      "motorway_link": 880,
+      "track": 846,
+      "primary": 391,
+      "path": 267,
+      "tertiary": 264,
+      "footway": 244,
+      "unclassified": 222,
+      "pedestrian": 202,
+      "secondary": 186,
+      "trunk": 153,
+      "living_street": 72,
+      "raceway": 42,
+      "construction": 30,
+      "proposed": 30,
+      "primary_link": 20,
+      "rest_area": 19,
+      "steps": 17,
+      "services": 11,
+      "trunk_link": 10,
+      "secondary_link": 5,
+      "snow_path": 5,
+      "tertiary_link": 1,
+      "snow_road": 1
+    }
+  },
+  "graph": {
+    "nodes": 367595,
+    "edges": 892238,
+    "edges_undirected": 446119
+  },
+  "graphml": "data/graphs/2026-12-06/maine_walk.graphml",
+  "graphml_sha256": "94b33964a8e97d554769f64dab5eb302ce397df44a74fc1f9d02259866dbfbfd"
+}

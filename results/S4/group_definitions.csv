@@ -1,0 +1,44 @@
+pub_access,group,access_class,ambiguous,records,calc_acres,all_land,excl_no_access,allowed_only
+Contact landowner for additional information,unknown,unknown,False,7426,3457774.43,True,True,False
+"Allowed for general uses, contact owner for details: Certain restrictions may apply - time, activity",allowed,allowed,False,1522,207777.47,True,True,True
+<NULL>,unknown,unknown,False,1459,440407.71,True,True,False
+"Allowed for general uses, contact owner for details: Certain restrictions may apply - time, activity,",allowed,allowed,False,877,173667.61,True,True,True
+No public access,none,none,False,611,34265.66,True,False,False
+Restricted - land owner permission required,amb_landowner_permission,restricted,True,238,24878.47,True,True,False
+"Not allowed - by law, for safety reasons,",none,none,False,185,11746.67,True,False,False
+"Allowed for general use, contact owner for details: Restricted by time of year - seasonal use, wildlife breeding seasons, environmental degradation during spring or wet season,",allowed,allowed,False,100,24327.02,True,True,True
+Contact landowner for additional information: Do not promote/publish without permission,unknown,unknown,False,81,4048.89,True,True,False
+Unknown,unknown,unknown,False,77,55592.16,True,True,False
+"Allowed for general use, contact owner for details: Restricted by type of activity - no ATV's, no snowmobiles, no mountain bikes, no overnight camping, no hunting,",allowed,allowed,False,35,2747.39,True,True,True
+Allowed,allowed,allowed,False,28,3656.92,True,True,True
+Restricted to trail area only,amb_restricted_to_trail_area_only,allowed,True,25,1925.72,True,True,True
+ ,unknown,unknown,False,21,2938.91,True,True,False
+"Allowed for general uses, contact owner for details",allowed,allowed,False,17,1210.04,True,True,True
+"Allowed for General uses, contact owner for details; Certain restrictions may apply",allowed,allowed,False,16,204.0,True,True,True
+"Allowed for general use, contact owner for details: Restricted by type of activity - no ATV's, no sn",allowed,allowed,False,16,68674.87,True,True,True
+Contact Landowner for additional information,unknown,unknown,False,16,319.0,True,True,False
+"Allowed for general uses, contact owner for details: Certain restrictions may apply - time,activity,",allowed,allowed,False,11,248.28,True,True,True
+"Allowed for general uses, contact owner for details; Certain restrictions may apply - time, activity,",allowed,allowed,False,10,828.43,True,True,True
+Not allowed,none,none,False,10,550.49,True,False,False
+Restricted - landowner permission required,amb_landowner_permission,restricted,True,10,1323.82,True,True,False
+"Allowed for general use, contact owner for details: Certain restrictions may apply - time, activity",allowed,allowed,False,7,376.1,True,True,True
+"Allowed for general uses, contact owner for details: Certain restrictions may apply - time, activity, ",allowed,allowed,False,7,4761.04,True,True,True
+"Allow for general use, contact owner for details. Restricted by type of activity.",allowed,allowed,False,6,185.57,True,True,True
+No Public Access,none,none,False,6,85.91,True,False,False
+"Allowed for general users, contact owner for details: Certain restrictions may apply - time, activity,",allowed,allowed,False,5,1505.9,True,True,True
+"Allowed for General Use; certain restrictions may apply (time, activity)",allowed,allowed,False,4,101.41,True,True,True
+"Allowed for general use, contact owner for details: Restricted by time of year - seasonal use, wildl",allowed,allowed,False,3,43.07,True,True,True
+"Allowed for general uses, contact owner for detials: Certain restrictions may apply - time, acitvity",allowed,allowed,False,3,288.08,True,True,True
+Restricted - land owner permission required ,amb_landowner_permission,restricted,True,3,44.58,True,True,False
+"Allowed for general use, contact owner for details: Restricted by type of activity",allowed,allowed,False,2,2018.72,True,True,True
+Easement ROW,amb_easement_row,unknown,True,2,0.91,True,True,False
+Guaranteed Vehicle Access,amb_guaranteed_vehicle_access,unknown,True,2,2.33,True,True,False
+Water access,amb_water_access,allowed,True,2,14.2,True,True,True
+"Allowed for General uses, contact owner for details; No pets or motorized vehicles allowed on property",allowed,allowed,False,1,25.68,True,True,True
+"Allowed for general use, contact owner for details",allowed,allowed,False,1,11.11,True,True,True
+"Allowed for general uses, contact owner for details: Certain restrictions map apply - time, activity,",allowed,allowed,False,1,189.32,True,True,True
+Not Allowed,none,none,False,1,13.8,True,False,False
+Private,amb_private,none,True,1,0.89,True,False,False
+Restricted- land owner permission required,amb_landowner_permission,restricted,True,1,14.05,True,True,False
+Restricted: access restricted to certain geographic areas,amb_geographic_areas,restricted,True,1,171.69,True,True,False
+Restricted: access restricted to certain geographic areas. Contact landowner for additional information.,amb_geographic_areas,restricted,True,1,14.84,True,True,False
