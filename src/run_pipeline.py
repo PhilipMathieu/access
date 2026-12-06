@@ -84,6 +84,9 @@ def run_pipeline(
     skip_visualization: bool = False,
     skip_h3: bool = False,
     n_jobs: int = -1,
+    results_version: str | None = None,
+    equity_flag: str = "TC",
+    assignment: str = "ceil_weighted",
 ) -> bool:
     """Run the complete analysis pipeline.
 
@@ -96,6 +99,9 @@ def run_pipeline(
         skip_visualization: Skip visualization step
         skip_h3: Skip H3 processing step
         n_jobs: Number of parallel workers for walk times (-1 = all CPUs, 1 = serial)
+        results_version: If set, the analysis step writes results/<version>/results.json
+        equity_flag: Tract disadvantaged flag, "TC" (v1) or "SN_C"
+        assignment: Tract-to-block rule, "ceil_weighted" (v1) or "largest_overlap"
 
     Returns:
         True if pipeline completed successfully, False otherwise
@@ -244,6 +250,8 @@ def run_pipeline(
                 output_path=ejblocks_output,
                 state_fips=region_config.state_fips,
                 region_config=region_config,
+                flag=equity_flag,
+                assignment=assignment,
             )
 
             # Validation checkpoint: Validate ejblocks output
@@ -255,6 +263,35 @@ def run_pipeline(
             validate_blocks_data(ejblocks_gdf)
 
             logger.info(f"✓ Created ejblocks: {ejblocks_output}")
+
+            if results_version:
+                from analysis.results import ejblocks_record, input_record, write_record
+
+                record = ejblocks_record(
+                    ejblocks_gdf,
+                    results_version,
+                    description=f"Pipeline run ({equity_flag}, {assignment}).",
+                    method={
+                        "equity_flag": f"CEJST, {equity_flag} via "
+                        "merging.analysis.process_cejst_data",
+                        "flag": equity_flag,
+                        "assignment": assignment,
+                        "population": "2020 P.L. 94-171 P1_001N",
+                        "access": "AC_s > 0 for any s <= t (cumulative over trip-time bins)",
+                        "trip_times": DEFAULT_TRIP_TIMES,
+                    },
+                    inputs={
+                        "cejst": input_record("data/cejst-me.zip"),
+                        "relationship_2010_2020": input_record(
+                            region_config.get_relationship_file_path()
+                        ),
+                        "ejblocks": input_record(ejblocks_output),
+                    },
+                    trip_times=DEFAULT_TRIP_TIMES,
+                    source=f"src/run_pipeline.py --results-version {results_version} "
+                    f"--equity-flag {equity_flag} --assignment {assignment}",
+                )
+                logger.info(f"✓ Wrote results: {write_record(record)}")
         except (DataError, ValidationError, ProcessingError) as e:
             logger.error(f"✗ Error creating ejblocks: {e}")
             success = False
@@ -362,6 +399,16 @@ def main():
         help="Number of parallel workers for walk time calculation (-1 = all CPUs, 1 = serial)",
     )
 
+    parser.add_argument(
+        "--results-version",
+        help="Write results/<version>/results.json (2x2 at 10 and 60 min, MANOVA) "
+        "in the analysis step",
+    )
+    parser.add_argument("--equity-flag", choices=["TC", "SN_C"], default="TC")
+    parser.add_argument(
+        "--assignment", choices=["ceil_weighted", "largest_overlap"], default="ceil_weighted"
+    )
+
     args = parser.parse_args()
 
     success = run_pipeline(
@@ -373,6 +420,9 @@ def main():
         skip_visualization=args.skip_visualization,
         skip_h3=args.skip_h3,
         n_jobs=args.n_jobs,
+        results_version=args.results_version,
+        equity_flag=args.equity_flag,
+        assignment=args.assignment,
     )
 
     sys.exit(0 if success else 1)

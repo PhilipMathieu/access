@@ -17,74 +17,44 @@ Two subcommands:
     * TIGER/Line 2020 ``tl_2020_23_tabblock20`` ``POP20`` for population;
     * CEJST 1.0 (``archived/cejst-me.zip``) mapped to 2020 blocks with the
       archived 2010->2020 relationship file via
-      ``merging.analysis.process_cejst_data`` (``TC > 0``).
+      ``merging.analysis.process_cejst_data``. The defaults (``--flag TC
+      --assignment ceil_weighted``) are the v1 method and reproduce
+      ``results/v1-tiles/results.json``; ``--flag SN_C`` and
+      ``--assignment largest_overlap`` give the v1.1 method variants (S2).
 
     Access within *t* minutes follows notebook 4: ``AC_s > 0`` for any
-    ``s <= t`` (``analysis.statistical.create_boolean_columns``).
+    ``s <= t`` (``analysis.statistical.create_boolean_columns``). The 2x2
+    statistics come from ``analysis.statistical`` and the record is written by
+    ``analysis.results``.
 
 Usage (inputs are downloads, so run isolated)::
 
     uv run python -I src/baseline_from_tiles.py v1
     uv run python -I src/baseline_from_tiles.py tiles \\
         --tiger data/raw/tiger2020/<date>/tl_2020_23_tabblock20.zip
+    uv run python -I src/baseline_from_tiles.py tiles --tiger <zip> \\
+        --flag SN_C --assignment largest_overlap --version v1.1-tiles \\
+        --block-changes results/v1.1-tiles/block_changes.csv
 """
 
 from __future__ import annotations
 
 import argparse
 import gzip
-import hashlib
-import json
 import sys
 from datetime import date
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import statsmodels.api as sm
+
+from analysis.results import build_record, input_record, write_record
+from analysis.statistical import access_2x2_results, summarize_2x2
 
 REPO = Path(__file__).resolve().parent.parent
 TRIP_TIMES = [5, 10, 15, 20, 30, 45, 60]
 REPORT_TIMES = [10, 60]
 NOTEBOOK = "notebooks/4 statistical_analysis.ipynb"
-
-
-def sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as fh:
-        for chunk in iter(lambda: fh.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
-
-
-def summarize_2x2(counts: np.ndarray) -> dict:
-    """Summarize a population-weighted 2x2.
-
-    ``counts`` rows: [not disadvantaged, disadvantaged];
-    columns: [access, no access]. Risk ratio and odds ratio are statsmodels
-    ``Table2x2`` values, i.e. P(access | not disadvantaged) /
-    P(access | disadvantaged), matching notebook 4.
-    """
-    counts = np.asarray(counts, dtype=float)
-    t = sm.stats.Table2x2(counts)
-    rr_lo, rr_hi = t.riskratio_confint()
-    or_lo, or_hi = t.oddsratio_confint()
-    chi = t.test_nominal_association()
-    (a, b), (c, d) = counts
-    return {
-        "counts": {
-            "not_disadvantaged": {"access": int(a), "no_access": int(b), "total": int(a + b)},
-            "disadvantaged": {"access": int(c), "no_access": int(d), "total": int(c + d)},
-            "total": int(counts.sum()),
-        },
-        "share_with_access": {
-            "not_disadvantaged": a / (a + b),
-            "disadvantaged": c / (c + d),
-        },
-        "risk_ratio": {"estimate": t.riskratio, "ci95": [rr_lo, rr_hi]},
-        "odds_ratio": {"estimate": t.oddsratio, "ci95": [or_lo, or_hi]},
-        "chi2": {"statistic": float(chi.statistic), "df": int(chi.df), "pvalue": float(chi.pvalue)},
-    }
 
 
 # ---------------------------------------------------------------- v1 record
@@ -143,7 +113,8 @@ def write_v1(out: Path) -> dict:
         "generated": date.today().isoformat(),
         "generator": "src/baseline_from_tiles.py v1",
     }
-    write_json(out, record)
+    write_record(record, out)
+    print(f"wrote {out}", file=sys.stderr)
     return record
 
 
@@ -170,11 +141,33 @@ def decode_blocks_pmtiles(path: Path, zoom: int) -> pd.DataFrame:
     return pd.DataFrame(list(rows.values()))
 
 
+FLAG_TEXT = {"TC": "TC > 0", "SN_C": "SN_C == 1"}
+ASSIGNMENT_TEXT = {
+    "ceil_weighted": "area-weighted mean rounded up with ceil",
+    "largest_overlap": "2010 tract with the largest AREALAND_INT overlap; ties to "
+    "AREALAND_INT + AREAWATER_INT, then to the flagged tract",
+}
+DEFAULT_DESCRIPTION = (
+    "Old method on the webmap tiles (walk times rebuilt Nov 2025). Documents what the live "
+    "webmap shows; equity side matches v1 exactly, access side does not."
+)
+
+
+def method_args(flag: str, assignment: str) -> str:
+    """CLI suffix naming a non-default method (empty for the v1 defaults)."""
+    parts = []
+    if flag != "TC":
+        parts.append(f"--flag {flag}")
+    if assignment != "ceil_weighted":
+        parts.append(f"--assignment {assignment}")
+    return "".join(" " + p for p in parts)
+
+
 def build_tiles(args: argparse.Namespace) -> dict:
     import geopandas as gpd
 
     from analysis.statistical import create_boolean_columns
-    from merging.analysis import process_cejst_data
+    from merging.analysis import DISADVANTAGED_COL, process_cejst_data
 
     pmtiles = Path(args.pmtiles)
     tiger = Path(args.tiger)
@@ -190,7 +183,9 @@ def build_tiles(args: argparse.Namespace) -> dict:
     pop = pd.DataFrame(pop).rename(columns={"POP20": "P1_001N"})
     print(f"TIGER blocks: {len(pop):,}, population {pop.P1_001N.sum():,}", file=sys.stderr)
 
-    cejst_block = process_cejst_data(cejst, rel).reset_index()
+    cejst_block = process_cejst_data(
+        cejst, rel, flag=args.flag, assignment=args.assignment
+    ).reset_index()
 
     df = blocks.merge(pop, on="GEOID20", how="left").merge(cejst_block, on="GEOID20", how="left")
     checks = {
@@ -208,53 +203,70 @@ def build_tiles(args: argparse.Namespace) -> dict:
         raise SystemExit(f"tiles lack expected fields: {missing}")
     for c in ac_cols:
         df[c] = pd.to_numeric(df[c]).fillna(0)
-    df = create_boolean_columns(df, ac_cols, cumulative=True, disadvantage_col="TC")
+    df[DISADVANTAGED_COL] = df[DISADVANTAGED_COL].astype("boolean").fillna(False).astype(bool)
+    df = create_boolean_columns(df, ac_cols, cumulative=True, disadvantage_col=DISADVANTAGED_COL)
 
-    results = {}
-    for minutes in REPORT_TIMES:
-        tab = pd.crosstab(
-            df["TC_bool"], ~df[f"AC_{minutes}_bool"], df["P1_001N"], aggfunc="sum"
-        ).reindex(index=[False, True], columns=[False, True])
-        results[f"{minutes}min"] = summarize_2x2(tab.to_numpy())
+    results = access_2x2_results(df, DISADVANTAGED_COL, REPORT_TIMES)
 
-    record = {
-        "version": "v1-tiles",
-        "description": "Old method on the webmap tiles (walk times rebuilt Nov 2025). Documents "
-        "what the live webmap shows; equity side matches v1 exactly, access side does not.",
-        "rerunnable": True,
-        "source": "src/baseline_from_tiles.py tiles",
-        "method": {
-            "equity_flag": "CEJST 1.0, TC > 0 via merging.analysis.process_cejst_data "
-            "(area-weighted mean rounded up with ceil)",
+    if args.block_changes:
+        write_block_changes(df, cejst, rel, Path(args.block_changes))
+
+    cli = "src/baseline_from_tiles.py tiles" + method_args(args.flag, args.assignment)
+    record = build_record(
+        version=args.version,
+        description=args.description or DEFAULT_DESCRIPTION,
+        rerunnable=True,
+        source=cli,
+        method={
+            "equity_flag": f"CEJST 1.0, {FLAG_TEXT[args.flag]} via "
+            "merging.analysis.process_cejst_data "
+            f"({ASSIGNMENT_TEXT[args.assignment]})",
             "population": "TIGER/Line 2020 tl_2020_23_tabblock20 POP20",
             "access": "AC_s > 0 for any s <= t, AC_* from blocks.pmtiles "
             f"(zoom {args.zoom}, first feature per GEOID20)",
             "trip_times": TRIP_TIMES,
         },
-        "n_blocks": len(blocks),
-        "inputs": {
-            "blocks_pmtiles": {"path": str(pmtiles), "sha256": sha256(pmtiles)},
-            "tiger_tabblock20": {
-                "path": str(tiger),
-                "url": "https://www2.census.gov/geo/tiger/TIGER2020/TABBLOCK20/"
+        n_blocks=len(blocks),
+        inputs={
+            "blocks_pmtiles": input_record(pmtiles),
+            "tiger_tabblock20": input_record(
+                tiger,
+                url="https://www2.census.gov/geo/tiger/TIGER2020/TABBLOCK20/"
                 "tl_2020_23_tabblock20.zip",
-                "sha256": sha256(tiger),
-            },
-            "cejst_1_0": {"path": str(cejst), "sha256": sha256(cejst)},
-            "relationship_2010_2020": {"path": str(rel), "sha256": sha256(rel)},
+            ),
+            "cejst_1_0": input_record(cejst),
+            "relationship_2010_2020": input_record(rel),
         },
-        "checks": checks,
-        "results": results,
-        "generated": date.today().isoformat(),
-        "generator": "src/baseline_from_tiles.py tiles",
-    }
-    write_json(Path(args.out), record)
+        checks=checks,
+        results=results,
+        generator=cli,
+    )
+    out = Path(args.out) if args.out else REPO / "results" / args.version / "results.json"
+    write_record(record, out)
+    print(f"wrote {out}", file=sys.stderr)
     return record
 
 
-def write_json(out: Path, record: dict) -> None:
+def write_block_changes(df: pd.DataFrame, cejst: Path, rel: Path, out: Path) -> None:
+    """Write blocks whose flag differs from the v1 method (TC > 0, ceil_weighted)."""
+    from merging.analysis import DISADVANTAGED_COL, process_cejst_data
+
+    old = process_cejst_data(cejst, rel)[DISADVANTAGED_COL].rename("DISADV_OLD")
+    ch = df[["GEOID20", "P1_001N", DISADVANTAGED_COL]].rename(
+        columns={DISADVANTAGED_COL: "DISADV_NEW"}
+    )
+    ch = ch.merge(old, left_on="GEOID20", right_index=True, how="left")
+    ch = ch.loc[ch.DISADV_OLD != ch.DISADV_NEW, ["GEOID20", "P1_001N", "DISADV_OLD", "DISADV_NEW"]]
+    ch = ch.sort_values("GEOID20")
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(record, indent=2) + "\n")
+    ch.to_csv(out, index=False)
+    # Every row differs, so DISADV_OLD alone gives the direction.
+    for was_disadv, label in [(True, "disadvantaged->not"), (False, "not->disadvantaged")]:
+        sel = ch[ch.DISADV_OLD.astype(bool) == was_disadv]
+        print(
+            f"block changes {label}: {len(sel):,} blocks, {int(sel.P1_001N.sum()):,} residents",
+            file=sys.stderr,
+        )
     print(f"wrote {out}", file=sys.stderr)
 
 
@@ -269,7 +281,16 @@ def main(argv: list[str] | None = None) -> None:
     t.add_argument("--cejst", default="archived/cejst-me.zip")
     t.add_argument("--relationship", default="archived/tab2010_tab2020_st23_me.txt")
     t.add_argument("--zoom", type=int, default=11)
-    t.add_argument("--out", default=str(REPO / "results/v1-tiles/results.json"))
+    t.add_argument("--flag", choices=["TC", "SN_C"], default="TC")
+    t.add_argument(
+        "--assignment", choices=["ceil_weighted", "largest_overlap"], default="ceil_weighted"
+    )
+    t.add_argument("--version", default="v1-tiles", help="results/<version>/results.json")
+    t.add_argument("--description", help="record description (default: the v1-tiles text)")
+    t.add_argument(
+        "--block-changes", help="write a CSV of blocks whose flag differs from the v1 method"
+    )
+    t.add_argument("--out", help="default: results/<version>/results.json")
     args = p.parse_args(argv)
 
     rec = write_v1(Path(args.out)) if args.cmd == "v1" else build_tiles(args)
