@@ -76,7 +76,7 @@ Strike any you disagree with before approving.
 2. **Flag and crosswalk:** `SN_C = 1` replaces `TC > 0`. Each 2020 block takes the value of the 2010 tract it overlaps most, by `AREALAND_INT` in the relationship file, with ties going to the flagged tract.
 3. **Public access:** three variants (all land; excluding explicit no-access; explicitly allowed only). The mapping from `PUB_ACCESS` strings to those categories is committed as a CSV for you to review.
 4. **Under-18:** reported alongside the total population.
-5. **OSM:** build from a dated Geofabrik Maine extract, converted with osmium and loaded with `graph_from_xml`, and record the extract date. Fall back to Overpass only if that fails. Keep OSMnx at the locked 2.0.6 unless it breaks.
+5. **OSM:** build from a dated Geofabrik Maine extract, converted with osmium and loaded with `graph_from_xml`, and record the extract date. Fall back to Overpass only if that fails. Use the latest OSMnx (2.2.0 after S1b) and record its version.
 6. **Conserved lands:** the live FeatureServer layer as of the download date, stored as GeoParquet. Record `dataLastEditDate`, the record count and the SHA-256.
 7. **H3:**
    - res 8 statewide, and res 9 from map zoom 11 upward
@@ -103,11 +103,12 @@ Strike any you disagree with before approving.
 
 ## Sessions
 
-Dependencies: S1 → S2 → S3 → S4 → S5 → S7 → S8. S6 runs in parallel from S1 onward and is merged before S7.
+Dependencies: S1 → S1b → S2 → S3 → S4 → S5 → S7 → S8. S6 runs in parallel from S2 onward and is merged before S7. S1b was added on Dec 6: library bumps have to land before any measured result, so they don't mix into the method and data deltas.
 
 | ID | Session | Subagent | Inputs | Outputs | Gate (I verify) |
 | --- | --- | --- | --- | --- | --- |
 | S1 | Environment and baseline record | general-purpose | Sandbox off, Census key | Tools installed; the SciPy and certifi fixes; the 2 failing tests fixed; DVC and LFS remnants removed; `results/v1/` (notebook-4 numbers, cited) and `results/v1-tiles/` (rebuild script + 2x2) | Tests green; v1-tiles reproduces 372,286 / 990,073 and RR 1.307 |
+| S1b | Python and package bumps | general-purpose | S1 state | Python 3.13 (`.python-version`, `requires-python`, tool targets); all runtime deps bumped to latest, including pandas 3, numpy 2.5, osmnx 2.2, scipy 1.18 (h3/h3pandas left to S6); dev tools bumped in a separate commit | `uv run pytest` green; `baseline_from_tiles.py` reproduces v1-tiles exactly (same 2x2 counts, RR to full precision); any difference stops the run |
 | S2 | Method fixes on the tile data | general-purpose | v1-tiles inputs | `SN_C` flag, overlap rule, `statistical.py` as the single 2x2 path called from `run_pipeline.py`, a `results/<version>/` writer; `results/v1.1-tiles/` plus a count of blocks that change | New tests for the flag and overlap rule; delta table in the report |
 | S3 | Pin inputs | general-purpose | Network | `manifest.toml` + `fetch_inputs.py`; a downloader that pages through ArcGIS; the CEJST input path fixed; the equity join generalized; the `PUB_ACCESS` mapping CSV; `P3_001N`; `data_source_metadata.json` | Downloaded count equals the live `returnCountOnly`; every manifest entry verifies; unit tests for paging and the join |
 | S4 | Rebuild network and walk times | general-purpose, background | Geofabrik extract | New walk graph, re-snapped block and parcel nodes, walk times for the 3 access variants; runtime log | Graph node/edge counts within ±15% of what OSMnx reports for a fresh Overpass pull of a test town (stop and report otherwise); every block and parcel snapped |
