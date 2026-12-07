@@ -137,6 +137,12 @@ Strike any you disagree with before approving.
 
    ParkServe stays internal only because of its licence. Its derived S7e outputs are removed from history before any push, unless TPL consents.
 
+17. **Decided by you on Dec 7: framing of the results.**
+   - **Headline:** the original v1 finding still holds for *permanently conserved* land. Disadvantaged residents are less likely to be within a 10- or 60-minute walk of conserved land (v2: CEJST 2.0 RR 1.339 / 1.219).
+   - **Nuance:** adding public parks (PAD-US OA + OSM parks) shows that many disadvantaged residents live near public parks. With parks counted, there is no 10-minute gap and a smaller 60-minute gap.
+   - **Interpretation:** land that is not conserved can be repurposed, so permanence of access matters. Permanent access exists in some places but not in others.
+   - **Supporting measure for S8:** the share of residents, by equity layer, whose 10- and 60-minute access depends only on non-conserved parks.
+
 ## What I won't do without asking
 
 - Push the branch, open a PR, merge, or touch `main` or `gh-pages`.
