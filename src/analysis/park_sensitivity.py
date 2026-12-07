@@ -45,6 +45,15 @@ Run isolated, one stage at a time::
     uv run python -I src/analysis/park_sensitivity.py results
     uv run python -I src/analysis/park_sensitivity.py delta
     uv run python -I src/analysis/park_sensitivity.py figures
+    uv run python -I src/analysis/park_sensitivity.py permanence   # S8
+
+``permanence`` (S8, decision 17) splits residents at 10 and 60 minutes into
+*permanent* access (conserved land within t, the v2 headline), *park only*
+(within t only through a PAD-US OA or OSM park that is not conserved land, from
+v2-padus-osm) and *none*, flagged vs other, per equity layer, statewide and
+for :data:`TOWNS`. It writes ``results/v2/permanence.csv`` and checks the
+statewide rows against the v2 and v2-padus-osm grids
+(``results/S8/permanence_check.json``).
 
 Outputs: ``data/park_sources/s7f/`` and ``data/walk_times/2026-12-06-padus{,-osm}/``
 (gitignored); ``results/v2-padus/``, ``results/v2-padus-osm/`` and
@@ -906,6 +915,190 @@ def delta_markdown(state: pd.DataFrame, towns: pd.DataFrame, dens: pd.DataFrame)
     return "\n".join(lines) + "\n"
 
 
+# ------------------------------------------------------------------ permanence
+
+PERMANENCE_CSV = REPO / "results" / "v2" / "permanence.csv"
+PERMANENCE_CHECK = REPO / "results" / "S8" / "permanence_check.json"
+PERMANENCE_CATEGORIES = ("permanent", "park_only", "none")
+PERMANENCE_VARIANT = "all_land"
+PERMANENCE_PARKS_VERSION = "v2-padus-osm"
+
+
+def permanence_codes(conserved_min, parks_min, minutes: float) -> np.ndarray:
+    """Per block: 0 = conserved land within ``minutes`` (permanent access),
+    1 = within ``minutes`` only through a non-conserved park (park only), 2 = neither.
+
+    ``conserved_min`` is the v2 minimum walk to conserved land and ``parks_min``
+    the v2-padus-osm minimum to conserved land or a park. Missing minutes mean
+    nothing within 60 and never count as access. Raises if a block reaches
+    conserved land within ``minutes`` but not the larger destination set, which
+    would break the ``<=`` property the parks run guarantees.
+    """
+    cl = np.nan_to_num(np.asarray(conserved_min, dtype=float), nan=np.inf) <= minutes
+    pk = np.nan_to_num(np.asarray(parks_min, dtype=float), nan=np.inf) <= minutes
+    if (cl & ~pk).any():
+        raise ValueError(f"{int((cl & ~pk).sum())} blocks lose access when parks are added")
+    return np.where(cl, 0, np.where(pk, 1, 2)).astype(np.int8)
+
+
+def _category_rr(a: float, n_other: float, c: float, n_flag: float) -> tuple[float, float, float]:
+    """RR = P(category | other) / P(category | flagged), with a 95% log (Katz) interval.
+
+    Same convention as the headline 2x2 (:func:`analysis.statistical.summarize_2x2`):
+    for ``permanent`` it is the headline RR; RR < 1 means flagged residents are
+    *more* likely than others to be in the category. NaN when a group or a cell is empty.
+    """
+    if min(a, c) <= 0 or min(n_other, n_flag) <= 0:
+        return (np.nan, np.nan, np.nan)
+    rr = (a / n_other) / (c / n_flag)
+    se = np.sqrt(1 / a - 1 / n_other + 1 / c - 1 / n_flag)
+    return (rr, rr * np.exp(-1.959963984540054 * se), rr * np.exp(1.959963984540054 * se))
+
+
+def permanence_table(
+    pop: np.ndarray,
+    codes: dict[int, np.ndarray],
+    flags: dict[str, np.ndarray],
+    areas: dict[tuple[str, str], np.ndarray],
+    population: str = "all",
+) -> pd.DataFrame:
+    """Residents by permanence category, flagged vs other, per area, layer and minutes.
+
+    Args:
+        pop: Block residents.
+        codes: minutes -> :func:`permanence_codes` output.
+        flags: layer -> per-block bool flag.
+        areas: (scope, area name) -> per-block bool mask.
+        population: label for the ``population`` column.
+    """
+    pop = np.asarray(pop, dtype=float)
+    rows = []
+    for (scope, area), mask in areas.items():
+        for layer, flag in flags.items():
+            fl, ot = mask & flag, mask & ~flag
+            n_f, n_o, n_all = pop[fl].sum(), pop[ot].sum(), pop[mask].sum()
+            for mins, code in codes.items():
+                for k, cat in enumerate(PERMANENCE_CATEGORIES):
+                    in_cat = code == k
+                    c, a = pop[fl & in_cat].sum(), pop[ot & in_cat].sum()
+                    rr, lo, hi = _category_rr(a, n_o, c, n_f)
+                    rows.append(
+                        {
+                            "scope": scope,
+                            "area": area,
+                            "layer": layer,
+                            "population": population,
+                            "minutes": mins,
+                            "category": cat,
+                            "residents": n_all,
+                            "residents_in_category": pop[mask & in_cat].sum(),
+                            "share_all": pop[mask & in_cat].sum() / n_all if n_all else np.nan,
+                            "flagged_residents": n_f,
+                            "flagged_in_category": c,
+                            "share_flagged": c / n_f if n_f else np.nan,
+                            "other_residents": n_o,
+                            "other_in_category": a,
+                            "share_other": a / n_o if n_o else np.nan,
+                            "rr_other_over_flagged": rr,
+                            "rr_lo": lo,
+                            "rr_hi": hi,
+                        }
+                    )
+    return pd.DataFrame(rows)
+
+
+def permanence_check(table: pd.DataFrame, grids: dict[str, pd.DataFrame]) -> dict:
+    """Statewide rows must agree with the committed grids.
+
+    * ``permanent`` shares and RR equal the v2 grid (conserved land within t);
+    * ``permanent + park_only`` shares equal the v2-padus-osm grid;
+    * the three categories sum to every group's residents.
+    """
+    out: dict = {"checks": [], "passed": True}
+    s = table[table.scope == "statewide"]
+    for (layer, popn, mins), g in s.groupby(["layer", "population", "minutes"]):
+        g = g.set_index("category")
+        for version, cats in (
+            ("v2", ["permanent"]),
+            (PERMANENCE_PARKS_VERSION, ["permanent", "park_only"]),
+        ):
+            ref = grids[version]
+            r = ref[
+                (ref.layer == layer)
+                & (ref.variant == PERMANENCE_VARIANT)
+                & (ref.population == popn)
+                & (ref.minutes == mins)
+            ].iloc[0]
+            sf = g.loc[cats, "share_flagged"].sum()
+            so = g.loc[cats, "share_other"].sum()
+            d = max(abs(sf - r.share_disadv), abs(so - r.share_other))
+            ok = d < 1e-5  # grid.csv stores 6 significant digits
+            if version == "v2":
+                d_rr = abs(g.loc["permanent", "rr_other_over_flagged"] - r.rr)
+                ok = ok and d_rr < 1e-4 * r.rr
+            out["checks"].append(
+                {
+                    "layer": layer,
+                    "population": popn,
+                    "minutes": int(mins),
+                    "against": version,
+                    "max_share_diff": float(d),
+                    "pass": bool(ok),
+                }
+            )
+            out["passed"] &= bool(ok)
+        tot_ok = (
+            abs(g["flagged_in_category"].sum() - g["flagged_residents"].iloc[0]) < 1e-6
+            and abs(g["other_in_category"].sum() - g["other_residents"].iloc[0]) < 1e-6
+        )
+        out["passed"] &= bool(tot_ok)
+    return out
+
+
+def stage_permanence(_args: argparse.Namespace) -> None:
+    """``results/v2/permanence.csv``: permanent, park-only and no access (S8, decision 17)."""
+    import remerge_v2 as rm
+
+    t0 = time.perf_counter()
+    ej = load_ej_all()
+    v2_min = ej[rm.min_col(PERMANENCE_VARIANT, VERSION_GRAPH["v2"])].to_numpy(dtype=float)
+    pk_min = ej[rm.min_col(PERMANENCE_VARIANT, VERSION_GRAPH[PERMANENCE_PARKS_VERSION])].to_numpy(
+        dtype=float
+    )
+    codes = {m: permanence_codes(v2_min, pk_min, m) for m in REPORT_MINUTES}
+    flags = {
+        layer: ej[rm.disadv_col(layer)].fillna(False).to_numpy(dtype=bool)
+        for layer in rm.GRID_LAYERS
+    }
+    town = block_towns().reindex(ej["GEOID20"]).to_numpy()
+    areas = {("statewide", STATEWIDE): np.ones(len(ej), dtype=bool)}
+    areas |= {("town", t): town == t for t in TOWNS}
+    parts = [
+        permanence_table(ej[col].to_numpy(dtype=float), codes, flags, areas, population=name)
+        for name, col in rm.POPULATIONS.items()
+    ]
+    table = pd.concat(parts, ignore_index=True)
+    grids = {
+        v: pd.read_csv(REPO / "results" / v / "grid.csv") for v in ("v2", PERMANENCE_PARKS_VERSION)
+    }
+    check = permanence_check(table, grids)
+    check["inputs"] = {
+        f"results/{v}/grid.csv": sha256(REPO / "results" / v / "grid.csv") for v in grids
+    } | {
+        rel(rm.EJBLOCKS): sha256(rm.EJBLOCKS),
+        rel(RUNS["padus-osm"][1] / "block_walk_times.parquet"): sha256(
+            RUNS["padus-osm"][1] / "block_walk_times.parquet"
+        ),
+    }
+    write_json(check, PERMANENCE_CHECK)
+    if not check["passed"]:
+        raise SystemExit(f"GATE FAILED: permanence does not reconcile, see {rel(PERMANENCE_CHECK)}")
+    PERMANENCE_CSV.parent.mkdir(parents=True, exist_ok=True)
+    table.to_csv(PERMANENCE_CSV, index=False, float_format="%.6g", lineterminator="\n")
+    logger.info("permanence: %.1f s", time.perf_counter() - t0)
+    print(rel(PERMANENCE_CSV), sha256(PERMANENCE_CSV))
+
+
 # ------------------------------------------------------------------ inputs
 
 
@@ -1221,6 +1414,7 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("results").set_defaults(func=stage_results)
     sub.add_parser("delta").set_defaults(func=stage_delta)
     sub.add_parser("inputs").set_defaults(func=stage_inputs)
+    sub.add_parser("permanence").set_defaults(func=stage_permanence)
     sub.add_parser("figures").set_defaults(func=stage_figures)
     args = parser.parse_args(argv)
     args.func(args)

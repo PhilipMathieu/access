@@ -231,3 +231,70 @@ def test_added_acres_only_add(defs):
         assert (new >= old[t]["g"]).all()
         # node 0 within 5 minutes reaches the old parcel and the added one on node 0
         assert new.loc[0] == pytest.approx(14.0)
+
+
+# ------------------------------------------------------------ permanence (S8)
+
+
+def test_permanence_codes_categories_and_missing_minutes():
+    v2 = [5.0, 30.0, np.nan, np.nan, 12.0]
+    parks = [5.0, 8.0, 9.0, np.nan, 10.0]
+    np.testing.assert_array_equal(pk.permanence_codes(v2, parks, 10), [0, 1, 1, 2, 1])
+    np.testing.assert_array_equal(pk.permanence_codes(v2, parks, 60), [0, 0, 1, 2, 0])
+
+
+def test_permanence_codes_boundary_is_inclusive():
+    np.testing.assert_array_equal(pk.permanence_codes([10.0], [10.0], 10), [0])
+
+
+def test_permanence_codes_reject_lost_access():
+    with pytest.raises(ValueError, match="lose access"):
+        pk.permanence_codes([5.0], [12.0], 10)
+
+
+def _toy_permanence():
+    # 4 blocks: flagged ones are park-only / none; others are permanent / park-only
+    pop = np.array([100.0, 300.0, 200.0, 200.0])
+    flag = np.array([True, True, False, False])
+    codes = {10: np.array([1, 2, 0, 1], dtype=np.int8)}
+    areas = {("statewide", "Maine"): np.ones(4, dtype=bool), ("town", "A"): flag.copy()}
+    return pk.permanence_table(pop, codes, {"x": flag}, areas)
+
+
+def test_permanence_table_counts_and_shares():
+    t = _toy_permanence()
+    s = t[t.area == "Maine"].set_index("category")
+    assert s.loc["park_only", "flagged_in_category"] == 100
+    assert s.loc["none", "flagged_in_category"] == 300
+    assert s.loc["permanent", "other_in_category"] == 200
+    np.testing.assert_allclose(s["share_flagged"].sum(), 1.0)
+    np.testing.assert_allclose(s["share_other"].sum(), 1.0)
+    np.testing.assert_allclose(s["share_all"].to_numpy(), [200 / 800, 300 / 800, 300 / 800])
+    # park only: P(other) 0.5 / P(flagged) 0.25 = 2
+    np.testing.assert_allclose(s.loc["park_only", "rr_other_over_flagged"], 2.0)
+    lo, hi = s.loc["park_only", ["rr_lo", "rr_hi"]]
+    assert lo < 2.0 < hi
+
+
+def test_permanence_table_empty_groups_give_nan():
+    t = _toy_permanence()
+    a = t[t.area == "A"].set_index("category")
+    assert (a["other_residents"] == 0).all()
+    assert a["share_other"].isna().all()
+    assert a["rr_other_over_flagged"].isna().all()
+    # empty cell (no flagged permanent) also gives NaN, not 0 or inf
+    s = t[t.area == "Maine"].set_index("category")
+    assert np.isnan(s.loc["permanent", "rr_other_over_flagged"])
+
+
+def test_permanence_rr_matches_headline_2x2_convention():
+    from analysis.statistical import summarize_2x2
+
+    pop = np.array([50.0, 150.0, 300.0, 500.0])
+    flag = np.array([True, True, False, False])
+    codes = {10: np.array([0, 2, 0, 1], dtype=np.int8)}
+    t = pk.permanence_table(pop, codes, {"x": flag}, {("statewide", "Maine"): np.ones(4, bool)})
+    perm = t.set_index("category").loc["permanent"]
+    ref = summarize_2x2([[300, 500], [50, 150]])  # rows other, flagged; cols access, none
+    np.testing.assert_allclose(perm["rr_other_over_flagged"], ref["risk_ratio"]["estimate"])
+    np.testing.assert_allclose([perm["rr_lo"], perm["rr_hi"]], ref["risk_ratio"]["ci95"], rtol=1e-6)

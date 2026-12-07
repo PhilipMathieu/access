@@ -1,0 +1,267 @@
+{
+  "checks": [
+    {
+      "layer": "cejst2",
+      "population": "all",
+      "minutes": 10,
+      "against": "v2",
+      "max_share_diff": 0.0,
+      "pass": true
+    },
+    {
+      "layer": "cejst2",
+      "population": "all",
+      "minutes": 10,
+      "against": "v2-padus-osm",
+      "max_share_diff": 0.0,
+      "pass": true
+    },
+    {
+      "layer": "cejst2",
+      "population": "all",
+      "minutes": 60,
+      "against": "v2",
+      "max_share_diff": 0.0,
+      "pass": true
+    },
+    {
+      "layer": "cejst2",
+      "population": "all",
+      "minutes": 60,
+      "against": "v2-padus-osm",
+      "max_share_diff": 1.1102230246251565e-16,
+      "pass": true
+    },
+    {
+      "layer": "cejst2",
+      "population": "under18",
+      "minutes": 10,
+      "against": "v2",
+      "max_share_diff": 0.0,
+      "pass": true
+    },
+    {
+      "layer": "cejst2",
+      "population": "under18",
+      "minutes": 10,
+      "against": "v2-padus-osm",
+      "max_share_diff": 0.0,
+      "pass": true
+    },
+    {
+      "layer": "cejst2",
+      "population": "under18",
+      "minutes": 60,
+      "against": "v2",
+      "max_share_diff": 0.0,
+      "pass": true
+    },
+    {
+      "layer": "cejst2",
+      "population": "under18",
+      "minutes": 60,
+      "against": "v2-padus-osm",
+      "max_share_diff": 0.0,
+      "pass": true
+    },
+    {
+      "layer": "eji2024",
+      "population": "all",
+      "minutes": 10,
+      "against": "v2",
+      "max_share_diff": 0.0,
+      "pass": true
+    },
+    {
+      "layer": "eji2024",
+      "population": "all",
+      "minutes": 10,
+      "against": "v2-padus-osm",
+      "max_share_diff": 0.0,
+      "pass": true
+    },
+    {
+      "layer": "eji2024",
+      "population": "all",
+      "minutes": 60,
+      "against": "v2",
+      "max_share_diff": 0.0,
+      "pass": true
+    },
+    {
+      "layer": "eji2024",
+      "population": "all",
+      "minutes": 60,
+      "against": "v2-padus-osm",
+      "max_share_diff": 1.1102230246251565e-16,
+      "pass": true
+    },
+    {
+      "layer": "eji2024",
+      "population": "under18",
+      "minutes": 10,
+      "against": "v2",
+      "max_share_diff": 0.0,
+      "pass": true
+    },
+    {
+      "layer": "eji2024",
+      "population": "under18",
+      "minutes": 10,
+      "against": "v2-padus-osm",
+      "max_share_diff": 0.0,
+      "pass": true
+    },
+    {
+      "layer": "eji2024",
+      "population": "under18",
+      "minutes": 60,
+      "against": "v2",
+      "max_share_diff": 0.0,
+      "pass": true
+    },
+    {
+      "layer": "eji2024",
+      "population": "under18",
+      "minutes": 60,
+      "against": "v2-padus-osm",
+      "max_share_diff": 0.0,
+      "pass": true
+    },
+    {
+      "layer": "eji2024_q75",
+      "population": "all",
+      "minutes": 10,
+      "against": "v2",
+      "max_share_diff": 0.0,
+      "pass": true
+    },
+    {
+      "layer": "eji2024_q75",
+      "population": "all",
+      "minutes": 10,
+      "against": "v2-padus-osm",
+      "max_share_diff": 0.0,
+      "pass": true
+    },
+    {
+      "layer": "eji2024_q75",
+      "population": "all",
+      "minutes": 60,
+      "against": "v2",
+      "max_share_diff": 0.0,
+      "pass": true
+    },
+    {
+      "layer": "eji2024_q75",
+      "population": "all",
+      "minutes": 60,
+      "against": "v2-padus-osm",
+      "max_share_diff": 0.0,
+      "pass": true
+    },
+    {
+      "layer": "eji2024_q75",
+      "population": "under18",
+      "minutes": 10,
+      "against": "v2",
+      "max_share_diff": 0.0,
+      "pass": true
+    },
+    {
+      "layer": "eji2024_q75",
+      "population": "under18",
+      "minutes": 10,
+      "against": "v2-padus-osm",
+      "max_share_diff": 0.0,
+      "pass": true
+    },
+    {
+      "layer": "eji2024_q75",
+      "population": "under18",
+      "minutes": 60,
+      "against": "v2",
+      "max_share_diff": 0.0,
+      "pass": true
+    },
+    {
+      "layer": "eji2024_q75",
+      "population": "under18",
+      "minutes": 60,
+      "against": "v2-padus-osm",
+      "max_share_diff": 0.0,
+      "pass": true
+    },
+    {
+      "layer": "eji2024_ser",
+      "population": "all",
+      "minutes": 10,
+      "against": "v2",
+      "max_share_diff": 0.0,
+      "pass": true
+    },
+    {
+      "layer": "eji2024_ser",
+      "population": "all",
+      "minutes": 10,
+      "against": "v2-padus-osm",
+      "max_share_diff": 0.0,
+      "pass": true
+    },
+    {
+      "layer": "eji2024_ser",
+      "population": "all",
+      "minutes": 60,
+      "against": "v2",
+      "max_share_diff": 0.0,
+      "pass": true
+    },
+    {
+      "layer": "eji2024_ser",
+      "population": "all",
+      "minutes": 60,
+      "against": "v2-padus-osm",
+      "max_share_diff": 1.1102230246251565e-16,
+      "pass": true
+    },
+    {
+      "layer": "eji2024_ser",
+      "population": "under18",
+      "minutes": 10,
+      "against": "v2",
+      "max_share_diff": 0.0,
+      "pass": true
+    },
+    {
+      "layer": "eji2024_ser",
+      "population": "under18",
+      "minutes": 10,
+      "against": "v2-padus-osm",
+      "max_share_diff": 1.1102230246251565e-16,
+      "pass": true
+    },
+    {
+      "layer": "eji2024_ser",
+      "population": "under18",
+      "minutes": 60,
+      "against": "v2",
+      "max_share_diff": 0.0,
+      "pass": true
+    },
+    {
+      "layer": "eji2024_ser",
+      "population": "under18",
+      "minutes": 60,
+      "against": "v2-padus-osm",
+      "max_share_diff": 1.1102230246251565e-16,
+      "pass": true
+    }
+  ],
+  "passed": true,
+  "inputs": {
+    "results/v2/grid.csv": "c81d13d9bca55970c69d11ff98cfa721631261920c38174edf1f2f0b51d07aa7",
+    "results/v2-padus-osm/grid.csv": "dede0b4037d8b5184b77bc74da525a47173e5f60861610402fb3878f29193c85",
+    "data/ejblocks/2026-12-06/ejblocks.parquet": "14a4f4ea6c8b5fe418cb8642debf984f50ae27e4d7e2f8aa0bc4492474307cf7",
+    "data/walk_times/2026-12-06-padus-osm/block_walk_times.parquet": "4fe1c4ca00deb7ccfac87800d08558ecbf7a4301dda31bae25bf014e640eaad9"
+  }
+}
