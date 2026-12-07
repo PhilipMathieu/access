@@ -131,6 +131,12 @@ Strike any you disagree with before approving.
    - **Candidate sources:** TPL ParkServe, New England Protected Open Space v1.2 (Harvard Forest), and the latest PAD-US, with OSM as the yardstick.
    - **Approach:** you approved downloading all three, but start with a small head-to-head of coverage only (S7e). No walk-time run and no change to the headline until you have seen the comparison.
 
+16. **Decided by you on Dec 7: park sensitivity runs.** Run two comparison variants next to the v2 headline, which stays conserved land only:
+   - **(a)** CL + PAD-US 4.1 Fee, `Pub_Access = OA`;
+   - **(b)** CL + PAD-US + OSM parks (`leisure=park/recreation_ground/common/dog_park`, not `access=private`).
+
+   ParkServe stays internal only because of its licence. Its derived S7e outputs are removed from history before any push, unless TPL consents.
+
 ## What I won't do without asking
 
 - Push the branch, open a PR, merge, or touch `main` or `gh-pages`.
@@ -158,6 +164,7 @@ Dependencies: S1 → S1b → S2 → S3 → S4 → S5 → S7 → S8. S6 runs in p
 | S7c | Town and water boundaries on the maps | general-purpose | S7b | Blocks clipped to land before the crosswalk; town and water outlines on the statewide maps and insets; insets framed by towns; a reusable reference-layer hook for roads later | The hex 2x2 is still exact; hex population sums still match; you review the figures |
 | S7d | Map polish and block-level density | general-purpose | S7c | More inset town labels; drop the sea polygons from the statewide maps; footnote the 7 blocks with no land; block-level density adjustment in the S7b module next to the tract bands | The hex gate still passes; S7b reconciliation still passes; tests pass; you review the figures |
 | S7e | Park sources head to head | general-purpose | S7d | Pin ParkServe, NE POS v1.2 and the latest PAD-US (Maine). Measure each one's coverage of OSM parks and of conserved lands in South Portland, Portland, Lewiston, Bangor and statewide; review their terms of use and public-access fields. No walk times | Every input pinned; the numbers trace to the inputs; you choose a source |
+| S7f | Park sensitivity runs | general-purpose | S7e | Walk times and the 2x2 grid for variants (a) CL+PAD-US and (b) CL+PAD-US+OSM parks, using the min100 network, for all 4 equity layers, at 10 and 60 min; delta table against v2 | The v2 headline is reproduced unchanged; destinations are traced to pinned inputs; tests pass |
 | S8 | Publish on the branch | general-purpose | All of the above | Regenerated block, tract and conserved-lands PMTiles plus `hexes.pmtiles`; `map.js` hex layers, zoom switch, popups and `SN_C` filter; README and DATA_DICTIONARY aligned; `results/v2/NOTE.md` | `docs/serve.sh` serves the map and a headless screenshot shows the layers; tests green; final report |
 
 ## Subagent prompt template
