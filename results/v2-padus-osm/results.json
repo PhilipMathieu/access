@@ -1,0 +1,201 @@
+{
+  "version": "v2-padus-osm",
+  "description": "Park sensitivity run (S7f, decision 16), not the headline: v2 with PAD-US 4.1 Fee polygons with Pub_Access = OA and OSM parks (leisure=park/recreation_ground/common/dog_park, not access=private/no) added to the destinations as access group 'allowed' (in every public-access variant). CEJST 2.0 SN_C = 1 with largest_overlap, all_land, same walk graph and snapping as v2 (components of at least 100 nodes), total population.",
+  "rerunnable": true,
+  "source": "src/remerge_v2.py results",
+  "method": {
+    "equity_flag": "CEJST 2.0, SN_C = 1, largest_overlap",
+    "equity_source": "cejst2",
+    "flag": "SN_C",
+    "assignment": "largest_overlap",
+    "access_variant": "all_land",
+    "graph": "min100_padus_osm: every connected component; blocks and parcels snapped only to components of at least 100 nodes (islands kept, fragments ignored); destinations: conserved lands + PAD-US 4.1 Fee (Pub_Access = OA) + OSM parks (leisure=park/recreation_ground/common/dog_park, not access=private/no) as 'allowed'",
+    "population": "2020 P.L. 94-171 P1_001N",
+    "access": "AC_s > 0 for any s <= t; AC_t = acres of destinations (variant) whose snapped node is within t minutes at 4.5 km/h. Destinations: conserved parcels (CALC_AC) plus added park polygons, which belong to every access variant and are weighted by their area outside conserved lands and earlier-added polygons, so no acre is counted twice",
+    "manova": "AC_5 + ... + AC_60 (acres) ~ DISADV (0/1), block-level, unweighted",
+    "trip_times": [
+      5,
+      10,
+      15,
+      20,
+      30,
+      45,
+      60
+    ]
+  },
+  "n_blocks": 47138,
+  "inputs": {
+    "equity": {
+      "path": "data/raw/cejst2/2026-12-06/2.0-shapefile-codebook.zip",
+      "sha256": "96bbdc0ce8efc66aaedb0903f703f5b6f15c92bb4167be987959fc8524a4e0aa"
+    },
+    "census_pl2020": {
+      "path": "data/raw/census/2026-12-06/pl2020_st23_blocks.json",
+      "sha256": "e1f8ec8342bac57d46e4399d304590962df3218da29fccd0256d5c5d1da409d8"
+    },
+    "tiger_tabblock20": {
+      "path": "data/raw/tiger2020/2026-12-06/tl_2020_23_tabblock20.zip",
+      "sha256": "0570b36a68b14f08ba23eb69d44f48b03c2c7e40e7cb6c3a0df0bdc5b3dc5d05"
+    },
+    "conserved_lands": {
+      "path": "data/raw/conserved_lands/2026-12-06/Maine_Conserved_Lands_All.parquet",
+      "sha256": "e5cb7d87752f0f7fda47a7591dd9e635f0651f8fed3470d8bd3382833979347e"
+    },
+    "osm": {
+      "path": "data/raw/geofabrik/2026-12-06/maine-261205.osm.pbf",
+      "sha256": "b026ae6aa2ece694e2c30b58321c865c5ae900602615adad6c4faa2d2d1531a9"
+    },
+    "pub_access_mapping": {
+      "path": "data/reference/pub_access_mapping.csv",
+      "sha256": "31fc926462b152e6fcbe6b85071c452a91b10ac0fa64f9a9dd64d4e031b74d9f"
+    },
+    "walk_times": {
+      "path": "data/walk_times/2026-12-06-padus-osm/block_walk_times.parquet",
+      "sha256": "4fe1c4ca00deb7ccfac87800d08558ecbf7a4301dda31bae25bf014e640eaad9"
+    },
+    "block_acres": {
+      "path": "data/walk_times/2026-12-06-padus-osm/block_acres.parquet",
+      "sha256": "859ccfcbec6a0c05e97a8e90c608eb9b46ad84cb25df9a071d773cb5bde48e87"
+    },
+    "ejblocks": {
+      "path": "data/ejblocks/2026-12-06/ejblocks.parquet",
+      "sha256": "14a4f4ea6c8b5fe418cb8642debf984f50ae27e4d7e2f8aa0bc4492474307cf7"
+    },
+    "padus41_maine_fee": {
+      "path": "data/raw/padus41_maine/2026-12-06/PADUS4_1_Fee_ME.parquet",
+      "sha256": "eb2944bc1cf0df1b4d92c055dcc46d097e46e9cef2b56890bf22c5db247e9562"
+    },
+    "osm_parks_extract": {
+      "path": "data/park_sources/maine-261205_parks.osm.pbf",
+      "sha256": "5af09a6e7d6d9280390adeb094ea8646f302c718a85c08412480b1faf6d735f8"
+    },
+    "park_destinations": {
+      "path": "data/park_sources/s7f/destinations.parquet",
+      "sha256": "83e4d67a74f9676833d9f92dec7514f0f5e6f832a7026af8f50dc35d2e8c5cf1"
+    },
+    "relationship_2010_2020": {
+      "path": "data/raw/census-rel/2026-12-06/TAB2010_TAB2020_ST23.zip",
+      "sha256": "4f99824f0026d9a32e5995073a924ddce9e6b90cb79bb3f8d343791697016d0e"
+    }
+  },
+  "checks": {
+    "blocks": 47138,
+    "population_total": 1362359,
+    "blocks_missing_population": 0,
+    "blocks_missing_DISADV": 0
+  },
+  "results": {
+    "10min": {
+      "counts": {
+        "not_disadvantaged": {
+          "access": 338077,
+          "no_access": 617483,
+          "total": 955560
+        },
+        "disadvantaged": {
+          "access": 157645,
+          "no_access": 249154,
+          "total": 406799
+        },
+        "total": 1362359
+      },
+      "share_with_access": {
+        "not_disadvantaged": 0.35379986604713465,
+        "disadvantaged": 0.3875255347235367
+      },
+      "risk_ratio": {
+        "estimate": 0.9129717511377357,
+        "ci95": [
+          0.9086737559875802,
+          0.9172900756549374
+        ]
+      },
+      "odds_ratio": {
+        "estimate": 0.86532307208,
+        "ci95": [
+          0.8587936373655954,
+          0.8719021502894606
+        ]
+      },
+      "chi2": {
+        "statistic": 1402.0875143256205,
+        "df": 1,
+        "pvalue": 0.0
+      }
+    },
+    "60min": {
+      "counts": {
+        "not_disadvantaged": {
+          "access": 898834,
+          "no_access": 56726,
+          "total": 955560
+        },
+        "disadvantaged": {
+          "access": 341629,
+          "no_access": 65170,
+          "total": 406799
+        },
+        "total": 1362359
+      },
+      "share_with_access": {
+        "not_disadvantaged": 0.9406358575076395,
+        "disadvantaged": 0.8397980329351842
+      },
+      "risk_ratio": {
+        "estimate": 1.1200738994589166,
+        "ci95": [
+          1.1184693512051942,
+          1.1216807495862626
+        ]
+      },
+      "odds_ratio": {
+        "estimate": 3.022667125603117,
+        "ci95": [
+          2.9868387090307493,
+          3.058925319461483
+        ]
+      },
+      "chi2": {
+        "statistic": 35612.54982381308,
+        "df": 1,
+        "pvalue": 0.0
+      }
+    }
+  },
+  "manova": {
+    "formula": "AC_5 + AC_10 + AC_15 + AC_20 + AC_30 + AC_45 + AC_60 ~ DISADV",
+    "n": 47138,
+    "tests": {
+      "Wilks' lambda": {
+        "value": 0.9997453461083767,
+        "num_df": 7.0,
+        "den_df": 47130.0,
+        "F": 1.7149850007766172,
+        "pvalue": 0.10042730380324308
+      },
+      "Pillai's trace": {
+        "value": 0.0002546538916232207,
+        "num_df": 7.0,
+        "den_df": 47130.0,
+        "F": 1.7149850007762935,
+        "pvalue": 0.10042730380331755
+      },
+      "Hotelling-Lawley trace": {
+        "value": 0.00025471875674589546,
+        "num_df": 7.0,
+        "den_df": 47130.00000000059,
+        "F": 1.7149850007762935,
+        "pvalue": 0.10042730380331756
+      },
+      "Roy's greatest root": {
+        "value": 0.00025471875674589546,
+        "num_df": 7.0,
+        "den_df": 47130.0,
+        "F": 1.7149850007762935,
+        "pvalue": 0.10042730380331755
+      }
+    }
+  },
+  "generated": "2026-12-07",
+  "generator": "src/remerge_v2.py results"
+}

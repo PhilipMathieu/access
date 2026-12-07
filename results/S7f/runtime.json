@@ -1,0 +1,29 @@
+{
+  "stages": {
+    "destinations": {
+      "wall_s": 3.4
+    },
+    "times": {
+      "wall_s": 17.0,
+      "steps_s": {
+        "load graph, components, reverse graph": 15.2,
+        "padus: dijkstra from added destinations": 0.1,
+        "padus: cross-check dijkstra": 0.1,
+        "padus: reachable acres": 0.4,
+        "padus-osm: dijkstra from added destinations": 0.1,
+        "padus-osm: cross-check dijkstra": 0.1,
+        "padus-osm: reachable acres": 0.6
+      }
+    },
+    "results": {
+      "wall_s": 13.9
+    },
+    "delta": {
+      "wall_s": 1.7
+    },
+    "figures": {
+      "wall_s": 4.8
+    }
+  },
+  "total_wall_s": 40.8
+}

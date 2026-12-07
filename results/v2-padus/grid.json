@@ -1,0 +1,2700 @@
+{
+  "version": "v2-padus",
+  "description": "v2-padus result grid (S7f park sensitivity run; v2 + PAD-US 4.1 Fee polygons with Pub_Access = OA as 'allowed'): {CEJST 2.0; EJI 2024 RPL_EJI > 0.6666; EJI 2024 RPL_SER > 0.6666; EJI 2024 RPL_EJI >= 0.75} x {all_land, excl_no_access, allowed_only} x {all residents, under 18}, 2x2 at 10 and 60 minutes, MANOVA for all residents (secondary).",
+  "rerunnable": true,
+  "source": "src/remerge_v2.py results",
+  "method": {
+    "layers": {
+      "cejst2": "CEJST 2.0, SN_C = 1, largest_overlap",
+      "eji2024": "CDC EJI 2024, RPL_EJI > 0.6666, nested on GEOID20[:11]",
+      "eji2024_ser": "CDC EJI 2024, RPL_SER > 0.6666, nested on GEOID20[:11]",
+      "eji2024_q75": "CDC EJI 2024, RPL_EJI >= 0.75, nested on GEOID20[:11]"
+    },
+    "variants": [
+      "all_land",
+      "excl_no_access",
+      "allowed_only"
+    ],
+    "populations": {
+      "all": "P1_001N",
+      "under18": "POP_U18"
+    },
+    "graph": "every connected component; blocks and parcels snapped only to components of at least 100 nodes (islands kept, fragments ignored); destinations: conserved lands + PAD-US 4.1 Fee (Pub_Access = OA) as 'allowed'",
+    "access": "AC_s > 0 for any s <= t; AC_t = acres of destinations (variant) whose snapped node is within t minutes at 4.5 km/h. Destinations: conserved parcels (CALC_AC) plus added park polygons, which belong to every access variant and are weighted by their area outside conserved lands and earlier-added polygons, so no acre is counted twice",
+    "manova": "AC_5 + ... + AC_60 (acres) ~ DISADV (0/1), block-level, unweighted (secondary result, decision 11)",
+    "risk_ratio": "P(access | not disadvantaged) / P(access | disadvantaged)"
+  },
+  "n_blocks": 47138,
+  "inputs": {
+    "equity": {
+      "path": "data/raw/cejst2/2026-12-06/2.0-shapefile-codebook.zip",
+      "sha256": "96bbdc0ce8efc66aaedb0903f703f5b6f15c92bb4167be987959fc8524a4e0aa"
+    },
+    "census_pl2020": {
+      "path": "data/raw/census/2026-12-06/pl2020_st23_blocks.json",
+      "sha256": "e1f8ec8342bac57d46e4399d304590962df3218da29fccd0256d5c5d1da409d8"
+    },
+    "tiger_tabblock20": {
+      "path": "data/raw/tiger2020/2026-12-06/tl_2020_23_tabblock20.zip",
+      "sha256": "0570b36a68b14f08ba23eb69d44f48b03c2c7e40e7cb6c3a0df0bdc5b3dc5d05"
+    },
+    "conserved_lands": {
+      "path": "data/raw/conserved_lands/2026-12-06/Maine_Conserved_Lands_All.parquet",
+      "sha256": "e5cb7d87752f0f7fda47a7591dd9e635f0651f8fed3470d8bd3382833979347e"
+    },
+    "osm": {
+      "path": "data/raw/geofabrik/2026-12-06/maine-261205.osm.pbf",
+      "sha256": "b026ae6aa2ece694e2c30b58321c865c5ae900602615adad6c4faa2d2d1531a9"
+    },
+    "pub_access_mapping": {
+      "path": "data/reference/pub_access_mapping.csv",
+      "sha256": "31fc926462b152e6fcbe6b85071c452a91b10ac0fa64f9a9dd64d4e031b74d9f"
+    },
+    "walk_times": {
+      "path": "data/walk_times/2026-12-06-padus/block_walk_times.parquet",
+      "sha256": "05b3e173cb56ecb66fd8d51991c309e881aa91afbc0d8612364723e629609aef"
+    },
+    "block_acres": {
+      "path": "data/walk_times/2026-12-06-padus/block_acres.parquet",
+      "sha256": "269c47307049c53a5cc145812fcd505322c552f5ce2b8ef9f9992080eb916ff8"
+    },
+    "ejblocks": {
+      "path": "data/ejblocks/2026-12-06/ejblocks.parquet",
+      "sha256": "14a4f4ea6c8b5fe418cb8642debf984f50ae27e4d7e2f8aa0bc4492474307cf7"
+    },
+    "padus41_maine_fee": {
+      "path": "data/raw/padus41_maine/2026-12-06/PADUS4_1_Fee_ME.parquet",
+      "sha256": "eb2944bc1cf0df1b4d92c055dcc46d097e46e9cef2b56890bf22c5db247e9562"
+    },
+    "park_destinations": {
+      "path": "data/park_sources/s7f/destinations.parquet",
+      "sha256": "83e4d67a74f9676833d9f92dec7514f0f5e6f832a7026af8f50dc35d2e8c5cf1"
+    },
+    "relationship_2010_2020": {
+      "path": "data/raw/census-rel/2026-12-06/TAB2010_TAB2020_ST23.zip",
+      "sha256": "4f99824f0026d9a32e5995073a924ddce9e6b90cb79bb3f8d343791697016d0e"
+    },
+    "equity_eji2024": {
+      "path": "data/raw/eji2024/2026-12-06/EJI_2024_Maine_CSV.zip",
+      "sha256": "f6e4410fc564359ea2cd23a91f293305b220e7353b0224567292caac54310947"
+    }
+  },
+  "checks": {
+    "cells": 24,
+    "two_by_twos": 48,
+    "population_totals": {
+      "all": 1362359,
+      "under18": 252274
+    }
+  },
+  "results": {
+    "cells": [
+      {
+        "layer": "cejst2",
+        "layer_label": "CEJST 2.0, SN_C = 1, largest_overlap",
+        "variant": "all_land",
+        "population": "all",
+        "graph": "min100_padus",
+        "checks": {
+          "blocks": 47138,
+          "population_total": 1362359,
+          "blocks_missing_population": 0,
+          "blocks_missing_DISADV": 0
+        },
+        "results": {
+          "10min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 303112,
+                "no_access": 652448,
+                "total": 955560
+              },
+              "disadvantaged": {
+                "access": 124872,
+                "no_access": 281927,
+                "total": 406799
+              },
+              "total": 1362359
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.31720875716857133,
+              "disadvantaged": 0.3069624064955912
+            },
+            "risk_ratio": {
+              "estimate": 1.0333798225976811,
+              "ci95": [
+                1.0277377443404963,
+                1.0390528747557812
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 1.0488873033275299,
+              "ci95": [
+                1.0405982458770044,
+                1.0572423886362536
+              ]
+            },
+            "chi2": {
+              "statistic": 139.03338307000692,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          },
+          "60min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 878680,
+                "no_access": 76880,
+                "total": 955560
+              },
+              "disadvantaged": {
+                "access": 313193,
+                "no_access": 93606,
+                "total": 406799
+              },
+              "total": 1362359
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.9195445602578592,
+              "disadvantaged": 0.7698961895186567
+            },
+            "risk_ratio": {
+              "estimate": 1.1943747387979198,
+              "ci95": [
+                1.1922487446371677,
+                1.1965045239890184
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 3.415930351271335,
+              "ci95": [
+                3.380672921633019,
+                3.4515554847288463
+              ]
+            },
+            "chi2": {
+              "statistic": 58365.29520203827,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          }
+        },
+        "manova": {
+          "formula": "AC_5 + AC_10 + AC_15 + AC_20 + AC_30 + AC_45 + AC_60 ~ DISADV",
+          "n": 47138,
+          "tests": {
+            "Wilks' lambda": {
+              "value": 0.9997559411646613,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 1.643614411406785,
+              "pvalue": 0.1180765191405001
+            },
+            "Pillai's trace": {
+              "value": 0.00024405883533874114,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 1.6436144114068325,
+              "pvalue": 0.11807651914048749
+            },
+            "Hotelling-Lawley trace": {
+              "value": 0.00024411841459469187,
+              "num_df": 7.0,
+              "den_df": 47130.00000000059,
+              "F": 1.6436144114068325,
+              "pvalue": 0.11807651914048752
+            },
+            "Roy's greatest root": {
+              "value": 0.00024411841459469187,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 1.6436144114068325,
+              "pvalue": 0.11807651914048749
+            }
+          }
+        }
+      },
+      {
+        "layer": "cejst2",
+        "layer_label": "CEJST 2.0, SN_C = 1, largest_overlap",
+        "variant": "all_land",
+        "population": "under18",
+        "graph": "min100_padus",
+        "checks": {
+          "blocks": 47138,
+          "population_total": 252274,
+          "blocks_missing_population": 0,
+          "blocks_missing_DISADV": 0
+        },
+        "results": {
+          "10min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 53833,
+                "no_access": 122118,
+                "total": 175951
+              },
+              "disadvantaged": {
+                "access": 23398,
+                "no_access": 52925,
+                "total": 76323
+              },
+              "total": 252274
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.3059544986956596,
+              "disadvantaged": 0.3065655176028196
+            },
+            "risk_ratio": {
+              "estimate": 0.998006889646501,
+              "ci95": [
+                0.9853317746558459,
+                1.0108450548342154
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 0.9971282713456777,
+              "ci95": [
+                0.9789218209225605,
+                1.0156733339336546
+              ]
+            },
+            "chi2": {
+              "statistic": 0.09356050505870603,
+              "df": 1,
+              "pvalue": 0.7596985898653583
+            }
+          },
+          "60min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 160919,
+                "no_access": 15032,
+                "total": 175951
+              },
+              "disadvantaged": {
+                "access": 58669,
+                "no_access": 17654,
+                "total": 76323
+              },
+              "total": 252274
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.914567123801513,
+              "disadvantaged": 0.768693578606711
+            },
+            "risk_ratio": {
+              "estimate": 1.1897681329135126,
+              "ci95": [
+                1.1848462311246424,
+                1.194710480492379
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 3.2212541747116457,
+              "ci95": [
+                3.145754416391862,
+                3.298565966887804
+              ]
+            },
+            "chi2": {
+              "statistic": 10043.899571318923,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          }
+        },
+        "manova": null
+      },
+      {
+        "layer": "cejst2",
+        "layer_label": "CEJST 2.0, SN_C = 1, largest_overlap",
+        "variant": "excl_no_access",
+        "population": "all",
+        "graph": "min100_padus",
+        "checks": {
+          "blocks": 47138,
+          "population_total": 1362359,
+          "blocks_missing_population": 0,
+          "blocks_missing_DISADV": 0
+        },
+        "results": {
+          "10min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 289759,
+                "no_access": 665801,
+                "total": 955560
+              },
+              "disadvantaged": {
+                "access": 122744,
+                "no_access": 284055,
+                "total": 406799
+              },
+              "total": 1362359
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.3032347523965005,
+              "disadvantaged": 0.30173132185674006
+            },
+            "risk_ratio": {
+              "estimate": 1.0049826797248256,
+              "ci95": [
+                0.9993945882332103,
+                1.0106020168994638
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 1.007151159937961,
+              "ci95": [
+                0.9991356372690505,
+                1.015230986792666
+              ]
+            },
+            "chi2": {
+              "statistic": 3.055000303740737,
+              "df": 1,
+              "pvalue": 0.0804889800120665
+            }
+          },
+          "60min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 860157,
+                "no_access": 95403,
+                "total": 955560
+              },
+              "disadvantaged": {
+                "access": 305186,
+                "no_access": 101613,
+                "total": 406799
+              },
+              "total": 1362359
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.9001601155343464,
+              "disadvantaged": 0.750213250278393
+            },
+            "risk_ratio": {
+              "estimate": 1.1998723232365067,
+              "ci95": [
+                1.1976010363991083,
+                1.2021479176385623
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 3.0019286310899704,
+              "ci95": [
+                2.972792726944026,
+                3.0313500919458423
+              ]
+            },
+            "chi2": {
+              "statistic": 51861.95885841138,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          }
+        },
+        "manova": {
+          "formula": "AC_5 + AC_10 + AC_15 + AC_20 + AC_30 + AC_45 + AC_60 ~ DISADV",
+          "n": 47138,
+          "tests": {
+            "Wilks' lambda": {
+              "value": 0.9997888215522138,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 1.4221346447814642,
+              "pvalue": 0.1911712363038872
+            },
+            "Pillai's trace": {
+              "value": 0.0002111784477861857,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 1.4221346447815326,
+              "pvalue": 0.19117123630385982
+            },
+            "Hotelling-Lawley trace": {
+              "value": 0.0002112230535427695,
+              "num_df": 7.0,
+              "den_df": 47130.00000000059,
+              "F": 1.4221346447815324,
+              "pvalue": 0.1911712363038599
+            },
+            "Roy's greatest root": {
+              "value": 0.0002112230535427695,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 1.4221346447815324,
+              "pvalue": 0.1911712363038597
+            }
+          }
+        }
+      },
+      {
+        "layer": "cejst2",
+        "layer_label": "CEJST 2.0, SN_C = 1, largest_overlap",
+        "variant": "excl_no_access",
+        "population": "under18",
+        "graph": "min100_padus",
+        "checks": {
+          "blocks": 47138,
+          "population_total": 252274,
+          "blocks_missing_population": 0,
+          "blocks_missing_DISADV": 0
+        },
+        "results": {
+          "10min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 51381,
+                "no_access": 124570,
+                "total": 175951
+              },
+              "disadvantaged": {
+                "access": 22949,
+                "no_access": 53374,
+                "total": 76323
+              },
+              "total": 252274
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.29201880068882813,
+              "disadvantaged": 0.3006826251588643
+            },
+            "risk_ratio": {
+              "estimate": 0.9711861486327696,
+              "ci95": [
+                0.9586059486850638,
+                0.9839314439785808
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 0.9593013890831216,
+              "ci95": [
+                0.9416484899122477,
+                0.9772852236852878
+              ]
+            },
+            "chi2": {
+              "statistic": 19.226112248110176,
+              "df": 1,
+              "pvalue": 1.161142107652946e-05
+            }
+          },
+          "60min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 157431,
+                "no_access": 18520,
+                "total": 175951
+              },
+              "disadvantaged": {
+                "access": 57123,
+                "no_access": 19200,
+                "total": 76323
+              },
+              "total": 252274
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.8947434228847804,
+              "disadvantaged": 0.748437561416611
+            },
+            "risk_ratio": {
+              "estimate": 1.1954817195321514,
+              "ci95": [
+                1.190216187900016,
+                1.2007705459435472
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 2.857192442408294,
+              "ci95": [
+                2.794065935737556,
+                2.9217451701976866
+              ]
+            },
+            "chi2": {
+              "statistic": 8960.553085357518,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          }
+        },
+        "manova": null
+      },
+      {
+        "layer": "cejst2",
+        "layer_label": "CEJST 2.0, SN_C = 1, largest_overlap",
+        "variant": "allowed_only",
+        "population": "all",
+        "graph": "min100_padus",
+        "checks": {
+          "blocks": 47138,
+          "population_total": 1362359,
+          "blocks_missing_population": 0,
+          "blocks_missing_DISADV": 0
+        },
+        "results": {
+          "10min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 279309,
+                "no_access": 676251,
+                "total": 955560
+              },
+              "disadvantaged": {
+                "access": 118669,
+                "no_access": 288130,
+                "total": 406799
+              },
+              "total": 1362359
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.2922987567499686,
+              "disadvantaged": 0.291714089759316
+            },
+            "risk_ratio": {
+              "estimate": 1.0020042466619798,
+              "ci95": [
+                0.9962941098038208,
+                1.007747110465544
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 1.0028320519161102,
+              "ci95": [
+                0.9947709847791302,
+                1.0109584414281705
+              ]
+            },
+            "chi2": {
+              "statistic": 0.4716706391888811,
+              "df": 1,
+              "pvalue": 0.49221959877905064
+            }
+          },
+          "60min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 841353,
+                "no_access": 114207,
+                "total": 955560
+              },
+              "disadvantaged": {
+                "access": 290677,
+                "no_access": 116122,
+                "total": 406799
+              },
+              "total": 1362359
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.8804816024111516,
+              "disadvantaged": 0.7145469875786322
+            },
+            "risk_ratio": {
+              "estimate": 1.2322235174411944,
+              "ci95": [
+                1.2296656050995722,
+                1.2347867506729189
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 2.9429938999019996,
+              "ci95": [
+                2.9160649517376576,
+                2.9701715284836996
+              ]
+            },
+            "chi2": {
+              "statistic": 55923.81989752366,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          }
+        },
+        "manova": {
+          "formula": "AC_5 + AC_10 + AC_15 + AC_20 + AC_30 + AC_45 + AC_60 ~ DISADV",
+          "n": 47138,
+          "tests": {
+            "Wilks' lambda": {
+              "value": 0.9996332851952728,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 2.469944157488149,
+              "pvalue": 0.015634325751317173
+            },
+            "Pillai's trace": {
+              "value": 0.0003667148047271129,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 2.4699441574878045,
+              "pvalue": 0.015634325751331224
+            },
+            "Hotelling-Lawley trace": {
+              "value": 0.0003668493338089249,
+              "num_df": 7.0,
+              "den_df": 47130.00000000059,
+              "F": 2.4699441574878045,
+              "pvalue": 0.015634325751331217
+            },
+            "Roy's greatest root": {
+              "value": 0.0003668493338089249,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 2.4699441574878045,
+              "pvalue": 0.015634325751331224
+            }
+          }
+        }
+      },
+      {
+        "layer": "cejst2",
+        "layer_label": "CEJST 2.0, SN_C = 1, largest_overlap",
+        "variant": "allowed_only",
+        "population": "under18",
+        "graph": "min100_padus",
+        "checks": {
+          "blocks": 47138,
+          "population_total": 252274,
+          "blocks_missing_population": 0,
+          "blocks_missing_DISADV": 0
+        },
+        "results": {
+          "10min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 49326,
+                "no_access": 126625,
+                "total": 175951
+              },
+              "disadvantaged": {
+                "access": 22167,
+                "no_access": 54156,
+                "total": 76323
+              },
+              "total": 252274
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.28033941267739315,
+              "disadvantaged": 0.29043669667072836
+            },
+            "risk_ratio": {
+              "estimate": 0.9652341315368195,
+              "ci95": [
+                0.9524057875773826,
+                0.978235265719592
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 0.9516912985432175,
+              "ci95": [
+                0.9339913500050484,
+                0.9697266765029238
+              ]
+            },
+            "chi2": {
+              "statistic": 26.724679295657154,
+              "df": 1,
+              "pvalue": 2.3460588050028264e-07
+            }
+          },
+          "60min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 153713,
+                "no_access": 22238,
+                "total": 175951
+              },
+              "disadvantaged": {
+                "access": 54358,
+                "no_access": 21965,
+                "total": 76323
+              },
+              "total": 252274
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.873612539854846,
+              "disadvantaged": 0.7122099498185344
+            },
+            "risk_ratio": {
+              "estimate": 1.2266222061028995,
+              "ci95": [
+                1.2206907551747648,
+                1.2325824785076973
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 2.793075087058695,
+              "ci95": [
+                2.734882925679706,
+                2.852505446831538
+              ]
+            },
+            "chi2": {
+              "statistic": 9595.715536048621,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          }
+        },
+        "manova": null
+      },
+      {
+        "layer": "eji2024",
+        "layer_label": "CDC EJI 2024, RPL_EJI > 0.6666, nested on GEOID20[:11]",
+        "variant": "all_land",
+        "population": "all",
+        "graph": "min100_padus",
+        "checks": {
+          "blocks": 47138,
+          "population_total": 1362359,
+          "blocks_missing_population": 0,
+          "blocks_missing_DISADV": 0
+        },
+        "results": {
+          "10min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 339229,
+                "no_access": 801275,
+                "total": 1140504
+              },
+              "disadvantaged": {
+                "access": 88755,
+                "no_access": 133100,
+                "total": 221855
+              },
+              "total": 1362359
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.2974377994290244,
+              "disadvantaged": 0.40005859683126366
+            },
+            "risk_ratio": {
+              "estimate": 0.7434855838243052,
+              "ci95": [
+                0.7391678973957583,
+                0.7478284910669066
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 0.6348872513106677,
+              "ci95": [
+                0.6289505749043437,
+                0.6408799641181986
+              ]
+            },
+            "chi2": {
+              "statistic": 9077.77941432029,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          },
+          "60min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 1009014,
+                "no_access": 131490,
+                "total": 1140504
+              },
+              "disadvantaged": {
+                "access": 182859,
+                "no_access": 38996,
+                "total": 221855
+              },
+              "total": 1362359
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.884708865554176,
+              "disadvantaged": 0.8242275360032454
+            },
+            "risk_ratio": {
+              "estimate": 1.0733794090940108,
+              "ci95": [
+                1.0711998598441663,
+                1.0755633930297719
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 1.6364705269553255,
+              "ci95": [
+                1.6163833370810645,
+                1.656807345236284
+              ]
+            },
+            "chi2": {
+              "statistic": 6205.568231809022,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          }
+        },
+        "manova": {
+          "formula": "AC_5 + AC_10 + AC_15 + AC_20 + AC_30 + AC_45 + AC_60 ~ DISADV",
+          "n": 47138,
+          "tests": {
+            "Wilks' lambda": {
+              "value": 0.999802949253961,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 1.3269760045859607,
+              "pvalue": 0.2326073297943726
+            },
+            "Pillai's trace": {
+              "value": 0.00019705074603902582,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 1.3269760045858634,
+              "pvalue": 0.23260732979441828
+            },
+            "Hotelling-Lawley trace": {
+              "value": 0.00019708958268833108,
+              "num_df": 7.0,
+              "den_df": 47130.00000000059,
+              "F": 1.3269760045858636,
+              "pvalue": 0.23260732979441873
+            },
+            "Roy's greatest root": {
+              "value": 0.00019708958268833108,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 1.3269760045858634,
+              "pvalue": 0.23260732979441828
+            }
+          }
+        }
+      },
+      {
+        "layer": "eji2024",
+        "layer_label": "CDC EJI 2024, RPL_EJI > 0.6666, nested on GEOID20[:11]",
+        "variant": "all_land",
+        "population": "under18",
+        "graph": "min100_padus",
+        "checks": {
+          "blocks": 47138,
+          "population_total": 252274,
+          "blocks_missing_population": 0,
+          "blocks_missing_DISADV": 0
+        },
+        "results": {
+          "10min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 60269,
+                "no_access": 150445,
+                "total": 210714
+              },
+              "disadvantaged": {
+                "access": 16962,
+                "no_access": 24598,
+                "total": 41560
+              },
+              "total": 252274
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.2860227607088281,
+              "disadvantaged": 0.4081328200192493
+            },
+            "risk_ratio": {
+              "estimate": 0.7008080376759165,
+              "ci95": [
+                0.6914800898758507,
+                0.7102618178917448
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 0.5809502798420889,
+              "ci95": [
+                0.5684660184635996,
+                0.5937087120190149
+              ]
+            },
+            "chi2": {
+              "statistic": 2436.7327588056046,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          },
+          "60min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 185240,
+                "no_access": 25474,
+                "total": 210714
+              },
+              "disadvantaged": {
+                "access": 34348,
+                "no_access": 7212,
+                "total": 41560
+              },
+              "total": 252274
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.8791062767542736,
+              "disadvantaged": 0.8264677574590953
+            },
+            "risk_ratio": {
+              "estimate": 1.063690953240585,
+              "ci95": [
+                1.0587231077481951,
+                1.0686821093499392
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 1.5268342435870534,
+              "ci95": [
+                1.4838355558601954,
+                1.5710789502133293
+              ]
+            },
+            "chi2": {
+              "statistic": 852.8612302479054,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          }
+        },
+        "manova": null
+      },
+      {
+        "layer": "eji2024",
+        "layer_label": "CDC EJI 2024, RPL_EJI > 0.6666, nested on GEOID20[:11]",
+        "variant": "excl_no_access",
+        "population": "all",
+        "graph": "min100_padus",
+        "checks": {
+          "blocks": 47138,
+          "population_total": 1362359,
+          "blocks_missing_population": 0,
+          "blocks_missing_DISADV": 0
+        },
+        "results": {
+          "10min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 324084,
+                "no_access": 816420,
+                "total": 1140504
+              },
+              "disadvantaged": {
+                "access": 88419,
+                "no_access": 133436,
+                "total": 221855
+              },
+              "total": 1362359
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.2841585825214116,
+              "disadvantaged": 0.3985440941155259
+            },
+            "risk_ratio": {
+              "estimate": 0.7129915778880983,
+              "ci95": [
+                0.7088089841060153,
+                0.7171988526366168
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 0.5990614469852377,
+              "ci95": [
+                0.5934429895743464,
+                0.6047330974816183
+              ]
+            },
+            "chi2": {
+              "statistic": 11511.045085545691,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          },
+          "60min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 985112,
+                "no_access": 155392,
+                "total": 1140504
+              },
+              "disadvantaged": {
+                "access": 180231,
+                "no_access": 41624,
+                "total": 221855
+              },
+              "total": 1362359
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.8637514642649214,
+              "disadvantaged": 0.8123819611908679
+            },
+            "risk_ratio": {
+              "estimate": 1.0632331902086443,
+              "ci95": [
+                1.0609725804885006,
+                1.0654986166002087
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 1.464101796525687,
+              "ci95": [
+                1.4467449450182848,
+                1.4816668812087348
+              ]
+            },
+            "chi2": {
+              "statistic": 3961.9871153123377,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          }
+        },
+        "manova": {
+          "formula": "AC_5 + AC_10 + AC_15 + AC_20 + AC_30 + AC_45 + AC_60 ~ DISADV",
+          "n": 47138,
+          "tests": {
+            "Wilks' lambda": {
+              "value": 0.9998479793060494,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 1.0236892370755675,
+              "pvalue": 0.41183777884492034
+            },
+            "Pillai's trace": {
+              "value": 0.00015202069395055126,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 1.0236892370752788,
+              "pvalue": 0.4118377788451255
+            },
+            "Hotelling-Lawley trace": {
+              "value": 0.0001520438077557172,
+              "num_df": 7.0,
+              "den_df": 47130.00000000059,
+              "F": 1.0236892370752788,
+              "pvalue": 0.4118377788451254
+            },
+            "Roy's greatest root": {
+              "value": 0.0001520438077557172,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 1.0236892370752788,
+              "pvalue": 0.4118377788451255
+            }
+          }
+        }
+      },
+      {
+        "layer": "eji2024",
+        "layer_label": "CDC EJI 2024, RPL_EJI > 0.6666, nested on GEOID20[:11]",
+        "variant": "excl_no_access",
+        "population": "under18",
+        "graph": "min100_padus",
+        "checks": {
+          "blocks": 47138,
+          "population_total": 252274,
+          "blocks_missing_population": 0,
+          "blocks_missing_DISADV": 0
+        },
+        "results": {
+          "10min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 57435,
+                "no_access": 153279,
+                "total": 210714
+              },
+              "disadvantaged": {
+                "access": 16895,
+                "no_access": 24665,
+                "total": 41560
+              },
+              "total": 252274
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.2725732509467809,
+              "disadvantaged": 0.4065206929740135
+            },
+            "risk_ratio": {
+              "estimate": 0.6705027706036232,
+              "ci95": [
+                0.6614789463573439,
+                0.6796496968843302
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 0.5470372380102421,
+              "ci95": [
+                0.5352430428492798,
+                0.5590913207892737
+              ]
+            },
+            "chi2": {
+              "statistic": 2996.8347140469195,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          },
+          "60min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 180757,
+                "no_access": 29957,
+                "total": 210714
+              },
+              "disadvantaged": {
+                "access": 33797,
+                "no_access": 7763,
+                "total": 41560
+              },
+              "total": 252274
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.857830993669144,
+              "disadvantaged": 0.8132098171318576
+            },
+            "risk_ratio": {
+              "estimate": 1.0548704351537006,
+              "ci95": [
+                1.0496883074284238,
+                1.060078146137904
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 1.3859521605293217,
+              "ci95": [
+                1.3483151545504368,
+                1.4246397697104893
+              ]
+            },
+            "chi2": {
+              "statistic": 543.5195355729542,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          }
+        },
+        "manova": null
+      },
+      {
+        "layer": "eji2024",
+        "layer_label": "CDC EJI 2024, RPL_EJI > 0.6666, nested on GEOID20[:11]",
+        "variant": "allowed_only",
+        "population": "all",
+        "graph": "min100_padus",
+        "checks": {
+          "blocks": 47138,
+          "population_total": 1362359,
+          "blocks_missing_population": 0,
+          "blocks_missing_DISADV": 0
+        },
+        "results": {
+          "10min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 310238,
+                "no_access": 830266,
+                "total": 1140504
+              },
+              "disadvantaged": {
+                "access": 87740,
+                "no_access": 134115,
+                "total": 221855
+              },
+              "total": 1362359
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.2720183357533161,
+              "disadvantaged": 0.3954835365441392
+            },
+            "risk_ratio": {
+              "estimate": 0.6878120341754267,
+              "ci95": [
+                0.6837271840361462,
+                0.6919212887863297
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 0.571159575636255,
+              "ci95": [
+                0.5657835935288137,
+                0.5765866394363287
+              ]
+            },
+            "chi2": {
+              "statistic": 13691.121429582956,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          },
+          "60min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 955240,
+                "no_access": 185264,
+                "total": 1140504
+              },
+              "disadvantaged": {
+                "access": 176790,
+                "no_access": 45065,
+                "total": 221855
+              },
+              "total": 1362359
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.8375595350827354,
+              "disadvantaged": 0.7968718307002322
+            },
+            "risk_ratio": {
+              "estimate": 1.0510592830803793,
+              "ci95": [
+                1.0486960081048262,
+                1.053427883782899
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 1.314326132385703,
+              "ci95": [
+                1.2993274732680227,
+                1.3294979270523204
+              ]
+            },
+            "chi2": {
+              "statistic": 2188.655538241331,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          }
+        },
+        "manova": {
+          "formula": "AC_5 + AC_10 + AC_15 + AC_20 + AC_30 + AC_45 + AC_60 ~ DISADV",
+          "n": 47138,
+          "tests": {
+            "Wilks' lambda": {
+              "value": 0.9996521955886206,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 2.3425321584914185,
+              "pvalue": 0.021736762034132176
+            },
+            "Pillai's trace": {
+              "value": 0.00034780441137935073,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 2.342532158491207,
+              "pvalue": 0.021736762034143976
+            },
+            "Hotelling-Lawley trace": {
+              "value": 0.0003479254213757363,
+              "num_df": 7.0,
+              "den_df": 47130.00000000059,
+              "F": 2.342532158491207,
+              "pvalue": 0.021736762034143955
+            },
+            "Roy's greatest root": {
+              "value": 0.0003479254213757363,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 2.3425321584912076,
+              "pvalue": 0.021736762034143948
+            }
+          }
+        }
+      },
+      {
+        "layer": "eji2024",
+        "layer_label": "CDC EJI 2024, RPL_EJI > 0.6666, nested on GEOID20[:11]",
+        "variant": "allowed_only",
+        "population": "under18",
+        "graph": "min100_padus",
+        "checks": {
+          "blocks": 47138,
+          "population_total": 252274,
+          "blocks_missing_population": 0,
+          "blocks_missing_DISADV": 0
+        },
+        "results": {
+          "10min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 54735,
+                "no_access": 155979,
+                "total": 210714
+              },
+              "disadvantaged": {
+                "access": 16758,
+                "no_access": 24802,
+                "total": 41560
+              },
+              "total": 252274
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.25975967425040575,
+              "disadvantaged": 0.40322425409047163
+            },
+            "risk_ratio": {
+              "estimate": 0.6442064722429205,
+              "ci95": [
+                0.6354164326697904,
+                0.653118108916353
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 0.519354032223535,
+              "ci95": [
+                0.5081117410321749,
+                0.53084506616383
+              ]
+            },
+            "chi2": {
+              "statistic": 3518.1511931691607,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          },
+          "60min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 174945,
+                "no_access": 35769,
+                "total": 210714
+              },
+              "disadvantaged": {
+                "access": 33126,
+                "no_access": 8434,
+                "total": 41560
+              },
+              "total": 252274
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.8302485833879096,
+              "disadvantaged": 0.7970644850818094
+            },
+            "risk_ratio": {
+              "estimate": 1.041632890345998,
+              "ci95": [
+                1.0362084980150341,
+                1.0470856785376566
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 1.2452579847456344,
+              "ci95": [
+                1.212725421094606,
+                1.2786632667212692
+              ]
+            },
+            "chi2": {
+              "statistic": 264.5076069844981,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          }
+        },
+        "manova": null
+      },
+      {
+        "layer": "eji2024_ser",
+        "layer_label": "CDC EJI 2024, RPL_SER > 0.6666, nested on GEOID20[:11]",
+        "variant": "all_land",
+        "population": "all",
+        "graph": "min100_padus",
+        "checks": {
+          "blocks": 47138,
+          "population_total": 1362359,
+          "blocks_missing_population": 0,
+          "blocks_missing_DISADV": 0
+        },
+        "results": {
+          "10min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 374818,
+                "no_access": 917289,
+                "total": 1292107
+              },
+              "disadvantaged": {
+                "access": 53166,
+                "no_access": 17086,
+                "total": 70252
+              },
+              "total": 1362359
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.2900827872614265,
+              "disadvantaged": 0.7567898422820702
+            },
+            "risk_ratio": {
+              "estimate": 0.3833069249273922,
+              "ci95": [
+                0.3814009505227547,
+                0.3852224240550965
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 0.13131691413192348,
+              "ci95": [
+                0.12901950838344214,
+                0.13365522898972676
+              ]
+            },
+            "chi2": {
+              "statistic": 67357.9289743744,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          },
+          "60min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 1124143,
+                "no_access": 167964,
+                "total": 1292107
+              },
+              "disadvantaged": {
+                "access": 67730,
+                "no_access": 2522,
+                "total": 70252
+              },
+              "total": 1362359
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.8700076696434583,
+              "disadvantaged": 0.964100666173205
+            },
+            "risk_ratio": {
+              "estimate": 0.9024033487050381,
+              "ci95": [
+                0.9009832678227202,
+                0.9038256678416993
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 0.24921223408123602,
+              "ci95": [
+                0.23942199018392282,
+                0.25940281244864233
+              ]
+            },
+            "chi2": {
+              "statistic": 5388.211483107803,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          }
+        },
+        "manova": {
+          "formula": "AC_5 + AC_10 + AC_15 + AC_20 + AC_30 + AC_45 + AC_60 ~ DISADV",
+          "n": 47138,
+          "tests": {
+            "Wilks' lambda": {
+              "value": 0.9999548045334595,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 0.3043083730806634,
+              "pvalue": 0.9522823372667262
+            },
+            "Pillai's trace": {
+              "value": 4.5195466540442675e-05,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 0.30430837308047404,
+              "pvalue": 0.9522823372668067
+            },
+            "Hotelling-Lawley trace": {
+              "value": 4.519750926296028e-05,
+              "num_df": 7.0,
+              "den_df": 47130.00000000059,
+              "F": 0.30430837308047404,
+              "pvalue": 0.9522823372668067
+            },
+            "Roy's greatest root": {
+              "value": 4.519750926296028e-05,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 0.30430837308047404,
+              "pvalue": 0.9522823372668067
+            }
+          }
+        }
+      },
+      {
+        "layer": "eji2024_ser",
+        "layer_label": "CDC EJI 2024, RPL_SER > 0.6666, nested on GEOID20[:11]",
+        "variant": "all_land",
+        "population": "under18",
+        "graph": "min100_padus",
+        "checks": {
+          "blocks": 47138,
+          "population_total": 252274,
+          "blocks_missing_population": 0,
+          "blocks_missing_DISADV": 0
+        },
+        "results": {
+          "10min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 68028,
+                "no_access": 172152,
+                "total": 240180
+              },
+              "disadvantaged": {
+                "access": 9203,
+                "no_access": 2891,
+                "total": 12094
+              },
+              "total": 252274
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.2832375718211341,
+              "disadvantaged": 0.7609558458739871
+            },
+            "risk_ratio": {
+              "estimate": 0.3722128864071277,
+              "ci95": [
+                0.3678307943294936,
+                0.3766471838228489
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 0.12413501473850978,
+              "ci95": [
+                0.11894369528968111,
+                0.1295529102791111
+              ]
+            },
+            "chi2": {
+              "statistic": 12370.481413746389,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          },
+          "60min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 207899,
+                "no_access": 32281,
+                "total": 240180
+              },
+              "disadvantaged": {
+                "access": 11689,
+                "no_access": 405,
+                "total": 12094
+              },
+              "total": 252274
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.865596635856441,
+              "disadvantaged": 0.9665123201587564
+            },
+            "risk_ratio": {
+              "estimate": 0.8955877931429376,
+              "ci95": [
+                0.8923045925299056,
+                0.8988830741670261
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 0.2231429062628404,
+              "ci95": [
+                0.20195738255518086,
+                0.24655081178734245
+              ]
+            },
+            "chi2": {
+              "statistic": 1039.7436039986649,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          }
+        },
+        "manova": null
+      },
+      {
+        "layer": "eji2024_ser",
+        "layer_label": "CDC EJI 2024, RPL_SER > 0.6666, nested on GEOID20[:11]",
+        "variant": "excl_no_access",
+        "population": "all",
+        "graph": "min100_padus",
+        "checks": {
+          "blocks": 47138,
+          "population_total": 1362359,
+          "blocks_missing_population": 0,
+          "blocks_missing_DISADV": 0
+        },
+        "results": {
+          "10min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 359341,
+                "no_access": 932766,
+                "total": 1292107
+              },
+              "disadvantaged": {
+                "access": 53162,
+                "no_access": 17090,
+                "total": 70252
+              },
+              "total": 1362359
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.2781046770894361,
+              "disadvantaged": 0.7567329044012981
+            },
+            "risk_ratio": {
+              "estimate": 0.36750704967621733,
+              "ci95": [
+                0.36566332232951526,
+                0.3693600733628075
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 0.12384395597179583,
+              "ci95": [
+                0.1216761714527193,
+                0.12605036177279644
+              ]
+            },
+            "chi2": {
+              "statistic": 72303.69146508037,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          },
+          "60min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 1097613,
+                "no_access": 194494,
+                "total": 1292107
+              },
+              "disadvantaged": {
+                "access": 67730,
+                "no_access": 2522,
+                "total": 70252
+              },
+              "total": 1362359
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.8494753143509013,
+              "disadvantaged": 0.964100666173205
+            },
+            "risk_ratio": {
+              "estimate": 0.881106448896789,
+              "ci95": [
+                0.8796970027451434,
+                0.8825181532560313
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 0.21013918354645028,
+              "ci95": [
+                0.20189156847340842,
+                0.21872372776867546
+              ]
+            },
+            "chi2": {
+              "statistic": 7077.0918354611495,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          }
+        },
+        "manova": {
+          "formula": "AC_5 + AC_10 + AC_15 + AC_20 + AC_30 + AC_45 + AC_60 ~ DISADV",
+          "n": 47138,
+          "tests": {
+            "Wilks' lambda": {
+              "value": 0.9999570457204856,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 0.28921745077200134,
+              "pvalue": 0.9584670504773894
+            },
+            "Pillai's trace": {
+              "value": 4.295427951438759e-05,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 0.2892174507719476,
+              "pvalue": 0.9584670504774107
+            },
+            "Hotelling-Lawley trace": {
+              "value": 4.2956124663773255e-05,
+              "num_df": 7.0,
+              "den_df": 47130.00000000059,
+              "F": 0.28921745077194766,
+              "pvalue": 0.9584670504774107
+            },
+            "Roy's greatest root": {
+              "value": 4.2956124663773255e-05,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 0.28921745077194766,
+              "pvalue": 0.9584670504774107
+            }
+          }
+        }
+      },
+      {
+        "layer": "eji2024_ser",
+        "layer_label": "CDC EJI 2024, RPL_SER > 0.6666, nested on GEOID20[:11]",
+        "variant": "excl_no_access",
+        "population": "under18",
+        "graph": "min100_padus",
+        "checks": {
+          "blocks": 47138,
+          "population_total": 252274,
+          "blocks_missing_population": 0,
+          "blocks_missing_DISADV": 0
+        },
+        "results": {
+          "10min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 65127,
+                "no_access": 175053,
+                "total": 240180
+              },
+              "disadvantaged": {
+                "access": 9203,
+                "no_access": 2891,
+                "total": 12094
+              },
+              "total": 252274
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.27115913065201097,
+              "disadvantaged": 0.7609558458739871
+            },
+            "risk_ratio": {
+              "estimate": 0.3563401636537456,
+              "ci95": [
+                0.3521077143654739,
+                0.36062348835952995
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 0.1168719216828996,
+              "ci95": [
+                0.11198153311105129,
+                0.12197588029365698
+              ]
+            },
+            "chi2": {
+              "statistic": 13291.18040748045,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          },
+          "60min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 202865,
+                "no_access": 37315,
+                "total": 240180
+              },
+              "disadvantaged": {
+                "access": 11689,
+                "no_access": 405,
+                "total": 12094
+              },
+              "total": 252274
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.8446373553168457,
+              "disadvantaged": 0.9665123201587564
+            },
+            "risk_ratio": {
+              "estimate": 0.8739023162975389,
+              "ci95": [
+                0.870644719698774,
+                0.8771721014909857
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 0.1883654918489317,
+              "ci95": [
+                0.17049512016210044,
+                0.20810893875294087
+              ]
+            },
+            "chi2": {
+              "statistic": 1344.9310038895803,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          }
+        },
+        "manova": null
+      },
+      {
+        "layer": "eji2024_ser",
+        "layer_label": "CDC EJI 2024, RPL_SER > 0.6666, nested on GEOID20[:11]",
+        "variant": "allowed_only",
+        "population": "all",
+        "graph": "min100_padus",
+        "checks": {
+          "blocks": 47138,
+          "population_total": 1362359,
+          "blocks_missing_population": 0,
+          "blocks_missing_DISADV": 0
+        },
+        "results": {
+          "10min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 344996,
+                "no_access": 947111,
+                "total": 1292107
+              },
+              "disadvantaged": {
+                "access": 52982,
+                "no_access": 17270,
+                "total": 70252
+              },
+              "total": 1362359
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.2670026553528462,
+              "disadvantaged": 0.7541706997665547
+            },
+            "risk_ratio": {
+              "estimate": 0.354034776789252,
+              "ci95": [
+                0.3522346378842209,
+                0.35584411552794193
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 0.1187345657825007,
+              "ci95": [
+                0.11666189000912564,
+                0.1208440657909469
+              ]
+            },
+            "chi2": {
+              "statistic": 76471.32458934322,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          },
+          "60min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 1064562,
+                "no_access": 227545,
+                "total": 1292107
+              },
+              "disadvantaged": {
+                "access": 67468,
+                "no_access": 2784,
+                "total": 70252
+              },
+              "total": 1362359
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.8238961633982325,
+              "disadvantaged": 0.960371234982634
+            },
+            "risk_ratio": {
+              "estimate": 0.8578934201555201,
+              "ci95": [
+                0.8564357791334825,
+                0.859353542061006
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 0.19305233442566788,
+              "ci95": [
+                0.18582162477243686,
+                0.20056440617630428
+              ]
+            },
+            "chi2": {
+              "statistic": 8833.825991449496,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          }
+        },
+        "manova": {
+          "formula": "AC_5 + AC_10 + AC_15 + AC_20 + AC_30 + AC_45 + AC_60 ~ DISADV",
+          "n": 47138,
+          "tests": {
+            "Wilks' lambda": {
+              "value": 0.9999601429447343,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 0.2683625553798344,
+              "pvalue": 0.9662528311773676
+            },
+            "Pillai's trace": {
+              "value": 3.985705526564029e-05,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 0.26836255537971915,
+              "pvalue": 0.9662528311774081
+            },
+            "Hotelling-Lawley trace": {
+              "value": 3.985864391381358e-05,
+              "num_df": 7.0,
+              "den_df": 47130.00000000059,
+              "F": 0.2683625553797192,
+              "pvalue": 0.9662528311774081
+            },
+            "Roy's greatest root": {
+              "value": 3.985864391381358e-05,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 0.2683625553797192,
+              "pvalue": 0.9662528311774081
+            }
+          }
+        }
+      },
+      {
+        "layer": "eji2024_ser",
+        "layer_label": "CDC EJI 2024, RPL_SER > 0.6666, nested on GEOID20[:11]",
+        "variant": "allowed_only",
+        "population": "under18",
+        "graph": "min100_padus",
+        "checks": {
+          "blocks": 47138,
+          "population_total": 252274,
+          "blocks_missing_population": 0,
+          "blocks_missing_DISADV": 0
+        },
+        "results": {
+          "10min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 62318,
+                "no_access": 177862,
+                "total": 240180
+              },
+              "disadvantaged": {
+                "access": 9175,
+                "no_access": 2919,
+                "total": 12094
+              },
+              "total": 252274
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.25946373553168456,
+              "disadvantaged": 0.7586406482553332
+            },
+            "risk_ratio": {
+              "estimate": 0.34201138065615183,
+              "ci95": [
+                0.337893891150091,
+                0.3461790448480431
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 0.11147009145289354,
+              "ci95": [
+                0.10681719598664767,
+                0.11632566436278345
+              ]
+            },
+            "chi2": {
+              "statistic": 14127.716578112993,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          },
+          "60min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 196448,
+                "no_access": 43732,
+                "total": 240180
+              },
+              "disadvantaged": {
+                "access": 11623,
+                "no_access": 471,
+                "total": 12094
+              },
+              "total": 252274
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.8179198934132734,
+              "disadvantaged": 0.9610550686290723
+            },
+            "risk_ratio": {
+              "estimate": 0.8510645436582749,
+              "ci95": [
+                0.8476216177814513,
+                0.8545214542404724
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 0.18203334162271212,
+              "ci95": [
+                0.16591685183652458,
+                0.19971532183469504
+              ]
+            },
+            "chi2": {
+              "statistic": 1632.332946099828,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          }
+        },
+        "manova": null
+      },
+      {
+        "layer": "eji2024_q75",
+        "layer_label": "CDC EJI 2024, RPL_EJI >= 0.75, nested on GEOID20[:11]",
+        "variant": "all_land",
+        "population": "all",
+        "graph": "min100_padus",
+        "checks": {
+          "blocks": 47138,
+          "population_total": 1362359,
+          "blocks_missing_population": 0,
+          "blocks_missing_DISADV": 0
+        },
+        "results": {
+          "10min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 385355,
+                "no_access": 880099,
+                "total": 1265454
+              },
+              "disadvantaged": {
+                "access": 42629,
+                "no_access": 54276,
+                "total": 96905
+              },
+              "total": 1362359
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.30451916861458417,
+              "disadvantaged": 0.43990506165832516
+            },
+            "risk_ratio": {
+              "estimate": 0.6922383831334603,
+              "ci95": [
+                0.6870133718168548,
+                0.6975031327497535
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 0.5574836818241696,
+              "ci95": [
+                0.5501527843236581,
+                0.5649122650216268
+              ]
+            },
+            "chi2": {
+              "statistic": 7657.415245271661,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          },
+          "60min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 1113954,
+                "no_access": 151500,
+                "total": 1265454
+              },
+              "disadvantaged": {
+                "access": 77919,
+                "no_access": 18986,
+                "total": 96905
+              },
+              "total": 1362359
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.8802801208103969,
+              "disadvantaged": 0.8040761570610392
+            },
+            "risk_ratio": {
+              "estimate": 1.094772072371713,
+              "ci95": [
+                1.0913031607649029,
+                1.0982520105641396
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 1.7916151687859658,
+              "ci95": [
+                1.761862177301347,
+                1.8218706062131105
+              ]
+            },
+            "chi2": {
+              "statistic": 4774.419052070485,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          }
+        },
+        "manova": {
+          "formula": "AC_5 + AC_10 + AC_15 + AC_20 + AC_30 + AC_45 + AC_60 ~ DISADV",
+          "n": 47138,
+          "tests": {
+            "Wilks' lambda": {
+              "value": 0.9998544567391775,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 0.9800646250248353,
+              "pvalue": 0.4435672268404329
+            },
+            "Pillai's trace": {
+              "value": 0.00014554326082244699,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 0.9800646250244752,
+              "pvalue": 0.4435672268407005
+            },
+            "Hotelling-Lawley trace": {
+              "value": 0.00014556444674668632,
+              "num_df": 7.0,
+              "den_df": 47130.00000000059,
+              "F": 0.9800646250244752,
+              "pvalue": 0.4435672268407004
+            },
+            "Roy's greatest root": {
+              "value": 0.00014556444674668632,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 0.9800646250244752,
+              "pvalue": 0.4435672268407005
+            }
+          }
+        }
+      },
+      {
+        "layer": "eji2024_q75",
+        "layer_label": "CDC EJI 2024, RPL_EJI >= 0.75, nested on GEOID20[:11]",
+        "variant": "all_land",
+        "population": "under18",
+        "graph": "min100_padus",
+        "checks": {
+          "blocks": 47138,
+          "population_total": 252274,
+          "blocks_missing_population": 0,
+          "blocks_missing_DISADV": 0
+        },
+        "results": {
+          "10min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 68494,
+                "no_access": 165062,
+                "total": 233556
+              },
+              "disadvantaged": {
+                "access": 8737,
+                "no_access": 9981,
+                "total": 18718
+              },
+              "total": 252274
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.2932658548699241,
+              "disadvantaged": 0.4667699540549204
+            },
+            "risk_ratio": {
+              "estimate": 0.6282877728574155,
+              "ci95": [
+                0.6179717579772083,
+                0.6387759965184205
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 0.47404235425165425,
+              "ci95": [
+                0.46000232727297097,
+                0.4885109059265732
+              ]
+            },
+            "chi2": {
+              "statistic": 2455.8737578635178,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          },
+          "60min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 204523,
+                "no_access": 29033,
+                "total": 233556
+              },
+              "disadvantaged": {
+                "access": 15065,
+                "no_access": 3653,
+                "total": 18718
+              },
+              "total": 252274
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.8756914829848088,
+              "disadvantaged": 0.8048402607116145
+            },
+            "risk_ratio": {
+              "estimate": 1.0880314091277565,
+              "ci95": [
+                1.0802063082814501,
+                1.0959131956301134
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 1.7081687662398748,
+              "ci95": [
+                1.6441809273561645,
+                1.7746468684862593
+              ]
+            },
+            "chi2": {
+              "statistic": 771.3425317128375,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          }
+        },
+        "manova": null
+      },
+      {
+        "layer": "eji2024_q75",
+        "layer_label": "CDC EJI 2024, RPL_EJI >= 0.75, nested on GEOID20[:11]",
+        "variant": "excl_no_access",
+        "population": "all",
+        "graph": "min100_padus",
+        "checks": {
+          "blocks": 47138,
+          "population_total": 1362359,
+          "blocks_missing_population": 0,
+          "blocks_missing_DISADV": 0
+        },
+        "results": {
+          "10min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 369934,
+                "no_access": 895520,
+                "total": 1265454
+              },
+              "disadvantaged": {
+                "access": 42569,
+                "no_access": 54336,
+                "total": 96905
+              },
+              "total": 1362359
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.2923330283044662,
+              "disadvantaged": 0.4392858985604458
+            },
+            "risk_ratio": {
+              "estimate": 0.6654732812103714,
+              "ci95": [
+                0.660426701284038,
+                0.6705584240368774
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 0.527282278006956,
+              "ci95": [
+                0.5203408820120656,
+                0.5343162728731314
+              ]
+            },
+            "chi2": {
+              "statistic": 9207.789414268587,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          },
+          "60min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 1088790,
+                "no_access": 176664,
+                "total": 1265454
+              },
+              "disadvantaged": {
+                "access": 76553,
+                "no_access": 20352,
+                "total": 96905
+              },
+              "total": 1362359
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.8603947674115376,
+              "disadvantaged": 0.789979877199319
+            },
+            "risk_ratio": {
+              "estimate": 1.0891350428593922,
+              "ci95": [
+                1.085523632090124,
+                1.0927584683719223
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 1.6384792404031916,
+              "ci95": [
+                1.612062101752459,
+                1.66532928124407
+              ]
+            },
+            "chi2": {
+              "statistic": 3607.927963379518,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          }
+        },
+        "manova": {
+          "formula": "AC_5 + AC_10 + AC_15 + AC_20 + AC_30 + AC_45 + AC_60 ~ DISADV",
+          "n": 47138,
+          "tests": {
+            "Wilks' lambda": {
+              "value": 0.9998905549567971,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 0.7369584973333414,
+              "pvalue": 0.6406031438084301
+            },
+            "Pillai's trace": {
+              "value": 0.00010944504320283158,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 0.7369584973330725,
+              "pvalue": 0.6406031438086599
+            },
+            "Hotelling-Lawley trace": {
+              "value": 0.00010945702273141326,
+              "num_df": 7.0,
+              "den_df": 47130.00000000059,
+              "F": 0.7369584973330724,
+              "pvalue": 0.6406031438086598
+            },
+            "Roy's greatest root": {
+              "value": 0.00010945702273141326,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 0.7369584973330725,
+              "pvalue": 0.6406031438086599
+            }
+          }
+        }
+      },
+      {
+        "layer": "eji2024_q75",
+        "layer_label": "CDC EJI 2024, RPL_EJI >= 0.75, nested on GEOID20[:11]",
+        "variant": "excl_no_access",
+        "population": "under18",
+        "graph": "min100_padus",
+        "checks": {
+          "blocks": 47138,
+          "population_total": 252274,
+          "blocks_missing_population": 0,
+          "blocks_missing_DISADV": 0
+        },
+        "results": {
+          "10min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 65600,
+                "no_access": 167956,
+                "total": 233556
+              },
+              "disadvantaged": {
+                "access": 8730,
+                "no_access": 9988,
+                "total": 18718
+              },
+              "total": 252274
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.28087482231242183,
+              "disadvantaged": 0.46639598247676034
+            },
+            "risk_ratio": {
+              "estimate": 0.6022239317346978,
+              "ci95": [
+                0.592285428431791,
+                0.6123292023480268
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 0.4468611576855194,
+              "ci95": [
+                0.43361063573427444,
+                0.46051659666949185
+              ]
+            },
+            "chi2": {
+              "statistic": 2869.8710701289556,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          },
+          "60min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 199739,
+                "no_access": 33817,
+                "total": 233556
+              },
+              "disadvantaged": {
+                "access": 14815,
+                "no_access": 3903,
+                "total": 18718
+              },
+              "total": 252274
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.8552081727722688,
+              "disadvantaged": 0.7914841329201838
+            },
+            "risk_ratio": {
+              "estimate": 1.0805120876106193,
+              "ci95": [
+                1.0723956451528798,
+                1.0886899594843282
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 1.5560540891854933,
+              "ci95": [
+                1.4993833475578322,
+                1.6148667600014885
+              ]
+            },
+            "chi2": {
+              "statistic": 553.3772061191959,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          }
+        },
+        "manova": null
+      },
+      {
+        "layer": "eji2024_q75",
+        "layer_label": "CDC EJI 2024, RPL_EJI >= 0.75, nested on GEOID20[:11]",
+        "variant": "allowed_only",
+        "population": "all",
+        "graph": "min100_padus",
+        "checks": {
+          "blocks": 47138,
+          "population_total": 1362359,
+          "blocks_missing_population": 0,
+          "blocks_missing_DISADV": 0
+        },
+        "results": {
+          "10min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 355617,
+                "no_access": 909837,
+                "total": 1265454
+              },
+              "disadvantaged": {
+                "access": 42361,
+                "no_access": 54544,
+                "total": 96905
+              },
+              "total": 1362359
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.2810193021634923,
+              "disadvantaged": 0.43713946648779733
+            },
+            "risk_ratio": {
+              "estimate": 0.6428595990687949,
+              "ci95": [
+                0.6379485562552433,
+                0.6478084479738879
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 0.503268443776196,
+              "ci95": [
+                0.49663336471326847,
+                0.509992168261076
+              ]
+            },
+            "chi2": {
+              "statistic": 10609.487434465786,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          },
+          "60min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 1056952,
+                "no_access": 208502,
+                "total": 1265454
+              },
+              "disadvantaged": {
+                "access": 75078,
+                "no_access": 21827,
+                "total": 96905
+              },
+              "total": 1362359
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.8352354174865305,
+              "disadvantaged": 0.7747587843764512
+            },
+            "risk_ratio": {
+              "estimate": 1.0780586607465867,
+              "ci95": [
+                1.074311503461447,
+                1.0818188879724973
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 1.4737587384121553,
+              "ci95": [
+                1.4506756049506535,
+                1.4972091704265371
+              ]
+            },
+            "chi2": {
+              "statistic": 2343.4342088266094,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          }
+        },
+        "manova": {
+          "formula": "AC_5 + AC_10 + AC_15 + AC_20 + AC_30 + AC_45 + AC_60 ~ DISADV",
+          "n": 47138,
+          "tests": {
+            "Wilks' lambda": {
+              "value": 0.9998987023093631,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 0.6820919743016313,
+              "pvalue": 0.6874408519629782
+            },
+            "Pillai's trace": {
+              "value": 0.00010129769063689125,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 0.6820919743013251,
+              "pvalue": 0.6874408519632391
+            },
+            "Hotelling-Lawley trace": {
+              "value": 0.00010130795289856303,
+              "num_df": 7.0,
+              "den_df": 47130.00000000059,
+              "F": 0.6820919743013252,
+              "pvalue": 0.6874408519632391
+            },
+            "Roy's greatest root": {
+              "value": 0.00010130795289856303,
+              "num_df": 7.0,
+              "den_df": 47130.0,
+              "F": 0.6820919743013252,
+              "pvalue": 0.6874408519632391
+            }
+          }
+        }
+      },
+      {
+        "layer": "eji2024_q75",
+        "layer_label": "CDC EJI 2024, RPL_EJI >= 0.75, nested on GEOID20[:11]",
+        "variant": "allowed_only",
+        "population": "under18",
+        "graph": "min100_padus",
+        "checks": {
+          "blocks": 47138,
+          "population_total": 252274,
+          "blocks_missing_population": 0,
+          "blocks_missing_DISADV": 0
+        },
+        "results": {
+          "10min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 62792,
+                "no_access": 170764,
+                "total": 233556
+              },
+              "disadvantaged": {
+                "access": 8701,
+                "no_access": 10017,
+                "total": 18718
+              },
+              "total": 252274
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.26885200979636575,
+              "disadvantaged": 0.4648466716529544
+            },
+            "risk_ratio": {
+              "estimate": 0.5783670749762526,
+              "ci95": [
+                0.5687527183650584,
+                0.5881439553874437
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 0.423327519636186,
+              "ci95": [
+                0.410757129053516,
+                0.43628260158079313
+              ]
+            },
+            "chi2": {
+              "statistic": 3277.895810525933,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          },
+          "60min": {
+            "counts": {
+              "not_disadvantaged": {
+                "access": 193542,
+                "no_access": 40014,
+                "total": 233556
+              },
+              "disadvantaged": {
+                "access": 14529,
+                "no_access": 4189,
+                "total": 18718
+              },
+              "total": 252274
+            },
+            "share_with_access": {
+              "not_disadvantaged": 0.8286749216462005,
+              "disadvantaged": 0.7762047227267871
+            },
+            "risk_ratio": {
+              "estimate": 1.067598402049252,
+              "ci95": [
+                1.0591867599300895,
+                1.0760768461015744
+              ]
+            },
+            "odds_ratio": {
+              "estimate": 1.394562212950844,
+              "ci95": [
+                1.3452268945498251,
+                1.4457068719557349
+              ]
+            },
+            "chi2": {
+              "statistic": 330.13007191544864,
+              "df": 1,
+              "pvalue": 0.0
+            }
+          }
+        },
+        "manova": null
+      }
+    ]
+  },
+  "generated": "2026-12-07",
+  "generator": "src/remerge_v2.py results"
+}

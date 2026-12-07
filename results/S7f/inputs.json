@@ -1,0 +1,134 @@
+{
+  "pinned": {
+    "padus41_maine_fee": {
+      "path": "data/raw/padus41_maine/2026-12-06/PADUS4_1_Fee_ME.parquet",
+      "sha256": "eb2944bc1cf0df1b4d92c055dcc46d097e46e9cef2b56890bf22c5db247e9562",
+      "manifest_match": true
+    },
+    "osm_geofabrik_maine": {
+      "path": "data/raw/geofabrik/2026-12-06/maine-261205.osm.pbf",
+      "sha256": "b026ae6aa2ece694e2c30b58321c865c5ae900602615adad6c4faa2d2d1531a9",
+      "manifest_match": true
+    },
+    "conserved_lands": {
+      "path": "data/raw/conserved_lands/2026-12-06/Maine_Conserved_Lands_All.parquet",
+      "sha256": "e5cb7d87752f0f7fda47a7591dd9e635f0651f8fed3470d8bd3382833979347e",
+      "manifest_match": true
+    },
+    "tiger2020_blocks": {
+      "path": "data/raw/tiger2020/2026-12-06/tl_2020_23_tabblock20.zip",
+      "sha256": "0570b36a68b14f08ba23eb69d44f48b03c2c7e40e7cb6c3a0df0bdc5b3dc5d05",
+      "manifest_match": true
+    },
+    "census_pl2020_blocks": {
+      "path": "data/raw/census/2026-12-06/pl2020_st23_blocks.json",
+      "sha256": "e1f8ec8342bac57d46e4399d304590962df3218da29fccd0256d5c5d1da409d8",
+      "manifest_match": true
+    },
+    "block_relationship_2010_2020": {
+      "path": "data/raw/census-rel/2026-12-06/TAB2010_TAB2020_ST23.zip",
+      "sha256": "4f99824f0026d9a32e5995073a924ddce9e6b90cb79bb3f8d343791697016d0e",
+      "manifest_match": true
+    },
+    "tiger2020_cousub": {
+      "path": "data/raw/tiger2020_cousub/2026-12-06/tl_2020_23_cousub.zip",
+      "sha256": "757586fa95982e2396dbcb39fb08f0f7fc71e574cfc8e6ccef0487ebcc2f5c11",
+      "manifest_match": true
+    },
+    "cejst2": {
+      "path": "data/raw/cejst2/2026-12-06/2.0-shapefile-codebook.zip",
+      "sha256": "96bbdc0ce8efc66aaedb0903f703f5b6f15c92bb4167be987959fc8524a4e0aa"
+    },
+    "eji2024": {
+      "path": "data/raw/eji2024/2026-12-06/EJI_2024_Maine_CSV.zip",
+      "sha256": "f6e4410fc564359ea2cd23a91f293305b220e7353b0224567292caac54310947"
+    }
+  },
+  "derived": {
+    "osm_parks_extract (osmium tags-filter of osm_geofabrik_maine)": {
+      "path": "data/park_sources/maine-261205_parks.osm.pbf",
+      "sha256": "5af09a6e7d6d9280390adeb094ea8646f302c718a85c08412480b1faf6d735f8"
+    },
+    "destinations": {
+      "path": "data/park_sources/s7f/destinations.parquet",
+      "sha256": "83e4d67a74f9676833d9f92dec7514f0f5e6f832a7026af8f50dc35d2e8c5cf1"
+    },
+    "pub_access_mapping": {
+      "path": "data/reference/pub_access_mapping.csv",
+      "sha256": "31fc926462b152e6fcbe6b85071c452a91b10ac0fa64f9a9dd64d4e031b74d9f"
+    },
+    "ejblocks": {
+      "path": "data/ejblocks/2026-12-06/ejblocks.parquet",
+      "sha256": "14a4f4ea6c8b5fe418cb8642debf984f50ae27e4d7e2f8aa0bc4492474307cf7"
+    },
+    "graph": {
+      "path": "data/graphs/2026-12-06-allcomponents/maine_walk.graphml",
+      "sha256": "f6bd59ea17f4177aa02cd3c98f71f45b3f8791235d8efc499fac4c737e6423a0"
+    },
+    "v2 min100 block_walk_times.parquet": {
+      "path": "data/walk_times/2026-12-06-min100/block_walk_times.parquet",
+      "sha256": "7cc45a9ff10f77d89d9d6931a2e06b23092cb02c672997be851233a163c62774"
+    },
+    "v2 min100 block_acres.parquet": {
+      "path": "data/walk_times/2026-12-06-min100/block_acres.parquet",
+      "sha256": "caa1c954a2d217da814ad1f80d2b361b0ef6c80d1392c30a13aaaee412046202"
+    },
+    "v2 min100 block_nodes.parquet": {
+      "path": "data/walk_times/2026-12-06-min100/block_nodes.parquet",
+      "sha256": "d10065685e29e5a644d5f633b41e4398cc046a3337d2413a8d189fa1f02541eb"
+    },
+    "v2 min100 parcel_nodes.parquet": {
+      "path": "data/walk_times/2026-12-06-min100/parcel_nodes.parquet",
+      "sha256": "e6e774c0db59b8a0800b5537ac782bcce8019a9710d16171fe09eba690ca9d2e"
+    },
+    "padus block_walk_times.parquet": {
+      "path": "data/walk_times/2026-12-06-padus/block_walk_times.parquet",
+      "sha256": "05b3e173cb56ecb66fd8d51991c309e881aa91afbc0d8612364723e629609aef"
+    },
+    "padus block_acres.parquet": {
+      "path": "data/walk_times/2026-12-06-padus/block_acres.parquet",
+      "sha256": "269c47307049c53a5cc145812fcd505322c552f5ce2b8ef9f9992080eb916ff8"
+    },
+    "padus destination_nodes.parquet": {
+      "path": "data/walk_times/2026-12-06-padus/destination_nodes.parquet",
+      "sha256": "f8e9241ea0ccdfb876b8094699a578861e620dab0dc5bb3327eaac4fbf788b7a"
+    },
+    "padus-osm block_walk_times.parquet": {
+      "path": "data/walk_times/2026-12-06-padus-osm/block_walk_times.parquet",
+      "sha256": "4fe1c4ca00deb7ccfac87800d08558ecbf7a4301dda31bae25bf014e640eaad9"
+    },
+    "padus-osm block_acres.parquet": {
+      "path": "data/walk_times/2026-12-06-padus-osm/block_acres.parquet",
+      "sha256": "859ccfcbec6a0c05e97a8e90c608eb9b46ad84cb25df9a071d773cb5bde48e87"
+    },
+    "padus-osm destination_nodes.parquet": {
+      "path": "data/walk_times/2026-12-06-padus-osm/destination_nodes.parquet",
+      "sha256": "49d46798892f75cb3b83062e0a83311ba5837356e238ec876030f7a1e14bae89"
+    }
+  },
+  "trace": {
+    "padus": "key 'padus:<OBJECTID>' = OBJECTID in padus41_maine_fee, Pub_Access == 'OA'",
+    "osm": "key 'osm:r<relation id>w<way id>' in the osmium extract of osm_geofabrik_maine",
+    "added_by_source": {
+      "osm": 743,
+      "padus": 267
+    },
+    "padus_objectids_in_input": true,
+    "padus_added_by_agg_src": {
+      "MDACF_PADUS4_0_ME2022_Maine_Conserved_Lands_ME": {
+        "polygons": 1,
+        "acres_added": 14.1
+      },
+      "TNC_PADUS2_0_SA2015_Public_gdb": {
+        "polygons": 8,
+        "acres_added": 1269.3
+      },
+      "TPL_PADUS4_0Fee_ParkServe_DataShare_05152023": {
+        "polygons": 258,
+        "acres_added": 2268.2
+      }
+    },
+    "parkserve_used": false,
+    "parkserve_note": "the pinned ParkServe 2026-05 file (parkserve_2026_05) is not read. PAD-US 4.1 itself carries TPL's 2023 ParkServe data share as public-domain PAD-US rows (Agg_Src TPL_PADUS4_0Fee_ParkServe_DataShare_05152023); those rows are used as PAD-US"
+  }
+}

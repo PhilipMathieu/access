@@ -1,0 +1,211 @@
+{
+  "graph_path": "data/graphs/2026-12-06-allcomponents/maine_walk.graphml",
+  "graph_sha256": "f6bd59ea17f4177aa02cd3c98f71f45b3f8791235d8efc499fac4c737e6423a0",
+  "nodes_from": "data/walk_times/2026-12-06-min100",
+  "min_component_nodes": 100,
+  "snap_target_nodes": 371468,
+  "travel_speed_kmh": 4.5,
+  "cutoff_min": 60.0,
+  "trip_times": [
+    5,
+    10,
+    15,
+    20,
+    30,
+    45,
+    60
+  ],
+  "v2_inputs": {
+    "data/walk_times/2026-12-06-min100/block_walk_times.parquet": "7cc45a9ff10f77d89d9d6931a2e06b23092cb02c672997be851233a163c62774",
+    "data/walk_times/2026-12-06-min100/block_acres.parquet": "caa1c954a2d217da814ad1f80d2b361b0ef6c80d1392c30a13aaaee412046202",
+    "data/walk_times/2026-12-06-min100/block_nodes.parquet": "d10065685e29e5a644d5f633b41e4398cc046a3337d2413a8d189fa1f02541eb",
+    "data/walk_times/2026-12-06-min100/parcel_nodes.parquet": "e6e774c0db59b8a0800b5537ac782bcce8019a9710d16171fe09eba690ca9d2e",
+    "data/walk_times/2026-12-06-min100/group_definitions.csv": "e9d736726b99cde2644c85d38736023dcef282ff0b6da337e0037f7ab9408eb5"
+  },
+  "destinations": {
+    "data/park_sources/s7f/destinations.parquet": "83e4d67a74f9676833d9f92dec7514f0f5e6f832a7026af8f50dc35d2e8c5cf1"
+  },
+  "runs": {
+    "padus": {
+      "version": "v2-padus",
+      "sources": [
+        "padus"
+      ],
+      "destinations": 267,
+      "destination_source_nodes": 267,
+      "destination_acres_added": 3551.7,
+      "destinations_off_largest_component": 3,
+      "destination_snap_m": {
+        "median": 43.88432520289973,
+        "p90": 110.45419624612673,
+        "max": 2733.8230457398067
+      },
+      "joint_dijkstra_matches_fmin": true,
+      "not_slower_than_v2": {
+        "all_land": {
+          "blocks": 47138,
+          "slower": 0,
+          "lost_access": 0,
+          "faster_or_gained": 4294,
+          "ok": true
+        },
+        "excl_no_access": {
+          "blocks": 47138,
+          "slower": 0,
+          "lost_access": 0,
+          "faster_or_gained": 4430,
+          "ok": true
+        },
+        "allowed_only": {
+          "blocks": 47138,
+          "slower": 0,
+          "lost_access": 0,
+          "faster_or_gained": 4507,
+          "ok": true
+        },
+        "allowed": {
+          "blocks": 47138,
+          "slower": 0,
+          "lost_access": 0,
+          "faster_or_gained": 6703,
+          "ok": true
+        }
+      },
+      "acres_agree_with_minutes": true,
+      "shares": {
+        "all_land": {
+          "v2": {
+            "pop_share_10min": 0.2484,
+            "pop_share_60min": 0.8681
+          },
+          "v2-padus": {
+            "pop_share_10min": 0.3141,
+            "pop_share_60min": 0.8749
+          }
+        },
+        "excl_no_access": {
+          "v2": {
+            "pop_share_10min": 0.2369,
+            "pop_share_60min": 0.8447
+          },
+          "v2-padus": {
+            "pop_share_10min": 0.3028,
+            "pop_share_60min": 0.8554
+          }
+        },
+        "allowed_only": {
+          "v2": {
+            "pop_share_10min": 0.2262,
+            "pop_share_60min": 0.8165
+          },
+          "v2-padus": {
+            "pop_share_10min": 0.2921,
+            "pop_share_60min": 0.8309
+          }
+        },
+        "added_destinations_only": {
+          "pop_share_10min": 0.1033,
+          "pop_share_60min": 0.3484
+        }
+      },
+      "outputs": {
+        "data/walk_times/2026-12-06-padus/block_walk_times.parquet": "05b3e173cb56ecb66fd8d51991c309e881aa91afbc0d8612364723e629609aef",
+        "data/walk_times/2026-12-06-padus/block_acres.parquet": "269c47307049c53a5cc145812fcd505322c552f5ce2b8ef9f9992080eb916ff8",
+        "data/walk_times/2026-12-06-padus/destination_nodes.parquet": "f8e9241ea0ccdfb876b8094699a578861e620dab0dc5bb3327eaac4fbf788b7a",
+        "data/walk_times/2026-12-06-padus/group_definitions.csv": "e9d736726b99cde2644c85d38736023dcef282ff0b6da337e0037f7ab9408eb5",
+        "data/walk_times/2026-12-06-padus/README.txt": "c7f9b433b65c8a0dcb0719325ae19b22151da346b2d981ceb5dfa7c6110a01e9"
+      }
+    },
+    "padus-osm": {
+      "version": "v2-padus-osm",
+      "sources": [
+        "padus",
+        "osm"
+      ],
+      "destinations": 1010,
+      "destination_source_nodes": 991,
+      "destination_acres_added": 12736.3,
+      "destinations_off_largest_component": 19,
+      "destination_snap_m": {
+        "median": 45.19751642342217,
+        "p90": 147.92653641877652,
+        "max": 2733.8230457398067
+      },
+      "joint_dijkstra_matches_fmin": true,
+      "not_slower_than_v2": {
+        "all_land": {
+          "blocks": 47138,
+          "slower": 0,
+          "lost_access": 0,
+          "faster_or_gained": 10083,
+          "ok": true
+        },
+        "excl_no_access": {
+          "blocks": 47138,
+          "slower": 0,
+          "lost_access": 0,
+          "faster_or_gained": 10441,
+          "ok": true
+        },
+        "allowed_only": {
+          "blocks": 47138,
+          "slower": 0,
+          "lost_access": 0,
+          "faster_or_gained": 10787,
+          "ok": true
+        },
+        "allowed": {
+          "blocks": 47138,
+          "slower": 0,
+          "lost_access": 0,
+          "faster_or_gained": 15380,
+          "ok": true
+        }
+      },
+      "acres_agree_with_minutes": true,
+      "shares": {
+        "all_land": {
+          "v2": {
+            "pop_share_10min": 0.2484,
+            "pop_share_60min": 0.8681
+          },
+          "v2-padus-osm": {
+            "pop_share_10min": 0.3639,
+            "pop_share_60min": 0.9105
+          }
+        },
+        "excl_no_access": {
+          "v2": {
+            "pop_share_10min": 0.2369,
+            "pop_share_60min": 0.8447
+          },
+          "v2-padus-osm": {
+            "pop_share_10min": 0.3527,
+            "pop_share_60min": 0.8988
+          }
+        },
+        "allowed_only": {
+          "v2": {
+            "pop_share_10min": 0.2262,
+            "pop_share_60min": 0.8165
+          },
+          "v2-padus-osm": {
+            "pop_share_10min": 0.3423,
+            "pop_share_60min": 0.8845
+          }
+        },
+        "added_destinations_only": {
+          "pop_share_10min": 0.1816,
+          "pop_share_60min": 0.6102
+        }
+      },
+      "outputs": {
+        "data/walk_times/2026-12-06-padus-osm/block_walk_times.parquet": "4fe1c4ca00deb7ccfac87800d08558ecbf7a4301dda31bae25bf014e640eaad9",
+        "data/walk_times/2026-12-06-padus-osm/block_acres.parquet": "859ccfcbec6a0c05e97a8e90c608eb9b46ad84cb25df9a071d773cb5bde48e87",
+        "data/walk_times/2026-12-06-padus-osm/destination_nodes.parquet": "49d46798892f75cb3b83062e0a83311ba5837356e238ec876030f7a1e14bae89",
+        "data/walk_times/2026-12-06-padus-osm/group_definitions.csv": "e9d736726b99cde2644c85d38736023dcef282ff0b6da337e0037f7ab9408eb5",
+        "data/walk_times/2026-12-06-padus-osm/README.txt": "502d552b0b188f9029914f450b52c247670de90a58deb11b05cad4a532f8aeae"
+      }
+    }
+  }
+}

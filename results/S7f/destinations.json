@@ -1,0 +1,31 @@
+{
+  "rule": "a polygon is added when more than half of its area lies outside the union of the base (CL of every access class; for OSM, CL plus every PAD-US OA polygon) and of the same source's polygons already added (largest first); AC weight = that outside area; snapped by the centroid of the whole polygon",
+  "cl_polygons": 12849,
+  "padus_rows": 6609,
+  "padus_open_access": 464,
+  "padus_open_access_category": {
+    "Fee": 463,
+    "Other": 1
+  },
+  "osm_polygons_in_maine": 5037,
+  "osm_park_kinds": {
+    "park": 1367,
+    "dog_park": 27,
+    "common": 13,
+    "recreation_ground": 9
+  },
+  "osm_parks_excluded_private_or_no": 8,
+  "osm_parks_used": 1408,
+  "added": {
+    "osm": 743,
+    "padus": 267
+  },
+  "acres_added": {
+    "osm": 9184.7,
+    "padus": 3551.7
+  },
+  "outputs": {
+    "data/park_sources/s7f/destinations.parquet": "83e4d67a74f9676833d9f92dec7514f0f5e6f832a7026af8f50dc35d2e8c5cf1",
+    "data/park_sources/maine-261205_parks.osm.pbf": "5af09a6e7d6d9280390adeb094ea8646f302c718a85c08412480b1faf6d735f8"
+  }
+}

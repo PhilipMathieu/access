@@ -1,0 +1,12 @@
+{
+  "v2_reproduced": {
+    "results.json": true,
+    "grid.json": true,
+    "grid.csv": true,
+    "sha256": {
+      "results/v2/results.json": "ebe85880768a80b46b81f98c24ef02d6d6c633c661803a8a81eb374f26b795d4",
+      "results/v2/grid.json": "9c64f2ea75f8439eaf837319ca4ee8ff92cc6d4a3b0d1711195e8fe6e633a810",
+      "results/v2/grid.csv": "c81d13d9bca55970c69d11ff98cfa721631261920c38174edf1f2f0b51d07aa7"
+    }
+  }
+}
