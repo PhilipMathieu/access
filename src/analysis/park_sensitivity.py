@@ -1004,7 +1004,21 @@ def permanence_table(
                             "rr_hi": hi,
                         }
                     )
-    return pd.DataFrame(rows)
+    out = pd.DataFrame(rows)
+    # Residents are whole people; store them as integers so the CSV keeps every digit.
+    for c in PERMANENCE_COUNTS:
+        out[c] = out[c].round().astype("int64")
+    return out
+
+
+PERMANENCE_COUNTS = (
+    "residents",
+    "residents_in_category",
+    "flagged_residents",
+    "flagged_in_category",
+    "other_residents",
+    "other_in_category",
+)
 
 
 def permanence_check(table: pd.DataFrame, grids: dict[str, pd.DataFrame]) -> dict:
