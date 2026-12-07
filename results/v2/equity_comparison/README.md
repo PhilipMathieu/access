@@ -31,7 +31,7 @@ Read these first:
 
 | File | Shows |
 |---|---|
-| `maps_flags_by_layer` | Flagged tracts for each layer: state view plus Portland and Lewiston–Auburn insets |
+| `maps_flags_by_layer` | Flagged tracts for each layer: state view plus Portland and Lewiston–Auburn insets. Since S7c, tracts are dissolved from land-clipped blocks, water (TIGER 2020 area water) is drawn on every panel, town boundaries (TIGER 2020 county subdivisions) on the insets, and the insets are framed on the towns (as in `results/v2/figures/`) |
 | `scatter_eji_modules` | Left: `RPL_SVM` against `RPL_EBM`, with the SER cut. Right: `SVM + EBM` against `RPL_HVM`, with the SER and EJI cuts. Point size shows residents, colour the EJI/SER class, a black edge Q75, and a square more than 50% CEJST-flagged |
 | `access_rr_by_combination` | Share of residents with access at 10 and 60 minutes, and RR (95% CI), for each combination with at least 1,000 residents |
 | `access_by_density_band` | Share with access at 10 and 60 minutes, flagged against not flagged, by density band, for each layer |

@@ -1,0 +1,108 @@
+{
+  "before": "S7 (blocks include water)",
+  "after": "S7c (blocks clipped to land)",
+  "8": {
+    "populated_before": 66269,
+    "populated_after": 65847,
+    "populated_hexes_removed": 422,
+    "populated_hexes_added": 0,
+    "residents_moved": 1882.4274281313774,
+    "residents_in_removed_hexes_before": 38.870315868206205,
+    "removed_mostly_water": 325,
+    "removed_median_water_share": 0.9999999999999999,
+    "hex_classified_rr": {
+      "cejst2/10min": {
+        "before": 1.3987363030192337,
+        "after": 1.39886898266524,
+        "block": 1.3386736391843101
+      },
+      "cejst2/60min": {
+        "before": 1.2203370875416581,
+        "after": 1.220313630909816,
+        "block": 1.2188617728232989
+      },
+      "eji/10min": {
+        "before": 1.0371770914510636,
+        "after": 1.0372476101172785,
+        "block": 0.9982915610749328
+      },
+      "eji/60min": {
+        "before": 1.1101430763928612,
+        "after": 1.110094128616892,
+        "block": 1.1106953054569897
+      },
+      "eji_ser/10min": {
+        "before": 0.48197768989642964,
+        "after": 0.48203632435357496,
+        "block": 0.49012579661487093
+      },
+      "eji_ser/60min": {
+        "before": 0.8969532477805643,
+        "after": 0.8969476023706237,
+        "block": 0.8950020137547156
+      },
+      "eji_q75/10min": {
+        "before": 1.3498537870444163,
+        "after": 1.3497408050882975,
+        "block": 1.1110124496615579
+      },
+      "eji_q75/60min": {
+        "before": 1.18562329003129,
+        "after": 1.1855941789825437,
+        "block": 1.1546356264931894
+      }
+    }
+  },
+  "9": {
+    "populated_before": 425436,
+    "populated_after": 420332,
+    "populated_hexes_removed": 5104,
+    "populated_hexes_added": 0,
+    "residents_moved": 2574.9778019964933,
+    "residents_in_removed_hexes_before": 197.25589201057772,
+    "removed_mostly_water": 4752,
+    "removed_median_water_share": 1.0,
+    "hex_classified_rr": {
+      "cejst2/10min": {
+        "before": 1.3428981922746126,
+        "after": 1.3428018682496408,
+        "block": 1.3386736391843101
+      },
+      "cejst2/60min": {
+        "before": 1.2192693798939078,
+        "after": 1.2192619311502901,
+        "block": 1.2188617728232989
+      },
+      "eji/10min": {
+        "before": 1.0220356077541866,
+        "after": 1.0221250513530555,
+        "block": 0.9982915610749328
+      },
+      "eji/60min": {
+        "before": 1.1087065008154053,
+        "after": 1.1086918187413082,
+        "block": 1.1106953054569897
+      },
+      "eji_ser/10min": {
+        "before": 0.48932523178675263,
+        "after": 0.48936223491474834,
+        "block": 0.49012579661487093
+      },
+      "eji_ser/60min": {
+        "before": 0.8953079922553544,
+        "after": 0.8953044400547092,
+        "block": 0.8950020137547156
+      },
+      "eji_q75/10min": {
+        "before": 1.1439055491585022,
+        "after": 1.1441729650699703,
+        "block": 1.1110124496615579
+      },
+      "eji_q75/60min": {
+        "before": 1.152523600049339,
+        "after": 1.1525428874116899,
+        "block": 1.1546356264931894
+      }
+    }
+  }
+}
