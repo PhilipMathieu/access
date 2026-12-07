@@ -1,0 +1,51 @@
+{
+  "stages": {
+    "snap": {
+      "wall_s": 14.8,
+      "steps_s": {
+        "load graph nodes": 13.5,
+        "blocks": 1.0,
+        "parcels": 0.2
+      },
+      "peak_rss_gb": 6.43,
+      "finished": "2026-12-07T00:15:37+00:00"
+    },
+    "times": {
+      "wall_s": 13.8,
+      "steps_s": {
+        "groups": 0.1,
+        "load graph + reverse time graph": 12.9,
+        "dijkstra allowed": 0.1,
+        "dijkstra none": 0.1,
+        "dijkstra unknown": 0.1,
+        "dijkstra contact_landowner": 0.1,
+        "dijkstra amb_easement_row": 0.1,
+        "dijkstra amb_geographic_areas": 0.1,
+        "dijkstra amb_guaranteed_vehicle_access": 0.1,
+        "dijkstra amb_landowner_permission": 0.1,
+        "dijkstra amb_private": 0.1,
+        "dijkstra amb_restricted_to_trail_area_only": 0.1,
+        "dijkstra amb_water_access": 0.1
+      },
+      "peak_rss_gb": 6.39,
+      "finished": "2026-12-07T00:15:52+00:00"
+    },
+    "acres": {
+      "wall_s": 16.8,
+      "steps_s": {
+        "load graph + reverse time graph": 12.8,
+        "bounded dijkstra from parcel nodes": 3.9
+      },
+      "peak_rss_gb": 6.41,
+      "finished": "2026-12-07T00:16:10+00:00"
+    }
+  },
+  "total_wall_s": 45.4,
+  "versions": {
+    "osmnx": "2.2.0",
+    "networkx": "3.7",
+    "rustworkx": "0.18.1",
+    "geopandas": "1.2.1",
+    "shapely": "2.2.0"
+  }
+}

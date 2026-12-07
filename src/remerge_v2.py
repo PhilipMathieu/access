@@ -1,10 +1,15 @@
-"""Refresh S5: build the new ``ejblocks`` and the v2a / v2 / v2-largest / grid results.
+"""Refresh S5/S5b: build ``ejblocks`` and the v2a / v2 / v2-largest / v2-allcomp / grid results.
 
 Run isolated (it reads downloaded data)::
 
     uv run python -I src/remerge_v2.py ejblocks   # data/ejblocks/2026-12-06/ejblocks.parquet
-    uv run python -I src/remerge_v2.py results    # results/{v2a,v2,v2-largest}/, v2 grid
-    uv run python -I src/remerge_v2.py islands    # results/S5/island_effect.json
+    uv run python -I src/remerge_v2.py results    # results/{v2,v2-allcomp}/, v2 grid
+    uv run python -I src/remerge_v2.py islands    # results/S5/island_effect.json (S5)
+    uv run python -I src/remerge_v2.py islands-min100  # results/S5b/islands_min100.json
+
+``results`` recomputes v2a and v2-largest and checks that their results equal
+the committed records, but does not rewrite them (S5b: they stay as S5 wrote
+them).
 
 Walk-time inputs (from ``walk_times.rebuild``):
 
@@ -13,11 +18,15 @@ Walk-time inputs (from ``walk_times.rebuild``):
   ``unknown`` (``data/walk_times/2026-12-06-largest-split/``).
 * ``allc``: every connected component kept (``--retain-all``;
   ``data/walk_times/2026-12-06-allcomponents/``).
+* ``min100`` (S5b, the v2 headline): the all-components graph, with blocks
+  and parcels snapped only to components of at least 100 nodes
+  (``--min-component-nodes 100``; ``data/walk_times/2026-12-06-min100/``).
 
 ``ejblocks`` is built by :func:`merging.analysis.create_ejblocks` (TIGER 2020
 geometry, the pinned PL pull, CEJST 1.0 ``TC > 0`` with ``ceil_weighted``,
 the v1 method) plus :func:`merging.analysis.equity_to_blocks` for CEJST 2.0
-(``SN_C``, ``largest_overlap``) and EJI 2024 (``RPL_EJI > 0.6666``). The 2x2s
+(``SN_C``, ``largest_overlap``) and EJI 2024 (``RPL_EJI > 0.6666``; S5b adds
+``RPL_SER > 0.6666`` and ``RPL_EJI >= 0.75``). The 2x2s
 and MANOVAs go through :func:`analysis.results.ejblocks_record`.
 """
 
@@ -56,6 +65,8 @@ EJ_DIR = REPO / "data" / "ejblocks" / RUN_DATE
 EJBLOCKS = EJ_DIR / "ejblocks.parquet"
 WORK = REPO / "data" / "work" / "s5"
 S5 = REPO / "results" / "S5"
+S5B = REPO / "results" / "S5b"
+MIN_COMPONENT_NODES = 100
 SOURCE = "src/remerge_v2.py"
 
 GRAPHS = {
@@ -71,6 +82,13 @@ GRAPHS = {
         "graph": REPO / "data" / "graphs" / f"{RUN_DATE}-allcomponents" / "maine_walk.graphml",
         "label": "every connected component (islands kept)",
     },
+    "min100": {
+        "dir": REPO / "data" / "walk_times" / f"{RUN_DATE}-min{MIN_COMPONENT_NODES}",
+        "nodes": REPO / "data" / "walk_times" / f"{RUN_DATE}-min{MIN_COMPONENT_NODES}",
+        "graph": REPO / "data" / "graphs" / f"{RUN_DATE}-allcomponents" / "maine_walk.graphml",
+        "label": f"every connected component; blocks and parcels snapped only to components "
+        f"of at least {MIN_COMPONENT_NODES} nodes (islands kept, fragments ignored)",
+    },
 }
 
 # Equity layers in ejblocks: key -> (source, flag, assignment, column suffix)
@@ -78,12 +96,25 @@ LAYERS = {
     "cejst1": ("cejst1", "TC", "ceil_weighted", "CEJST1"),
     "cejst2": ("cejst2", "SN_C", "largest_overlap", "CEJST2"),
     "eji2024": ("eji2024", "RPL_EJI", "nested", "EJI"),
+    "eji2024_ser": ("eji2024", "RPL_SER", "nested", "EJI_SER"),
+    "eji2024_q75": ("eji2024", "RPL_EJI", "nested", "EJI_Q75"),
+}
+# (threshold, comparison) for the EJI percentile-rank layers (decisions 10 and 11)
+EJI_RULES = {
+    "eji2024": (EJI_HIGH_THRESHOLD, ">"),
+    "eji2024_ser": (EJI_HIGH_THRESHOLD, ">"),
+    "eji2024_q75": (0.75, ">="),
 }
 LAYER_LABEL = {
     "cejst1": "CEJST 1.0, TC > 0, ceil_weighted",
     "cejst2": "CEJST 2.0, SN_C = 1, largest_overlap",
-    "eji2024": f"CDC EJI 2024, RPL_EJI > {EJI_HIGH_THRESHOLD}, nested on GEOID20[:11]",
+    **{
+        k: f"CDC EJI 2024, {LAYERS[k][1]} {c} {t}, nested on GEOID20[:11]"
+        for k, (t, c) in EJI_RULES.items()
+    },
 }
+GRID_LAYERS = ("cejst2", "eji2024", "eji2024_ser", "eji2024_q75")
+HEADLINE_GRAPH = "min100"
 POPULATIONS = {"all": "P1_001N", "under18": "POP_U18"}
 POP_TOTALS = {"all": 1_362_359, "under18": 252_274}
 REPORT_MINUTES = (10, 60)
@@ -163,8 +194,9 @@ def stage_ejblocks(_args: argparse.Namespace) -> None:
             DISADVANTAGED_COL: disadv_col("cejst1"),
         }
     )
-    for layer in ("cejst2", "eji2024"):
+    for layer in [k for k in LAYERS if k != "cejst1"]:
         src, flag, assignment, suffix = LAYERS[layer]
+        threshold, comparison = EJI_RULES.get(layer, (EJI_HIGH_THRESHOLD, ">"))
         eb = equity_to_blocks(
             src,
             equity_path(src),
@@ -173,11 +205,15 @@ def stage_ejblocks(_args: argparse.Namespace) -> None:
             flag=flag,
             assignment="largest_overlap" if assignment == "nested" else assignment,
             state_fips="23",
+            threshold=threshold,
+            comparison=comparison,
         )
         eb = eb.rename(
             columns={c: f"{c}_{suffix}" for c in eb.columns if c in ("TC", "CC")}
             | {DISADVANTAGED_COL: disadv_col(layer)}
         )
+        # the EJI layers share their rank columns (RPL_EJI, RPL_SER): keep one copy
+        eb = eb.drop(columns=[c for c in eb.columns if c in ej.columns])
         ej = ej.join(eb, how="left", validate="1:1")
     ej = ej.join(minutes.set_index("GEOID20"), how="left", validate="1:1")
     ej = ej.reset_index()
@@ -206,12 +242,32 @@ def stage_ejblocks(_args: argparse.Namespace) -> None:
             }
             for layer in LAYERS
         },
+        "tracts_flagged": tract_counts(),
         "path": str(EJBLOCKS.relative_to(REPO)),
         "sha256": sha256(EJBLOCKS),
         "bytes": EJBLOCKS.stat().st_size,
     }
-    (S5 / "ejblocks.json").write_text(json.dumps(checks, indent=2) + "\n")
+    S5B.mkdir(parents=True, exist_ok=True)
+    (S5B / "ejblocks.json").write_text(json.dumps(checks, indent=2) + "\n")
     print(json.dumps({k: v for k, v in checks.items() if k != "columns"}, indent=2))
+
+
+def tract_counts() -> dict:
+    """Tracts in Maine and tracts flagged, per equity layer (source tract vintage)."""
+    from merging.analysis import read_equity_tracts, tract_disadvantaged
+
+    out = {}
+    for layer, (src, flag, _, _) in LAYERS.items():
+        tracts = read_equity_tracts(src, equity_path(src), "23")
+        threshold, comparison = EJI_RULES.get(layer, (EJI_HIGH_THRESHOLD, ">"))
+        flagged = tract_disadvantaged(tracts, flag, threshold, comparison)
+        out[layer] = {
+            "label": LAYER_LABEL[layer],
+            "tracts": int(len(tracts)),
+            "flagged": int(flagged.sum()),
+            "no_data": int((tracts[flag] == -999).sum()) if flag in tracts else None,
+        }
+    return out
 
 
 # ------------------------------------------------------------------ results
@@ -343,44 +399,74 @@ def flat_rows(cell: dict) -> list[dict]:
     return rows
 
 
+def check_unchanged(rec: dict) -> dict:
+    """Compare a recomputed record with the committed one (results and checks).
+
+    Only ``inputs`` may differ (the rebuilt ejblocks has a new SHA-256); the
+    committed file is not rewritten.
+    """
+    path = REPO / "results" / rec["version"] / "results.json"
+    old = json.loads(path.read_text())
+    same = {k: old.get(k) == rec.get(k) for k in ("results", "checks", "manova", "method")}
+    if not all(same.values()):
+        raise SystemExit(f"{rec['version']}: recomputed record differs from {path}: {same}")
+    return {"path": str(path.relative_to(REPO)), "sha256": sha256(path), "equal": same}
+
+
 def stage_results(_args: argparse.Namespace) -> None:
     ej = load_ejblocks()
     written = []
-    v2a = record_for(
-        ej,
-        "v2a",
-        "New data (2026 refresh), old method: CEJST 1.0 TC > 0 with ceil_weighted, all "
-        "conserved land, S4's largest-component walk graph, total population. Isolates "
-        "the data effect against v1/v1-tiles.",
-        "cejst1",
-        "all_land",
-        "lcc",
-    )
-    written.append(write_record(v2a))
+    unchanged = {
+        "v2a": check_unchanged(
+            record_for(
+                ej,
+                "v2a",
+                "New data (2026 refresh), old method: CEJST 1.0 TC > 0 with ceil_weighted, all "
+                "conserved land, S4's largest-component walk graph, total population. Isolates "
+                "the data effect against v1/v1-tiles.",
+                "cejst1",
+                "all_land",
+                "lcc",
+            )
+        ),
+        "v2-largest": check_unchanged(
+            record_for(
+                ej,
+                "v2-largest",
+                "The v2 headline on S4's largest-component walk graph (as v2a), so that "
+                "v2-largest -> v2 isolates the island decision.",
+                "cejst2",
+                "all_land",
+                "lcc",
+            )
+        ),
+    }
     v2 = record_for(
         ej,
         "v2",
-        "New data, new method (headline): CEJST 2.0 SN_C = 1 with largest_overlap, all "
-        "conserved land, walk graph with every connected component (islands), total "
-        "population.",
+        "New data, new method (headline, S5b): CEJST 2.0 SN_C = 1 with largest_overlap, all "
+        "conserved land, walk graph with every connected component, blocks and parcels "
+        f"snapped only to components of at least {MIN_COMPONENT_NODES} nodes (decision 11), "
+        "total population.",
+        "cejst2",
+        "all_land",
+        HEADLINE_GRAPH,
+    )
+    written.append(write_record(v2))
+    v2c = record_for(
+        ej,
+        "v2-allcomp",
+        "S5's v2 headline, kept as a recorded alternative (decision 11): CEJST 2.0 SN_C = 1 "
+        "with largest_overlap, all conserved land, walk graph with every connected component "
+        "and blocks and parcels snapped to the nearest node of any component, total population.",
         "cejst2",
         "all_land",
         "allc",
     )
-    written.append(write_record(v2))
-    v2l = record_for(
-        ej,
-        "v2-largest",
-        "The v2 headline on S4's largest-component walk graph (as v2a), so that v2-largest "
-        "-> v2 isolates the island decision.",
-        "cejst2",
-        "all_land",
-        "lcc",
-    )
-    written.append(write_record(v2l))
+    written.append(write_record(v2c))
 
     cells = []
-    for layer in ("cejst2", "eji2024"):
+    for layer in GRID_LAYERS:
         for variant in VARIANTS:
             for population in POPULATIONS:
                 rec = record_for(
@@ -389,7 +475,7 @@ def stage_results(_args: argparse.Namespace) -> None:
                     "",
                     layer,
                     variant,
-                    "allc",
+                    HEADLINE_GRAPH,
                     population,
                     manova=population == "all",
                 )
@@ -399,33 +485,37 @@ def stage_results(_args: argparse.Namespace) -> None:
                         "layer_label": LAYER_LABEL[layer],
                         "variant": variant,
                         "population": population,
-                        "graph": "allc",
+                        "graph": HEADLINE_GRAPH,
                         "checks": rec["checks"],
                         "results": rec["results"],
                         "manova": rec.get("manova"),
                     }
                 )
+    n_cells = len(GRID_LAYERS) * len(VARIANTS) * len(POPULATIONS)
     n_2x2 = sum(len(c["results"]) for c in cells)
-    if len(cells) != 12 or n_2x2 != 24:
+    if len(cells) != n_cells or n_2x2 != n_cells * len(REPORT_MINUTES):
         raise SystemExit(f"grid incomplete: {len(cells)} cells, {n_2x2} 2x2s")
     grid = build_record(
         "v2",
-        "v2 result grid: {CEJST 2.0, EJI 2024} x {all_land, excl_no_access, allowed_only} "
-        "x {all residents, under 18}, 2x2 at 10 and 60 minutes, MANOVA for all residents. "
-        "Walk graph with every connected component.",
+        "v2 result grid: {CEJST 2.0; EJI 2024 RPL_EJI > 0.6666; EJI 2024 RPL_SER > 0.6666; "
+        "EJI 2024 RPL_EJI >= 0.75} x {all_land, excl_no_access, allowed_only} x "
+        "{all residents, under 18}, 2x2 at 10 and 60 minutes, MANOVA for all residents "
+        "(secondary). Walk graph with every connected component; blocks and parcels snapped "
+        f"only to components of at least {MIN_COMPONENT_NODES} nodes.",
         {
-            "layers": {k: LAYER_LABEL[k] for k in ("cejst2", "eji2024")},
+            "layers": {k: LAYER_LABEL[k] for k in GRID_LAYERS},
             "variants": list(VARIANTS),
             "populations": POPULATIONS,
-            "graph": GRAPHS["allc"]["label"],
-            "access": method("cejst2", "all_land", "allc", "all")["access"],
-            "manova": method("cejst2", "all_land", "allc", "all")["manova"],
+            "graph": GRAPHS[HEADLINE_GRAPH]["label"],
+            "access": method("cejst2", "all_land", HEADLINE_GRAPH, "all")["access"],
+            "manova": method("cejst2", "all_land", HEADLINE_GRAPH, "all")["manova"]
+            + " (secondary result, decision 11)",
             "risk_ratio": "P(access | not disadvantaged) / P(access | disadvantaged)",
         },
         {"cells": cells},
         source=f"{SOURCE} results",
         inputs={
-            **common_inputs("cejst2", "allc"),
+            **common_inputs("cejst2", HEADLINE_GRAPH),
             "equity_eji2024": input_record(equity_path("eji2024").relative_to(REPO)),
         },
         checks={"cells": len(cells), "two_by_twos": n_2x2, "population_totals": POP_TOTALS},
@@ -439,8 +529,11 @@ def stage_results(_args: argparse.Namespace) -> None:
         w.writeheader()
         w.writerows(rows)
     written.append(out)
+    S5B.mkdir(parents=True, exist_ok=True)
+    (S5B / "unchanged_records.json").write_text(json.dumps(unchanged, indent=2) + "\n")
     for p in written:
         print(p.relative_to(REPO), sha256(p))
+    print(json.dumps(unchanged, indent=2))
 
 
 # ------------------------------------------------------------------ islands
@@ -561,6 +654,107 @@ def stage_islands(_args: argparse.Namespace) -> None:
     out["diagnostic_min_component_size"] = min_component_diagnostic(ej)
     (S5 / "island_effect.json").write_text(json.dumps(out, indent=2) + "\n")
     print(json.dumps(out, indent=2))
+
+
+def stage_islands_min100(_args: argparse.Namespace) -> None:
+    """Island statistics under the S5b rule (snap only to components >= 100 nodes).
+
+    "True-island" blocks are those snapped to a component other than the
+    largest; under this rule every such component has at least 100 nodes.
+    Compared with the largest-component (lcc) and every-component (allc) runs.
+    """
+    ej = load_ejblocks()
+    pop = ej.P1_001N.to_numpy()
+    u18 = ej.POP_U18.to_numpy()
+    total = pop.sum()
+    nodes = (
+        pd.read_parquet(GRAPHS["min100"]["nodes"] / "block_nodes.parquet")
+        .set_index("GEOID20")
+        .loc[ej.GEOID20]
+        .reset_index()
+    )
+    parcels = pd.read_parquet(GRAPHS["min100"]["nodes"] / "parcel_nodes.parquet")
+    snap = json.loads((S5B / f"min{MIN_COMPONENT_NODES}" / "snap.json").read_text())
+    island = (nodes["component"] != 0).to_numpy()
+    comps_with_parcels = set(parcels["component"].dropna().astype(int))
+    no_parcel = (~nodes["component"].isin(comps_with_parcels)).to_numpy()
+
+    def access(mask: np.ndarray, graph: str, variant: str = "all_land") -> dict:
+        t = ej[min_col(variant, graph)].to_numpy(dtype=float)
+        return {
+            f"{m}min": {
+                "pop": int(pop[mask & (t <= m)].sum()),
+                "share": float(pop[mask & (t <= m)].sum() / pop[mask].sum())
+                if pop[mask].sum()
+                else None,
+            }
+            for m in REPORT_MINUTES
+        }
+
+    snap_m = {g: ej[f"SNAP_M_{g}"].to_numpy(dtype=float) for g in GRAPHS}
+    by_comp = (
+        pd.DataFrame(
+            {
+                "component": nodes["component"],
+                "component_nodes": nodes["component_nodes"],
+                "blocks": 1,
+                "pop": pop,
+                "u18": u18,
+            }
+        )[island]
+        .groupby(["component", "component_nodes"], as_index=False)
+        .sum()
+        .sort_values("pop", ascending=False)
+    )
+    p_island = parcels[parcels["component"].notna() & (parcels["component"] != 0)]
+    out = {
+        "rule": f"blocks and parcels snap only to weakly connected components of the "
+        f"all-components graph with at least {MIN_COMPONENT_NODES} nodes",
+        "graph_components": snap["graph_components"],
+        "snap_target_components": snap["snap_target_components"],
+        "snap_target_nodes": snap["snap_target_nodes"],
+        "graph_nodes": snap["graph_nodes"],
+        "true_island": {
+            "components_with_blocks": int(nodes.loc[island, "component"].nunique()),
+            "blocks": int(island.sum()),
+            "pop": int(pop[island].sum()),
+            "u18": int(u18[island].sum()),
+            "parcels": int(len(p_island)),
+            "parcel_acres": float(p_island["CALC_AC"].sum()),
+            "components_with_parcels": int(p_island["component"].nunique()),
+            "blocks_on_component_without_parcel": int((island & no_parcel).sum()),
+            "pop_on_component_without_parcel": int(pop[island & no_parcel].sum()),
+            "access_all_land": {g: access(island, g) for g in GRAPHS},
+            "by_component": by_comp.astype(int).to_dict("records"),
+        },
+        "mainland_access_all_land": {g: access(~island, g) for g in GRAPHS},
+        "all_access_all_land": {g: access(np.ones_like(island), g) for g in GRAPHS},
+        "snap": {
+            g: {
+                "blocks_over_500m": int((snap_m[g] > 500).sum()),
+                "pop_over_500m": int(pop[snap_m[g] > 500].sum()),
+                "blocks_over_1000m": int((snap_m[g] > 1000).sum()),
+                "pop_over_1000m": int(pop[snap_m[g] > 1000].sum()),
+                "median_m": float(np.median(snap_m[g])),
+                "p99_m": float(np.quantile(snap_m[g], 0.99)),
+            }
+            for g in GRAPHS
+        },
+        "blocks_unreachable_60min": {
+            g: {
+                "blocks": int(ej[min_col("all_land", g)].isna().sum()),
+                "pop": int(pop[ej[min_col("all_land", g)].isna().to_numpy()].sum()),
+            }
+            for g in GRAPHS
+        },
+        "pop_total": int(total),
+    }
+    S5B.mkdir(parents=True, exist_ok=True)
+    (S5B / "islands_min100.json").write_text(json.dumps(out, indent=2) + "\n")
+    print(json.dumps({k: v for k, v in out.items() if k != "true_island"}, indent=2))
+    print(
+        json.dumps({k: v for k, v in out["true_island"].items() if k != "by_component"}, indent=2)
+    )
 
 
 def component_sizes() -> pd.Series:
@@ -688,6 +882,7 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("ejblocks").set_defaults(func=stage_ejblocks)
     sub.add_parser("results").set_defaults(func=stage_results)
     sub.add_parser("islands").set_defaults(func=stage_islands)
+    sub.add_parser("islands-min100").set_defaults(func=stage_islands_min100)
     args = parser.parse_args(argv)
     S5.mkdir(parents=True, exist_ok=True)
     args.func(args)

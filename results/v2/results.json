@@ -1,6 +1,6 @@
 {
   "version": "v2",
-  "description": "New data, new method (headline): CEJST 2.0 SN_C = 1 with largest_overlap, all conserved land, walk graph with every connected component (islands), total population.",
+  "description": "New data, new method (headline, S5b): CEJST 2.0 SN_C = 1 with largest_overlap, all conserved land, walk graph with every connected component, blocks and parcels snapped only to components of at least 100 nodes (decision 11), total population.",
   "rerunnable": true,
   "source": "src/remerge_v2.py results",
   "method": {
@@ -9,7 +9,7 @@
     "flag": "SN_C",
     "assignment": "largest_overlap",
     "access_variant": "all_land",
-    "graph": "allc: every connected component (islands kept)",
+    "graph": "min100: every connected component; blocks and parcels snapped only to components of at least 100 nodes (islands kept, fragments ignored)",
     "population": "2020 P.L. 94-171 P1_001N",
     "access": "AC_s > 0 for any s <= t; AC_t = acres of conserved parcels (variant) whose snapped node is within t minutes at 4.5 km/h",
     "manova": "AC_5 + ... + AC_60 (acres) ~ DISADV (0/1), block-level, unweighted",
@@ -50,16 +50,16 @@
       "sha256": "31fc926462b152e6fcbe6b85071c452a91b10ac0fa64f9a9dd64d4e031b74d9f"
     },
     "walk_times": {
-      "path": "data/walk_times/2026-12-06-allcomponents/block_walk_times.parquet",
-      "sha256": "71806e6323729d3d3bdd67adeb3279000876fb2e145ed5027814fff498a06862"
+      "path": "data/walk_times/2026-12-06-min100/block_walk_times.parquet",
+      "sha256": "7cc45a9ff10f77d89d9d6931a2e06b23092cb02c672997be851233a163c62774"
     },
     "block_acres": {
-      "path": "data/walk_times/2026-12-06-allcomponents/block_acres.parquet",
-      "sha256": "71c01e2401d6d9d5e572a5f5cf680c27d1ca7e3d5e9eb63ca928f1950cab8acd"
+      "path": "data/walk_times/2026-12-06-min100/block_acres.parquet",
+      "sha256": "caa1c954a2d217da814ad1f80d2b361b0ef6c80d1392c30a13aaaee412046202"
     },
     "ejblocks": {
       "path": "data/ejblocks/2026-12-06/ejblocks.parquet",
-      "sha256": "c5e1d29ee70a5057704fac078d0cd40bd55f268748620883923d1d76af171b40"
+      "sha256": "14a4f4ea6c8b5fe418cb8642debf984f50ae27e4d7e2f8aa0bc4492474307cf7"
     },
     "relationship_2010_2020": {
       "path": "data/raw/census-rel/2026-12-06/TAB2010_TAB2020_ST23.zip",
@@ -76,37 +76,37 @@
     "10min": {
       "counts": {
         "not_disadvantaged": {
-          "access": 243702,
-          "no_access": 711858,
+          "access": 256768,
+          "no_access": 698792,
           "total": 955560
         },
         "disadvantaged": {
-          "access": 80065,
-          "no_access": 326734,
+          "access": 81656,
+          "no_access": 325143,
           "total": 406799
         },
         "total": 1362359
       },
       "share_with_access": {
-        "not_disadvantaged": 0.25503579053120684,
-        "disadvantaged": 0.19681710132030805
+        "not_disadvantaged": 0.2687094478630332,
+        "disadvantaged": 0.2007281237171183
       },
       "risk_ratio": {
-        "estimate": 1.2958009686168042,
+        "estimate": 1.3386736391843101,
         "ci95": [
-          1.2866452483528437,
-          1.305021840649412
+          1.3293792376195719,
+          1.3480330228835682
         ]
       },
       "odds_ratio": {
-        "estimate": 1.397067355528031,
+        "estimate": 1.463117755582433,
         "ci95": [
-          1.3845581853267972,
-          1.40968954325412
+          1.4501450529444857,
+          1.4762065093791157
         ]
       },
       "chi2": {
-        "statistic": 5337.976968324234,
+        "statistic": 7062.770593447883,
         "df": 1,
         "pvalue": 0.0
       }
@@ -114,37 +114,37 @@
     "60min": {
       "counts": {
         "not_disadvantaged": {
-          "access": 840162,
-          "no_access": 115398,
+          "access": 876510,
+          "no_access": 79050,
           "total": 955560
         },
         "disadvantaged": {
-          "access": 300729,
-          "no_access": 106070,
+          "access": 306143,
+          "no_access": 100656,
           "total": 406799
         },
         "total": 1362359
       },
       "share_with_access": {
-        "not_disadvantaged": 0.879235212859475,
-        "disadvantaged": 0.7392569794911
+        "not_disadvantaged": 0.9172736405877182,
+        "disadvantaged": 0.7525657634359967
       },
       "risk_ratio": {
-        "estimate": 1.1893498976022319,
+        "estimate": 1.2188617728232989,
         "ci95": [
-          1.1870085954924436,
-          1.191695817787736
+          1.2165942643229395,
+          1.2211335075434835
         ]
       },
       "odds_ratio": {
-        "estimate": 2.5679230849129855,
+        "estimate": 3.6456110770275956,
         "ci95": [
-          2.5441027597808485,
-          2.5919664387286976
+          3.608676787059809,
+          3.682923384162323
         ]
       },
       "chi2": {
-        "statistic": 41067.217832047754,
+        "statistic": 67598.68191227387,
         "df": 1,
         "pvalue": 0.0
       }
@@ -155,32 +155,32 @@
     "n": 47138,
     "tests": {
       "Wilks' lambda": {
-        "value": 0.9997656525414884,
+        "value": 0.9997714296301096,
         "num_df": 7.0,
         "den_df": 47130.0,
-        "F": 1.5781978065951516,
-        "pvalue": 0.13659595543226766
+        "F": 1.5392834821571981,
+        "pvalue": 0.14877030474203431
       },
       "Pillai's trace": {
-        "value": 0.00023434745851162972,
+        "value": 0.00022857036989045514,
         "num_df": 7.0,
         "den_df": 47130.0,
-        "F": 1.5781978065954483,
-        "pvalue": 0.1365959554321781
+        "F": 1.5392834821573331,
+        "pvalue": 0.1487703047419904
       },
       "Hotelling-Lawley trace": {
-        "value": 0.00023440239011602245,
+        "value": 0.00022862262624870214,
         "num_df": 7.0,
         "den_df": 47130.00000000059,
-        "F": 1.5781978065954485,
-        "pvalue": 0.13659595543217817
+        "F": 1.5392834821573331,
+        "pvalue": 0.14877030474199054
       },
       "Roy's greatest root": {
-        "value": 0.00023440239011602245,
+        "value": 0.00022862262624870214,
         "num_df": 7.0,
         "den_df": 47130.0,
-        "F": 1.5781978065954483,
-        "pvalue": 0.1365959554321781
+        "F": 1.5392834821573331,
+        "pvalue": 0.1487703047419904
       }
     }
   },
