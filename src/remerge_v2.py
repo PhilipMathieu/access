@@ -37,6 +37,7 @@ import csv
 import json
 import logging
 import sys
+from pathlib import Path
 
 import geopandas as gpd
 import numpy as np
@@ -49,6 +50,7 @@ from config.inputs import (
     CONSERVED_LANDS_INPUT,
     EJI_HIGH_THRESHOLD,
     OSM_INPUT,
+    PADUS_INPUT,
     RELATIONSHIP_INPUT,
     REPO,
     TIGER_BLOCKS_INPUT,
@@ -90,6 +92,50 @@ GRAPHS = {
         f"of at least {MIN_COMPONENT_NODES} nodes (islands kept, fragments ignored)",
     },
 }
+
+# Refresh S7f (decision 16): park sensitivity runs. Same graph and snapped
+# blocks/parcels as min100; extra destinations (PAD-US 4.1 Fee Pub_Access = OA,
+# then OSM parks) join the ``allowed`` access group. Built by
+# ``analysis.park_sensitivity``; not part of ``ejblocks`` (joined in memory).
+PARK_DESTINATIONS = REPO / "data" / "park_sources" / "s7f" / "destinations.parquet"
+OSM_PARKS_EXTRACT = REPO / "data" / "park_sources" / "maine-261205_parks.osm.pbf"
+PARK_GRAPHS = {
+    "min100_padus": {
+        "dir": REPO / "data" / "walk_times" / f"{RUN_DATE}-padus",
+        "nodes": GRAPHS["min100"]["nodes"],
+        "graph": GRAPHS["min100"]["graph"],
+        "version": "v2-padus",
+        "inputs": {"padus41_maine_fee": PADUS_INPUT, "park_destinations": PARK_DESTINATIONS},
+        "label": GRAPHS["min100"]["label"]
+        + "; destinations: conserved lands + PAD-US 4.1 Fee (Pub_Access = OA) as 'allowed'",
+    },
+    "min100_padus_osm": {
+        "dir": REPO / "data" / "walk_times" / f"{RUN_DATE}-padus-osm",
+        "nodes": GRAPHS["min100"]["nodes"],
+        "graph": GRAPHS["min100"]["graph"],
+        "version": "v2-padus-osm",
+        "inputs": {
+            "padus41_maine_fee": PADUS_INPUT,
+            "osm_parks_extract": OSM_PARKS_EXTRACT,
+            "park_destinations": PARK_DESTINATIONS,
+        },
+        "label": GRAPHS["min100"]["label"]
+        + "; destinations: conserved lands + PAD-US 4.1 Fee (Pub_Access = OA) + OSM parks "
+        "(leisure=park/recreation_ground/common/dog_park, not access=private/no) as 'allowed'",
+    },
+}
+PARK_ACCESS = (
+    "AC_s > 0 for any s <= t; AC_t = acres of destinations (variant) whose snapped node is "
+    "within t minutes at 4.5 km/h. Destinations: conserved parcels (CALC_AC) plus added park "
+    "polygons, which belong to every access variant and are weighted by their area outside "
+    "conserved lands and earlier-added polygons, so no acre is counted twice"
+)
+
+
+def graph_entry(graph: str) -> dict:
+    """``GRAPHS`` or ``PARK_GRAPHS`` entry."""
+    return GRAPHS[graph] if graph in GRAPHS else PARK_GRAPHS[graph]
+
 
 # Equity layers in ejblocks: key -> (source, flag, assignment, column suffix)
 LAYERS = {
@@ -137,7 +183,7 @@ def min_col(variant: str, graph: str) -> str:
 
 def walk_columns(graph: str) -> pd.DataFrame:
     """Per-block walk minutes and reachable acres for one graph, keyed by GEOID20."""
-    g = GRAPHS[graph]
+    g = graph_entry(graph)
     times = pd.read_parquet(g["dir"] / "block_walk_times.parquet")
     acres = pd.read_parquet(g["dir"] / "block_acres.parquet")
     nodes = pd.read_parquet(g["nodes"] / "block_nodes.parquet")
@@ -286,8 +332,18 @@ def view(ej: pd.DataFrame, layer: str, variant: str, graph: str) -> pd.DataFrame
     return df
 
 
+def attach_walk(ej: pd.DataFrame, graph: str) -> pd.DataFrame:
+    """``ej`` with one more graph's ``MIN_*``/``AC_*`` columns, joined on GEOID20."""
+    w = walk_columns(graph)
+    keep = ["GEOID20", *[c for c in w.columns if c.endswith(f"_{graph}") and c not in ej]]
+    out = ej.merge(w[keep], on="GEOID20", how="left", validate="1:1")
+    if len(out) != len(ej) or not out.GEOID20.equals(ej.GEOID20):
+        raise SystemExit(f"{graph}: walk columns do not align with ejblocks")
+    return out
+
+
 def common_inputs(layer: str, graph: str) -> dict:
-    g = GRAPHS[graph]
+    g = graph_entry(graph)
     src = LAYERS[layer][0]
     inputs = {
         "equity": input_record(equity_path(src).relative_to(REPO)),
@@ -300,6 +356,10 @@ def common_inputs(layer: str, graph: str) -> dict:
         "block_acres": input_record((g["dir"] / "block_acres.parquet").relative_to(REPO)),
         "ejblocks": input_record(EJBLOCKS.relative_to(REPO)),
     }
+    for key, path in g.get("inputs", {}).items():
+        # a str is a manifest entry name (pinned input), a Path a derived file
+        p = input_path(path) if isinstance(path, str) else Path(path)
+        inputs[key] = input_record(p.relative_to(REPO))
     if LAYERS[layer][2] != "nested":
         inputs["relationship_2010_2020"] = input_record(
             input_path(RELATIONSHIP_INPUT).relative_to(REPO)
@@ -315,10 +375,12 @@ def method(layer: str, variant: str, graph: str, population: str) -> dict:
         "flag": flag,
         "assignment": assignment,
         "access_variant": variant,
-        "graph": f"{graph}: {GRAPHS[graph]['label']}",
+        "graph": f"{graph}: {graph_entry(graph)['label']}",
         "population": f"2020 P.L. 94-171 {POPULATIONS[population]}"
         + (" (P1_001N - P3_001N, under 18)" if population == "under18" else ""),
-        "access": "AC_s > 0 for any s <= t; AC_t = acres of conserved parcels (variant) "
+        "access": PARK_ACCESS
+        if graph in PARK_GRAPHS
+        else "AC_s > 0 for any s <= t; AC_t = acres of conserved parcels (variant) "
         "whose snapped node is within t minutes at 4.5 km/h",
         "manova": "AC_5 + ... + AC_60 (acres) ~ DISADV (0/1), block-level, unweighted",
         "trip_times": DEFAULT_TRIP_TIMES,
@@ -399,6 +461,114 @@ def flat_rows(cell: dict) -> list[dict]:
     return rows
 
 
+V2_DESCRIPTION = (
+    "New data, new method (headline, S5b): CEJST 2.0 SN_C = 1 with largest_overlap, all "
+    "conserved land, walk graph with every connected component, blocks and parcels "
+    f"snapped only to components of at least {MIN_COMPONENT_NODES} nodes (decision 11), "
+    "total population."
+)
+V2_GRID_DESCRIPTION = (
+    "v2 result grid: {CEJST 2.0; EJI 2024 RPL_EJI > 0.6666; EJI 2024 RPL_SER > 0.6666; "
+    "EJI 2024 RPL_EJI >= 0.75} x {all_land, excl_no_access, allowed_only} x "
+    "{all residents, under 18}, 2x2 at 10 and 60 minutes, MANOVA for all residents "
+    "(secondary). Walk graph with every connected component; blocks and parcels snapped "
+    f"only to components of at least {MIN_COMPONENT_NODES} nodes."
+)
+
+
+def headline_record(
+    ej: pd.DataFrame,
+    graph: str = HEADLINE_GRAPH,
+    version: str = "v2",
+    description: str = V2_DESCRIPTION,
+) -> dict:
+    """The headline record (CEJST 2.0, all_land, all residents) on one graph."""
+    return record_for(ej, version, description, "cejst2", "all_land", graph)
+
+
+def grid_cells(ej: pd.DataFrame, graph: str) -> list[dict]:
+    """Every layer x variant x population cell of the result grid on one graph."""
+    cells = []
+    for layer in GRID_LAYERS:
+        for variant in VARIANTS:
+            for population in POPULATIONS:
+                rec = record_for(
+                    ej,
+                    "v2-grid",
+                    "",
+                    layer,
+                    variant,
+                    graph,
+                    population,
+                    manova=population == "all",
+                )
+                cells.append(
+                    {
+                        "layer": layer,
+                        "layer_label": LAYER_LABEL[layer],
+                        "variant": variant,
+                        "population": population,
+                        "graph": graph,
+                        "checks": rec["checks"],
+                        "results": rec["results"],
+                        "manova": rec.get("manova"),
+                    }
+                )
+    n_cells = len(GRID_LAYERS) * len(VARIANTS) * len(POPULATIONS)
+    n_2x2 = sum(len(c["results"]) for c in cells)
+    if len(cells) != n_cells or n_2x2 != n_cells * len(REPORT_MINUTES):
+        raise SystemExit(f"grid incomplete: {len(cells)} cells, {n_2x2} 2x2s")
+    return cells
+
+
+def grid_record(
+    ej: pd.DataFrame, graph: str, version: str, description: str
+) -> tuple[dict, list[dict]]:
+    """The grid record (``grid.json``) and its flat rows (``grid.csv``) for one graph."""
+    cells = grid_cells(ej, graph)
+    n_2x2 = sum(len(c["results"]) for c in cells)
+    grid = build_record(
+        version,
+        description,
+        {
+            "layers": {k: LAYER_LABEL[k] for k in GRID_LAYERS},
+            "variants": list(VARIANTS),
+            "populations": POPULATIONS,
+            "graph": graph_entry(graph)["label"],
+            "access": method("cejst2", "all_land", graph, "all")["access"],
+            "manova": method("cejst2", "all_land", graph, "all")["manova"]
+            + " (secondary result, decision 11)",
+            "risk_ratio": "P(access | not disadvantaged) / P(access | disadvantaged)",
+        },
+        {"cells": cells},
+        source=f"{SOURCE} results",
+        inputs={
+            **common_inputs("cejst2", graph),
+            "equity_eji2024": input_record(equity_path("eji2024").relative_to(REPO)),
+        },
+        checks={"cells": len(cells), "two_by_twos": n_2x2, "population_totals": POP_TOTALS},
+        n_blocks=int(len(ej)),
+    )
+    rows = [r for c in cells for r in flat_rows(c)]
+    return grid, rows
+
+
+def write_grid_csv(rows: list[dict], out) -> None:
+    with open(out, "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0]), lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+
+
+def write_grid(ej: pd.DataFrame, graph: str, version: str, description: str) -> list:
+    """Write ``results/<version>/grid.json`` and ``grid.csv``; return their paths."""
+    grid, rows = grid_record(ej, graph, version, description)
+    out_dir = REPO / "results" / version
+    paths = [write_record(grid, out_dir / "grid.json")]
+    write_grid_csv(rows, out_dir / "grid.csv")
+    return [*paths, out_dir / "grid.csv"]
+
+
 def check_unchanged(rec: dict) -> dict:
     """Compare a recomputed record with the committed one (results and checks).
 
@@ -441,17 +611,7 @@ def stage_results(_args: argparse.Namespace) -> None:
             )
         ),
     }
-    v2 = record_for(
-        ej,
-        "v2",
-        "New data, new method (headline, S5b): CEJST 2.0 SN_C = 1 with largest_overlap, all "
-        "conserved land, walk graph with every connected component, blocks and parcels "
-        f"snapped only to components of at least {MIN_COMPONENT_NODES} nodes (decision 11), "
-        "total population.",
-        "cejst2",
-        "all_land",
-        HEADLINE_GRAPH,
-    )
+    v2 = headline_record(ej)
     written.append(write_record(v2))
     v2c = record_for(
         ej,
@@ -465,70 +625,7 @@ def stage_results(_args: argparse.Namespace) -> None:
     )
     written.append(write_record(v2c))
 
-    cells = []
-    for layer in GRID_LAYERS:
-        for variant in VARIANTS:
-            for population in POPULATIONS:
-                rec = record_for(
-                    ej,
-                    "v2-grid",
-                    "",
-                    layer,
-                    variant,
-                    HEADLINE_GRAPH,
-                    population,
-                    manova=population == "all",
-                )
-                cells.append(
-                    {
-                        "layer": layer,
-                        "layer_label": LAYER_LABEL[layer],
-                        "variant": variant,
-                        "population": population,
-                        "graph": HEADLINE_GRAPH,
-                        "checks": rec["checks"],
-                        "results": rec["results"],
-                        "manova": rec.get("manova"),
-                    }
-                )
-    n_cells = len(GRID_LAYERS) * len(VARIANTS) * len(POPULATIONS)
-    n_2x2 = sum(len(c["results"]) for c in cells)
-    if len(cells) != n_cells or n_2x2 != n_cells * len(REPORT_MINUTES):
-        raise SystemExit(f"grid incomplete: {len(cells)} cells, {n_2x2} 2x2s")
-    grid = build_record(
-        "v2",
-        "v2 result grid: {CEJST 2.0; EJI 2024 RPL_EJI > 0.6666; EJI 2024 RPL_SER > 0.6666; "
-        "EJI 2024 RPL_EJI >= 0.75} x {all_land, excl_no_access, allowed_only} x "
-        "{all residents, under 18}, 2x2 at 10 and 60 minutes, MANOVA for all residents "
-        "(secondary). Walk graph with every connected component; blocks and parcels snapped "
-        f"only to components of at least {MIN_COMPONENT_NODES} nodes.",
-        {
-            "layers": {k: LAYER_LABEL[k] for k in GRID_LAYERS},
-            "variants": list(VARIANTS),
-            "populations": POPULATIONS,
-            "graph": GRAPHS[HEADLINE_GRAPH]["label"],
-            "access": method("cejst2", "all_land", HEADLINE_GRAPH, "all")["access"],
-            "manova": method("cejst2", "all_land", HEADLINE_GRAPH, "all")["manova"]
-            + " (secondary result, decision 11)",
-            "risk_ratio": "P(access | not disadvantaged) / P(access | disadvantaged)",
-        },
-        {"cells": cells},
-        source=f"{SOURCE} results",
-        inputs={
-            **common_inputs("cejst2", HEADLINE_GRAPH),
-            "equity_eji2024": input_record(equity_path("eji2024").relative_to(REPO)),
-        },
-        checks={"cells": len(cells), "two_by_twos": n_2x2, "population_totals": POP_TOTALS},
-        n_blocks=int(len(ej)),
-    )
-    written.append(write_record(grid, REPO / "results" / "v2" / "grid.json"))
-    rows = [r for c in cells for r in flat_rows(c)]
-    out = REPO / "results" / "v2" / "grid.csv"
-    with open(out, "w", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=list(rows[0]), lineterminator="\n")
-        w.writeheader()
-        w.writerows(rows)
-    written.append(out)
+    written += write_grid(ej, HEADLINE_GRAPH, "v2", V2_GRID_DESCRIPTION)
     S5B.mkdir(parents=True, exist_ok=True)
     (S5B / "unchanged_records.json").write_text(json.dumps(unchanged, indent=2) + "\n")
     for p in written:
