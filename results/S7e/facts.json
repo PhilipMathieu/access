@@ -1,0 +1,29 @@
+{
+  "conserved_polygons":12849,
+  "nepos_polygons_me":11834,
+  "padus_polygons_me":6609,
+  "osm_parks":1416,
+  "osm_playgrounds":705,
+  "padus_src_date_top":{
+    "2021\/04\/16":4499,
+    "2021\/09\/07":959,
+    "2017\/08\/14":380,
+    "2023\/05\/15":225,
+    "2023\/03\/10":162
+  },
+  "nepos_access":{
+    "allowed":7235,
+    "unknown":3438,
+    "none":1161
+  },
+  "padus_access":{
+    "unknown":3359,
+    "none":2786,
+    "allowed":464
+  },
+  "cl_access":{
+    "allowed":10220,
+    "unknown":1563,
+    "none":1066
+  }
+}

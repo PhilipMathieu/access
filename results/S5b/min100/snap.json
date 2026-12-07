@@ -1,0 +1,70 @@
+{
+  "snap_crs": "EPSG:26919",
+  "graph_path": "data/graphs/2026-12-06-allcomponents/maine_walk.graphml",
+  "graph_nodes": 385140,
+  "graph_components": 4469,
+  "min_component_nodes": 100,
+  "snap_target_nodes": 371468,
+  "snap_target_components": 13,
+  "blocks": {
+    "total": 47138,
+    "snapped": 47138,
+    "point_method": {
+      "centroid": 44055,
+      "representative_point": 3083
+    },
+    "distinct_nodes": 41599,
+    "snap_m": {
+      "n": 47138,
+      "mean_m": 380.4898240628294,
+      "median_m": 213.33513312420578,
+      "p90_m": 810.0383581826974,
+      "p95_m": 1076.7565567043807,
+      "p99_m": 2192.3303523921318,
+      "max_m": 27694.128492333046,
+      "n_over_500m": 11223,
+      "n_over_1000m": 2822
+    },
+    "population_snapped_over_500m": 201708,
+    "population_snapped_over_1000m": 24349,
+    "components_with_blocks": 13,
+    "blocks_off_largest_component": 466,
+    "population_off_largest_component": 4603,
+    "min_component_nodes_snapped_to": 105
+  },
+  "parcels": {
+    "total": 12851,
+    "with_geometry": 12849,
+    "without_geometry": [
+      {
+        "OBJECTID": "61733",
+        "CL_UNIQUEID": "28015"
+      },
+      {
+        "OBJECTID": "76162",
+        "CL_UNIQUEID": "28451"
+      }
+    ],
+    "snapped": 12849,
+    "point": "centroid (find_centroids.py method)",
+    "centroid_outside_parcel": 882,
+    "distinct_nodes": 9277,
+    "snap_m": {
+      "n": 12849,
+      "mean_m": 648.5507695641734,
+      "median_m": 274.97597793742915,
+      "p90_m": 1147.2290138731532,
+      "p95_m": 2004.6679976893877,
+      "p99_m": 7027.713790372846,
+      "max_m": 27995.596555634842,
+      "n_over_500m": 3857,
+      "n_over_1000m": 1547
+    },
+    "components_with_parcels": 11,
+    "parcels_off_largest_component": 536
+  },
+  "outputs": {
+    "data/walk_times/2026-12-06-min100/block_nodes.parquet": "d10065685e29e5a644d5f633b41e4398cc046a3337d2413a8d189fa1f02541eb",
+    "data/walk_times/2026-12-06-min100/parcel_nodes.parquet": "e6e774c0db59b8a0800b5537ac782bcce8019a9710d16171fe09eba690ca9d2e"
+  }
+}

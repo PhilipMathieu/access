@@ -1,0 +1,90 @@
+{
+  "tippecanoe": "tippecanoe v2.79.0",
+  "attribution": "US Census Bureau TIGER/Line 2020 and P.L. 94-171; Maine Conserved Lands (Maine GeoLibrary); CEJST 2.0; CDC/ATSDR EJI 2024; PAD-US 4.1 (USGS, public domain); walk network and parks (c) OpenStreetMap contributors, ODbL",
+  "tilesets": {
+    "hexes": {
+      "path": "docs/data/hexes.pmtiles",
+      "bytes": 29239982,
+      "mib": 27.89,
+      "sha256": "c8f75eb8691a3fb4317eca327c81b277f895c3b2268d4ab2e5743e712e346323",
+      "layers": {
+        "hex8": [
+          "-Z5",
+          "-z10",
+          "--detect-shared-borders",
+          "--buffer=10"
+        ],
+        "hex9": [
+          "-Z11",
+          "-z12",
+          "--detect-shared-borders",
+          "--buffer=10"
+        ]
+      },
+      "commands": [
+        "tippecanoe --force --quiet --projection=EPSG:4326 -Z5 -z10 --detect-shared-borders --buffer=10 -l hex8 -n hex8 --attribution=US Census Bureau TIGER/Line 2020 and P.L. 94-171; Maine Conserved Lands (Maine GeoLibrary); CEJST 2.0; CDC/ATSDR EJI 2024; PAD-US 4.1 (USGS, public domain); walk network and parks (c) OpenStreetMap contributors, ODbL -o data/tiles/2026-12-06/pmtiles/layer_hex8.pmtiles data/tiles/2026-12-06/hex8.geojsonl",
+        "tippecanoe --force --quiet --projection=EPSG:4326 -Z11 -z12 --detect-shared-borders --buffer=10 -l hex9 -n hex9 --attribution=US Census Bureau TIGER/Line 2020 and P.L. 94-171; Maine Conserved Lands (Maine GeoLibrary); CEJST 2.0; CDC/ATSDR EJI 2024; PAD-US 4.1 (USGS, public domain); walk network and parks (c) OpenStreetMap contributors, ODbL -o data/tiles/2026-12-06/pmtiles/layer_hex9.pmtiles data/tiles/2026-12-06/hex9.geojsonl",
+        "tile-join --force --quiet --no-tile-size-limit -n hexes --attribution=... -o data/tiles/2026-12-06/pmtiles/hexes.pmtiles data/tiles/2026-12-06/pmtiles/layer_hex8.pmtiles data/tiles/2026-12-06/pmtiles/layer_hex9.pmtiles"
+      ]
+    },
+    "blocks": {
+      "path": "docs/data/blocks.pmtiles",
+      "bytes": 27455129,
+      "mib": 26.18,
+      "sha256": "cf2f49f47bf42946c0c921c28aa56b0dda4e66b1ddd6ff9ec89d812434fc2cf6",
+      "layers": {
+        "blocks": [
+          "-Z9",
+          "-z13",
+          "--detect-shared-borders",
+          "--buffer=10"
+        ]
+      },
+      "commands": [
+        "tippecanoe --force --quiet --projection=EPSG:4326 -Z9 -z13 --detect-shared-borders --buffer=10 -l blocks -n blocks --attribution=US Census Bureau TIGER/Line 2020 and P.L. 94-171; Maine Conserved Lands (Maine GeoLibrary); CEJST 2.0; CDC/ATSDR EJI 2024; PAD-US 4.1 (USGS, public domain); walk network and parks (c) OpenStreetMap contributors, ODbL -o data/tiles/2026-12-06/pmtiles/layer_blocks.pmtiles data/tiles/2026-12-06/blocks.geojsonl"
+      ]
+    },
+    "tracts": {
+      "path": "docs/data/tracts.pmtiles",
+      "bytes": 7544913,
+      "mib": 7.2,
+      "sha256": "4a752fb00340d2a7b51071218128ffe7d9c561177d34cb27cbc969cdb545b59f",
+      "layers": {
+        "cejst2_tracts": [
+          "-Z4",
+          "-z12",
+          "--detect-shared-borders",
+          "--buffer=10"
+        ],
+        "eji_tracts": [
+          "-Z4",
+          "-z12",
+          "--detect-shared-borders",
+          "--buffer=10"
+        ]
+      },
+      "commands": [
+        "tippecanoe --force --quiet --projection=EPSG:4326 -Z4 -z12 --detect-shared-borders --buffer=10 -l cejst2_tracts -n cejst2_tracts --attribution=US Census Bureau TIGER/Line 2020 and P.L. 94-171; Maine Conserved Lands (Maine GeoLibrary); CEJST 2.0; CDC/ATSDR EJI 2024; PAD-US 4.1 (USGS, public domain); walk network and parks (c) OpenStreetMap contributors, ODbL -o data/tiles/2026-12-06/pmtiles/layer_cejst2_tracts.pmtiles data/tiles/2026-12-06/cejst2_tracts.geojsonl",
+        "tippecanoe --force --quiet --projection=EPSG:4326 -Z4 -z12 --detect-shared-borders --buffer=10 -l eji_tracts -n eji_tracts --attribution=US Census Bureau TIGER/Line 2020 and P.L. 94-171; Maine Conserved Lands (Maine GeoLibrary); CEJST 2.0; CDC/ATSDR EJI 2024; PAD-US 4.1 (USGS, public domain); walk network and parks (c) OpenStreetMap contributors, ODbL -o data/tiles/2026-12-06/pmtiles/layer_eji_tracts.pmtiles data/tiles/2026-12-06/eji_tracts.geojsonl",
+        "tile-join --force --quiet --no-tile-size-limit -n tracts --attribution=... -o data/tiles/2026-12-06/pmtiles/tracts.pmtiles data/tiles/2026-12-06/pmtiles/layer_cejst2_tracts.pmtiles data/tiles/2026-12-06/pmtiles/layer_eji_tracts.pmtiles"
+      ]
+    },
+    "conserved_lands": {
+      "path": "docs/data/conserved_lands.pmtiles",
+      "bytes": 12264850,
+      "mib": 11.7,
+      "sha256": "c93ce9d0ba277db203c1e41ea5b4de74655aade0c2095b7653db104392dda1c6",
+      "layers": {
+        "conserved_lands": [
+          "-Z4",
+          "-z13",
+          "--buffer=10"
+        ]
+      },
+      "commands": [
+        "tippecanoe --force --quiet --projection=EPSG:4326 -Z4 -z13 --buffer=10 -l conserved_lands -n conserved_lands --attribution=US Census Bureau TIGER/Line 2020 and P.L. 94-171; Maine Conserved Lands (Maine GeoLibrary); CEJST 2.0; CDC/ATSDR EJI 2024; PAD-US 4.1 (USGS, public domain); walk network and parks (c) OpenStreetMap contributors, ODbL -o data/tiles/2026-12-06/pmtiles/layer_conserved_lands.pmtiles data/tiles/2026-12-06/conserved_lands.geojsonl"
+      ]
+    }
+  },
+  "over_50_mb": []
+}

@@ -1,0 +1,22 @@
+{
+  "v2a": {
+    "path": "results/v2a/results.json",
+    "sha256": "ceb7d0d3d8e4ef916ab9535a93cb7a174283caaac791e423e1663efd1e4fe537",
+    "equal": {
+      "results": true,
+      "checks": true,
+      "manova": true,
+      "method": true
+    }
+  },
+  "v2-largest": {
+    "path": "results/v2-largest/results.json",
+    "sha256": "b4ac7ff1ed3912a824f6da45d9ed230057f25f00cefa7c0682f02a030e7ab815",
+    "equal": {
+      "results": true,
+      "checks": true,
+      "manova": true,
+      "method": true
+    }
+  }
+}

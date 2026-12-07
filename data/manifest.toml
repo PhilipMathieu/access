@@ -1,0 +1,411 @@
+# Pinned inputs for the Maine access analysis (refresh v2).
+#
+# One [[input]] table per input. `path` is relative to the repository root;
+# everything under data/raw/ is downloaded and gitignored. Check with
+#   uv run python -I src/fetch_inputs.py verify
+# and download missing refetchable entries with
+#   uv run python -I src/fetch_inputs.py fetch
+# Entries with refetchable = false cannot be downloaded again (the source is
+# gone or changes in place): keep the local file and stage it for upload.
+# `kind` says how `fetch` gets the file: "http" (plain GET of `url`),
+# "census_api" (GET of `url` plus the CENSUS_API_KEY from .env), "snapshot"
+# (made by a subcommand of fetch_inputs.py; not refetchable), or "manual"
+# (download by hand in a browser; `fetch` prints instructions).
+#
+# This file is written by src/fetch_inputs.py; edits by hand are fine but keep
+# the layout (comments other than this header are not kept).
+
+[[input]]
+name = "tiger2020_blocks"
+path = "data/raw/tiger2020/2026-12-06/tl_2020_23_tabblock20.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/TABBLOCK20/tl_2020_23_tabblock20.zip"
+sha256 = "0570b36a68b14f08ba23eb69d44f48b03c2c7e40e7cb6c3a0df0bdc5b3dc5d05"
+size = 112882262
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "2020 tabulation blocks for Maine (47,138 blocks, POP20). Downloaded in S1."
+
+[[input]]
+name = "block_relationship_2010_2020"
+path = "data/raw/census-rel/2026-12-06/TAB2010_TAB2020_ST23.zip"
+url = "https://www2.census.gov/geo/docs/maps-data/data/rel2020/t10t20/TAB2010_TAB2020_ST23.zip"
+sha256 = "4f99824f0026d9a32e5995073a924ddce9e6b90cb79bb3f8d343791697016d0e"
+size = 1036738
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau)"
+refetchable = true
+kind = "http"
+notes = "2010->2020 tabulation block relationship file for Maine. The single member tab2010_tab2020_st23_me.txt (SHA-256 0388e49bfe046c204ce344295e3a21b40f357eb6a85f9863f61e6ee3dd2264f5) is byte-identical to archived/tab2010_tab2020_st23_me.txt. pandas reads the zip directly."
+
+[[input]]
+name = "cejst1_maine"
+path = "archived/cejst-me.zip"
+url = ""
+sha256 = "8e245d97fce7f25c52876a03a77cf0fdca3f00941c68343338521dc61bd70356"
+size = 2990323
+retrieved = "2023-02-06"
+licence = "Public domain (US federal government work, CEQ CEJST 1.0)"
+refetchable = false
+kind = "snapshot"
+notes = "CEJST 1.0 Maine state shapefile (me.shp, 358 2010 tracts; members dated 2023-02-06), committed in archived/. No upstream URL serves this file any more: the federal tool is offline since 2025-01-22, and the CloudFront 1.0 state/national shapefile paths return 403 (only data-versions/1.0/.../1.0-shapefile-codebook.zip, 10.9 kB, is served). Zenodo record 21843288 holds the national 1.0 shapefile (1.0-shapefiles-dataverse_files.zip, member 1.0-shapefile-codebook/usa/usa.shp) from which the Maine tracts could be re-derived, but not this zip. Retrieval date is the member file date. Used only for v1-tiles and v2a."
+
+[[input]]
+name = "cejst2_usa"
+path = "data/raw/cejst2/2026-12-06/2.0-shapefile-codebook.zip"
+url = "https://zenodo.org/api/records/21843288/files/2.0-shapefile-codebook.zip/content"
+sha256 = "96bbdc0ce8efc66aaedb0903f703f5b6f15c92bb4167be987959fc8524a4e0aa"
+size = 367608133
+retrieved = "2026-12-06"
+licence = "CC0-1.0 (Zenodo record 21843288; CEQ CEJST is a US government work)"
+refetchable = true
+kind = "http"
+notes = "CEJST 2.0 national shapefile + codebook (Dec 19, 2024 release), Zenodo DOI 10.5281/zenodo.21843288; Zenodo md5 0425593fee685d29116e2e568eaf1524 matches. Nested usa.zip/usa.shp, 74,134 tracts, EPSG:4326, keyed by GEOID10: 2010 tracts (358 in Maine), so it joins to 2020 blocks through the 2010->2020 relationship file. Same bytes (367,608,133) also served at https://dblew8dgr6ajz.cloudfront.net/data-versions/2.0/data/score/downloadable/2.0-shapefile-codebook.zip."
+
+[[input]]
+name = "eji2024_maine_csv"
+path = "data/raw/eji2024/2026-12-06/EJI_2024_Maine_CSV.zip"
+url = "https://eji.cdc.gov/Documents/Data/2024/2024_CSV/EJI_2024_Maine_CSV.zip"
+sha256 = "f6e4410fc564359ea2cd23a91f293305b220e7353b0224567292caac54310947"
+size = 158165
+retrieved = "2026-12-06"
+licence = "Public domain (US federal government work, CDC/ATSDR); site notes content may be removed"
+refetchable = true
+kind = "http"
+notes = "CDC/ATSDR Environmental Justice Index 2024, Maine state file as CDC publishes it (per-state and national CSV/GDB files exist; the national CSV is EJI_2024_United_States_CSV.zip, 24.9 MB). Members: EJI_2024_Maine.csv (401 2020 tracts, GEOID = GEOID_2020; percentile ranks are national), EJI_DATADICTIONARY_2024.csv/.xlsx. Server Last-Modified 2024-12-03. Linked from https://eji.cdc.gov/dfe/eji_data_download_dfe.html."
+
+[[input]]
+name = "eji2024_technical_documentation"
+path = "data/raw/eji2024/2026-12-06/EJI_2024_Technical_Documentation.pdf"
+url = "https://www.atsdr.cdc.gov/place-health/media/pdfs/2024/10/EJI_2024_Technical_Documentation.pdf"
+sha256 = "a08ff5509a338c4f6142457b2d7fad1751b04facb58ec940bba6f8eef858214b"
+size = 1636935
+retrieved = "2026-12-06"
+licence = "Public domain (US federal government work, CDC/ATSDR)"
+refetchable = true
+kind = "http"
+notes = "EJI 2024 technical documentation (108 pp.). Source of the RPL_EJI 'high' threshold (top tertile, > 0.6666)."
+
+[[input]]
+name = "conserved_lands"
+path = "data/raw/conserved_lands/2026-12-06/Maine_Conserved_Lands_All.parquet"
+url = "https://services1.arcgis.com/RbMX0mRVOFNTdLzd/arcgis/rest/services/Maine_Conserved_Lands_All/FeatureServer/0"
+sha256 = "e5cb7d87752f0f7fda47a7591dd9e635f0651f8fed3470d8bd3382833979347e"
+size = 20736508
+retrieved = "2026-12-06"
+licence = "Maine GeoLibrary / Maine DACF public data; no licence stated on the FeatureServer (see the ArcGIS Hub item 'Maine Conserved Lands')"
+refetchable = false
+kind = "snapshot"
+notes = "Live FeatureServer layer paged with resultOffset/resultRecordCount=2000, orderByFields=OBJECTID, outSR=26919, f=geojson; written as GeoParquet by `fetch_inputs.py conserved-lands`. The layer changes in place, so this snapshot cannot be fetched again. Raw GeoJSON pages are kept in pages/ next to it."
+crs = "EPSG:26919"
+data_last_edit_date = "2026-12-04T14:18:43.861000Z"
+live_count = 12851
+record_count = 12851
+
+[[input]]
+name = "census_pl2020_blocks"
+path = "data/raw/census/2026-12-06/pl2020_st23_blocks.json"
+url = "https://api.census.gov/data/2020/dec/pl?get=GEO_ID,P1_001N,P1_003N,P2_001N,P2_002N,P3_001N&for=block:*&in=state:23%20county:*"
+sha256 = "e1f8ec8342bac57d46e4399d304590962df3218da29fccd0256d5c5d1da409d8"
+size = 3731276
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau)"
+refetchable = true
+kind = "census_api"
+notes = "2020 Census P.L. 94-171 Redistricting Data, all Maine blocks: P1_001N total, P1_003N white alone, P2_001N/P2_002N total/Hispanic, P3_001N total 18 and over. Under-18 = P1_001N - P3_001N. The API key is added at fetch time and not stored. The API reformatting its JSON would change the hash; the values would not change."
+record_count = 47138
+
+[[input]]
+name = "osm_geofabrik_maine"
+path = "data/raw/geofabrik/2026-12-06/maine-261205.osm.pbf"
+url = "https://download.geofabrik.de/north-america/us/maine/maine-261205.osm.pbf"
+sha256 = "b026ae6aa2ece694e2c30b58321c865c5ae900602615adad6c4faa2d2d1531a9"
+size = 91396494
+retrieved = "2026-12-06"
+licence = "ODbL-1.0 (OpenStreetMap contributors; extract by Geofabrik GmbH)"
+refetchable = false
+kind = "snapshot"
+notes = "Geofabrik daily extract for Maine, OSM data as of 2026-12-05T21:22:02Z (PBF header osmosis_replication_timestamp; replication sequence 4994, maine/updates/state.txt). maine-latest.osm.pbf redirected (HTTP 307) to this dated file; Geofabrik MD5 7270b7aef52851ceef410287461c1171 matches. Geofabrik keeps only recent dailies, so this file cannot be fetched again later: stage it for upload. Geofabrik moved US states to north-america/us/<state>/; the old us/maine-latest.osm.pbf path returns 301. Used by S4 for the walk graph (walk_times.network)."
+osm_timestamp = "2026-12-05T21:22:02Z"
+replication_sequence = 4994
+
+[[input]]
+name = "tiger2020_cousub"
+path = "data/raw/tiger2020_cousub/2026-12-06/tl_2020_23_cousub.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/COUSUB/tl_2020_23_cousub.zip"
+sha256 = "757586fa95982e2396dbcb39fb08f0f7fc71e574cfc8e6ccef0487ebcc2f5c11"
+size = 3574941
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 county subdivisions for Maine (towns, cities, plantations, townships and unorganized territories). Same vintage as the blocks. Used for the town outlines on the maps and to frame the city insets (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23001"
+path = "data/raw/tiger2020_areawater/23001/2026-12-06/tl_2020_23001_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23001_areawater.zip"
+sha256 = "221cf973e3e453552861cefd7dd74b999fc51698b01e691dd64dc53181d43974"
+size = 675030
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23001. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23003"
+path = "data/raw/tiger2020_areawater/23003/2026-12-06/tl_2020_23003_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23003_areawater.zip"
+sha256 = "bce96bc2eafb3a305e18a1ac5d30e4dd8fe7e16399e2de0a752a9c1048471bd1"
+size = 432913
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23003. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23005"
+path = "data/raw/tiger2020_areawater/23005/2026-12-06/tl_2020_23005_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23005_areawater.zip"
+sha256 = "837c0e5d25a53ff729be5548e40743abb90d2e783598c6a75a0c5d855e883cdb"
+size = 572159
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23005. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23007"
+path = "data/raw/tiger2020_areawater/23007/2026-12-06/tl_2020_23007_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23007_areawater.zip"
+sha256 = "02ce95798275880612a4c8b54faf3782705a8391527b790c60619c711e9be7dc"
+size = 401226
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23007. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23009"
+path = "data/raw/tiger2020_areawater/23009/2026-12-06/tl_2020_23009_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23009_areawater.zip"
+sha256 = "9d69a947d44018d8e60be236188f095dae4f09c8b93d845a62227263e41fc1c2"
+size = 855255
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23009. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23011"
+path = "data/raw/tiger2020_areawater/23011/2026-12-06/tl_2020_23011_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23011_areawater.zip"
+sha256 = "7b740ec31a09040367801af8dab55b35621b1efdbaf088636e07d50d76f595e9"
+size = 309369
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23011. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23013"
+path = "data/raw/tiger2020_areawater/23013/2026-12-06/tl_2020_23013_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23013_areawater.zip"
+sha256 = "78316c44fda4bc6272818ad3e3765be127ecc37e8cab3212c2bb04e7d608eb5c"
+size = 740012
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23013. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23015"
+path = "data/raw/tiger2020_areawater/23015/2026-12-06/tl_2020_23015_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23015_areawater.zip"
+sha256 = "d164e11d3ac2188c899b3f5529772bb157b21f13002c9d5e7a3fb86d01bdfdae"
+size = 673583
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23015. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23017"
+path = "data/raw/tiger2020_areawater/23017/2026-12-06/tl_2020_23017_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23017_areawater.zip"
+sha256 = "ad0c7abe2641feacaeecb869cd22a6500f0eacf662922cb2edda84c3b876764a"
+size = 731892
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23017. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23019"
+path = "data/raw/tiger2020_areawater/23019/2026-12-06/tl_2020_23019_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23019_areawater.zip"
+sha256 = "76b04f4014e8092593ce1e84503b0086cdf7b9de42d89d94f800bae6118f3685"
+size = 1376207
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23019. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23021"
+path = "data/raw/tiger2020_areawater/23021/2026-12-06/tl_2020_23021_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23021_areawater.zip"
+sha256 = "d92c6b7779a133ba8057a3ed776abc7b710af38a78ef96785e1c26143bde1aea"
+size = 2028909
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23021. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23023"
+path = "data/raw/tiger2020_areawater/23023/2026-12-06/tl_2020_23023_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23023_areawater.zip"
+sha256 = "0854698f6e6166d797ca1db0c148e8bdd4c7d5b4c2d4b8e11423886b7ed8a2e5"
+size = 387711
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23023. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23025"
+path = "data/raw/tiger2020_areawater/23025/2026-12-06/tl_2020_23025_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23025_areawater.zip"
+sha256 = "317c0f301692335e55ab98dc520e338dbf4bae20e39e5e1a94ffa0390b684baf"
+size = 890247
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23025. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23027"
+path = "data/raw/tiger2020_areawater/23027/2026-12-06/tl_2020_23027_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23027_areawater.zip"
+sha256 = "d1ecad42064afee60b2175164b04ed5d389b8190aa0873757412418c5f59e073"
+size = 353922
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23027. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23029"
+path = "data/raw/tiger2020_areawater/23029/2026-12-06/tl_2020_23029_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23029_areawater.zip"
+sha256 = "775deb977abc7fcecbddded5cb683b1d02031d9cc04dd82615b17e4221fe1c36"
+size = 2195072
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23029. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23031"
+path = "data/raw/tiger2020_areawater/23031/2026-12-06/tl_2020_23031_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23031_areawater.zip"
+sha256 = "e4d162ee0325179af29b2f76625bf6e14fce922ffb40d22be17fe02d1c10e9a1"
+size = 320132
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23031. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "nepos_v1_2_gdb"
+path = "data/raw/nepos_v1_2/2026-12-06/NE_POS_v1-2_GDB.zip"
+url = "https://zenodo.org/api/records/7764284/files/NE_POS_v1-2_GDB.zip/content"
+sha256 = "5c0b3853b7544d9ea12f117ac6145e76776bda99ea32b397256468bf9395af9c"
+size = 59927851
+retrieved = "2026-12-06"
+licence = "CC-BY-4.0 (Zenodo record 7764284, Harvard Forest / Highstead)"
+refetchable = true
+kind = "http"
+notes = "New England Protected Open Space v1.2 (Harvard Forest), file geodatabase; DOI 10.5281/zenodo.7764284, published 2023-03-23, data compiled May 2021 - March 2022. Zenodo md5 f12d079cb5ab07d508ee930bca60d657. Used only for the S7e park-source comparison."
+
+[[input]]
+name = "nepos_v1_2_metadata"
+path = "data/raw/nepos_v1_2_metadata/2026-12-06/POS_Metadata_v1-2.docx"
+url = "https://zenodo.org/api/records/7764284/files/POS%20Metadata%20v1-2.docx/content"
+sha256 = "768384637a49c34c5e838a93c23e254c48fd7fdbb5e6c0e4f21f10f9e5874433"
+size = 21315
+retrieved = "2026-12-06"
+licence = "CC-BY-4.0 (Zenodo record 7764284, Harvard Forest / Highstead)"
+refetchable = true
+kind = "http"
+notes = "NE POS v1.2 metadata (field definitions, including public access). Zenodo md5 d0477819f444d77c120746796dbd230c."
+
+[[input]]
+name = "padus41_metadata_fgdc"
+path = "data/raw/padus41_metadata/2026-12-06/PADUS41_MetadataXML_FGDC.xml"
+url = "https://www.sciencebase.gov/catalog/file/get/652d4fc5d34e44db0e2ee45e?f=__disk__d8%2F5c%2F20%2Fd85c206a2f30b1d3cc3c85c4e0ac0cfd06370497"
+sha256 = "02b26ade9147e16cd0c1e2f2f31c80bb81853dab3327e19fb6430be16bf1cd66"
+size = 90634
+retrieved = "2026-12-06"
+licence = "Public domain (US federal government work, USGS GAP)"
+refetchable = true
+kind = "http"
+notes = "PAD-US 4.1 FGDC metadata from ScienceBase item 652d4fc5d34e44db0e2ee45e (PAD-US 4.1 Full Inventory Database, published 2025-03-31; DOI 10.5066/P96WBCHS). Holds the access and use constraints."
+
+[[input]]
+name = "padus41_maine_fee"
+path = "data/raw/padus41_maine/2026-12-06/PADUS4_1_Fee_ME.parquet"
+url = "https://edits.nationalmap.gov/arcgis/rest/services/PAD-US/PAD_US_4_1/MapServer/0"
+sha256 = "eb2944bc1cf0df1b4d92c055dcc46d097e46e9cef2b56890bf22c5db247e9562"
+size = 23996085
+retrieved = "2026-12-06"
+licence = "Public domain (US federal government work, USGS GAP); see the FGDC metadata's access and use constraints (padus41_metadata_fgdc)"
+refetchable = false
+kind = "snapshot"
+notes = "PAD-US 4.1 Fee layer (published 2025-03-31), rows where State_Nm='ME', paged with resultOffset/resultRecordCount=2000, orderByFields=OBJECTID, outSR=26919, f=geojson; written as GeoParquet by `fetch_inputs.py park-sources`. The service has only the Fee layer (no Easement, Designation or Proclamation). The ScienceBase Maine state file (PADUS4_1_State_ME_GDB_KMZ.zip, 238,154,663 bytes, item 6759abcfd34edfeb8710a004) is served only through ScienceBase's JavaScript file manager and was not fetched. Raw GeoJSON pages are kept in pages/ next to it."
+crs = "EPSG:26919"
+live_count = 6609
+record_count = 6609
+
+[[input]]
+name = "parkserve_2026_05"
+path = "data/raw/parkserve/2026-12-06/ParkServe_shapefiles_05152026.zip"
+url = "https://parkserve.tpl.org/downloads/ParkServe_shapefiles_05152026.zip"
+sha256 = "8f17df5c44fb1e8e28b78e33cf4d62ab2f58a4414a0a77cedd831ac277fd89e9"
+size = 1796590657
+retrieved = "2026-12-06"
+licence = "(c) The Trust for Public Land. Terms of Use (May 2023, parkserve_terms_2023): personal, non-commercial use only; no modification, public display, transfer or redistribution without TPL's written consent; attribution 'produced using data, in whole or in part, provided by The Trust for Public Land' (Parks.shp.xml useLimit). Parks.shp.xml also says 'This version is not to be shared external to TPL'. Not for public tiles."
+refetchable = false
+kind = "manual"
+notes = "TPL ParkServe national shapefiles, May 2026 release (Parks.shp metadata modified 2026-05-18). Downloaded by hand at the user's request because tpl.org refuses automated clients (HTTP 403); tracking query parameters stripped from the URL. S7e reads Shapefiles/Parks.shp straight from the zip with Park_State = 'Maine' (540 parks). Used only for the S7e park-source comparison."
+page = "https://www.tpl.org/park-data-downloads"
+
+[[input]]
+name = "parkserve_terms_2023"
+path = "data/raw/parkserve_terms/2026-12-06/ParkServe_Terms_of_Use_May_2023.pdf"
+url = "https://parkserve.tpl.org/downloads/ParkServe_Terms_of_Use_May_2023.pdf"
+sha256 = "8a3328c7982527551d1685bf2f36a1589b29915e55a34cd8f19d04dac05bf6ae"
+size = 84436
+retrieved = "2026-12-06"
+licence = "(c) 2023 The Trust for Public Land; the terms document itself"
+refetchable = true
+kind = "http"
+notes = "TPL 'Legal Disclosure & Terms of Use' (May 2023), linked from the useLimit of AllServiceAreas.shp.xml in the ParkServe 2026-05 download. Personal, non-commercial use; no modification, public display or redistribution without TPL's written consent; OSM content under ODbL. The live tpl.org terms page is blocked to automated clients and was not read."

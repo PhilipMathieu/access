@@ -1,0 +1,137 @@
+{
+  "version": "v1-tiles",
+  "description": "Old method on the webmap tiles (walk times rebuilt Nov 2025). Documents what the live webmap shows; equity side matches v1 exactly, access side does not.",
+  "rerunnable": true,
+  "source": "src/baseline_from_tiles.py tiles",
+  "method": {
+    "equity_flag": "CEJST 1.0, TC > 0 via merging.analysis.process_cejst_data (area-weighted mean rounded up with ceil)",
+    "population": "TIGER/Line 2020 tl_2020_23_tabblock20 POP20",
+    "access": "AC_s > 0 for any s <= t, AC_* from blocks.pmtiles (zoom 11, first feature per GEOID20)",
+    "trip_times": [
+      5,
+      10,
+      15,
+      20,
+      30,
+      45,
+      60
+    ]
+  },
+  "n_blocks": 47138,
+  "inputs": {
+    "blocks_pmtiles": {
+      "path": "docs/data/blocks.pmtiles",
+      "sha256": "0ea22e262277a1ae2f9c0eb465477cfe120a77eb5a07d39376e6f9ede69be62f"
+    },
+    "tiger_tabblock20": {
+      "path": "data/raw/tiger2020/2026-12-06/tl_2020_23_tabblock20.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2020/TABBLOCK20/tl_2020_23_tabblock20.zip",
+      "sha256": "0570b36a68b14f08ba23eb69d44f48b03c2c7e40e7cb6c3a0df0bdc5b3dc5d05"
+    },
+    "cejst_1_0": {
+      "path": "archived/cejst-me.zip",
+      "sha256": "8e245d97fce7f25c52876a03a77cf0fdca3f00941c68343338521dc61bd70356"
+    },
+    "relationship_2010_2020": {
+      "path": "archived/tab2010_tab2020_st23_me.txt",
+      "sha256": "0388e49bfe046c204ce344295e3a21b40f357eb6a85f9863f61e6ee3dd2264f5"
+    }
+  },
+  "checks": {
+    "blocks_in_tiles": 47138,
+    "blocks_in_tiger": 47138,
+    "population_tiger_total": 1362359,
+    "population_in_tile_blocks": 1362359,
+    "tile_blocks_missing_population": 0,
+    "tile_blocks_missing_TC": 0,
+    "tile_ac_fields": [
+      "AC_10",
+      "AC_15",
+      "AC_20",
+      "AC_30",
+      "AC_45",
+      "AC_5",
+      "AC_60"
+    ]
+  },
+  "results": {
+    "10min": {
+      "counts": {
+        "not_disadvantaged": {
+          "access": 258265,
+          "no_access": 731808,
+          "total": 990073
+        },
+        "disadvantaged": {
+          "access": 74321,
+          "no_access": 297965,
+          "total": 372286
+        },
+        "total": 1362359
+      },
+      "share_with_access": {
+        "not_disadvantaged": 0.26085450264778454,
+        "disadvantaged": 0.19963415223779568
+      },
+      "risk_ratio": {
+        "estimate": 1.3066627113835,
+        "ci95": [
+          1.2972415344366501,
+          1.3161523093396283
+        ]
+      },
+      "odds_ratio": {
+        "estimate": 1.4148881546083074,
+        "ci95": [
+          1.4019260732582417,
+          1.4279700821871644
+        ]
+      },
+      "chi2": {
+        "statistic": 5495.176478660482,
+        "df": 1,
+        "pvalue": 0.0
+      }
+    },
+    "60min": {
+      "counts": {
+        "not_disadvantaged": {
+          "access": 902977,
+          "no_access": 87096,
+          "total": 990073
+        },
+        "disadvantaged": {
+          "access": 274602,
+          "no_access": 97684,
+          "total": 372286
+        },
+        "total": 1362359
+      },
+      "share_with_access": {
+        "not_disadvantaged": 0.912030729047252,
+        "disadvantaged": 0.7376103318416486
+      },
+      "risk_ratio": {
+        "estimate": 1.236466857466753,
+        "ci95": [
+          1.2339825949018133,
+          1.2389561213668143
+        ]
+      },
+      "odds_ratio": {
+        "estimate": 3.688062034682195,
+        "ci95": [
+          3.651060721856828,
+          3.7254383336431327
+        ]
+      },
+      "chi2": {
+        "statistic": 70207.74340441768,
+        "df": 1,
+        "pvalue": 0.0
+      }
+    }
+  },
+  "generated": "2026-12-06",
+  "generator": "src/baseline_from_tiles.py tiles"
+}

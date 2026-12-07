@@ -1,410 +1,178 @@
 # Data Dictionary
 
-This document provides a comprehensive guide to all data files in the Access project, their sources, processing steps, and usage. Use this to understand which files to update for different purposes (e.g., webmap updates, analysis).
+This guide lists the data files behind the v2 results and the web map: where each comes from, which command makes it, and what its columns mean. The commands for a full rebuild, in order, are in [README.md, "Reproduce v2"](README.md#reproduce-v2).
 
 ## Table of Contents
 
-- [Webmap Files](#webmap-files)
-- [Raw Data Sources](#raw-data-sources)
-- [Processed Data Files](#processed-data-files)
-- [Data Processing Workflows](#data-processing-workflows)
-- [Update Procedures](#update-procedures)
+- [Web map files](#web-map-files)
+- [Tile columns](#tile-columns)
+- [Pinned inputs](#pinned-inputs)
+- [Intermediate data](#intermediate-data)
+- [Results](#results)
+- [Legacy v1 files and scripts](#legacy-v1-files-and-scripts)
 
 ---
 
-## Webmap Files
+## Web map files
 
-**Location**: `docs/data/`
+**Location**: `docs/data/`. These are read by `docs/index.html` and `docs/print.html` through `docs/js/access-layers.js`.
 
-These are the files used by the interactive webmap (`docs/index.html`). **Update these when you want to refresh the webmap.**
+| File | Layers | Built from | Size |
+| --- | --- | --- | --- |
+| `hexes.pmtiles` | `hex8` (zoom 5–10), `hex9` (zoom 11–12, overzoomed beyond) | `data/hexes/2026-12-06/hexes_res{8,9}.parquet` plus the parks access rollup | 27.9 MiB |
+| `blocks.pmtiles` | `blocks` (zoom 9–13) | `data/blocks/tl_2020_23_tabblock20_land.parquet` and `data/ejblocks/2026-12-06/ejblocks.parquet` | 26.2 MiB |
+| `tracts.pmtiles` | `cejst2_tracts`, `eji_tracts` (zoom 4–12) | land blocks dissolved to tracts, `results/v2/equity_comparison/{cejst2,eji}_tracts.csv` | 7.2 MiB |
+| `conserved_lands.pmtiles` | `conserved_lands` (zoom 4–13) | pinned Maine Conserved Lands snapshot (`conserved_lands` in `data/manifest.toml`) | 11.7 MiB |
 
-| File | Source | Description | Update Command |
-|------|--------|-------------|----------------|
-| `blocks.pmtiles` | `data/joins/block_dissolve.shp.zip` | Census blocks with walk times (AC_* fields) and OSMnx node IDs | See [Blocks Workflow](#blocks-workflow) |
-| `conserved_lands.pmtiles` | `data/conserved_lands/*_with_nodes.shp.zip` | Maine conserved lands with OSMnx node IDs | See [Conserved Lands Workflow](#conserved-lands-workflow) |
-| `cejst.pmtiles` | `data/cejst-maine.shp` | CEJST disadvantaged communities (Maine only) | See [CEJST Workflow](#cejst-workflow) |
-
-### Webmap Update Checklist
-
-To update the webmap with new data:
-
-1. **Update source data** (see [Update Procedures](#update-procedures))
-2. **Process data** (add centroids/node IDs if needed)
-3. **Generate PMTiles**:
-   ```bash
-   # Blocks
-   python src/convert_to_pmtiles.py data/joins/block_dissolve.shp.zip docs/data/blocks.pmtiles -l blocks
-
-   # Conserved Lands
-   python src/convert_to_pmtiles.py data/conserved_lands/*_with_nodes.shp.zip docs/data/conserved_lands.pmtiles -l conserved_lands
-
-   # CEJST
-   python src/convert_to_pmtiles.py data/cejst-maine.shp docs/data/cejst.pmtiles -l cejst
-   ```
-4. **Commit and push** the updated PMTiles files
-
----
-
-## Raw Data Sources
-
-**Location**: `data/`
-
-These are the original data files downloaded from external sources.
-
-### Census TIGER/Line Blocks
-
-| File/Directory | Source | Description | Update Command |
-|----------------|--------|-------------|----------------|
-| `data/blocks/` | US Census Bureau | Census block boundaries for Maine (FIPS 23) | `python src/update_data_sources.py --source "Census TIGER/Line Blocks"` |
-| `data/blocks/tl_2020_23_tabblock20.shp` | Census TIGER/Line 2020 | Main shapefile (may be in subdirectory) | Auto-downloaded via update script |
-
-**Source URL**: `https://www2.census.gov/geo/tiger/TIGER2020/TABBLOCK20/tl_2020_23_tabblock20.zip`
-
-**Metadata**: Stored in `data/data_source_metadata.json`
-
-### Census TIGER/Line Tracts
-
-| File/Directory | Source | Description | Update Command |
-|----------------|--------|-------------|----------------|
-| `data/tracts/` | US Census Bureau | Census tract boundaries for Maine (FIPS 23) | `python src/update_data_sources.py --source "Census TIGER/Line Tracts"` |
-| `data/tracts/tl_2022_23_tract.shp` | Census TIGER/Line 2022 | Main shapefile (may be in subdirectory) | Auto-downloaded via update script |
-
-**Source URL**: `https://www2.census.gov/geo/tiger/TIGER2022/TRACT/tl_2022_23_tract.zip`
-
-### Maine GeoLibrary Conserved Lands
-
-| File/Directory | Source | Description | Update Command |
-|----------------|--------|-------------|----------------|
-| `data/conserved_lands/` | Maine GeoLibrary | Maine conserved lands dataset | `python src/update_data_sources.py --source "Maine GeoLibrary Conserved Lands"` |
-| `data/conserved_lands/*.geojson` | ArcGIS REST Service | GeoJSON format (may be converted to shapefile) | Auto-downloaded via update script |
-
-**Source URL**: `https://gis.maine.gov/arcgis/rest/services/acf/Conserved_Lands/MapServer/0/query`
-
-**Note**: Downloaded as GeoJSON, may be converted to shapefile during processing.
-
-### CEJST (Climate Equity and Justice Screening Tool)
-
-| File/Directory | Source | Description | Update Command |
-|----------------|--------|-------------|----------------|
-| `data/cejst-us.zip` | Public Environmental Data Partners | Full US CEJST shapefile (Version 2.0) | `python src/update_data_sources.py --source "CEJST (Climate Equity and Justice Screening Tool)"` |
-| `data/cejst-us/` | Extracted from zip | Full US dataset (extracted) | Auto-extracted during download |
-| `data/cejst-maine.shp` | Cropped from full US | Maine-only CEJST data | `python src/crop_cejst_to_state.py` |
-
-**Source URL**: `https://dblew8dgr6ajz.cloudfront.net/data-versions/2.0/data/score/downloadable/2.0-shapefile-codebook.zip`
-
-**Important**: The webmap uses `cejst-maine.shp` (Maine-only), NOT the full US dataset.
-
-### Census Relationship File
-
-| File | Source | Description | Update Command |
-|------|--------|-------------|----------------|
-| `data/tab2010_tab2020_st23_me.txt` | US Census Bureau | Block relationship file (2010 to 2020) for Maine | `python src/update_data_sources.py --source "Census Relationship File"` |
-
-**Source URL**: `https://www2.census.gov/geo/docs/maps-data/data/rel2020/tabblock2010_tabblock2020_st23_me.txt`
-
-**Usage**: Used for H3 hexagon mapping and block relationship analysis.
-
-### OSMnx Street Network Graphs
-
-| File | Source | Description | Update Command |
-|------|--------|-------------|----------------|
-| `data/graphs/maine_walk.graphml` | OpenStreetMap (via OSMnx) | Walking network graph for Maine | `python src/download_graphs.py` |
-| `data/graphs/maine_drive.graphml` | OpenStreetMap (via OSMnx) | Driving network graph for Maine | `python src/download_graphs.py` |
-
-**Source**: OpenStreetMap data downloaded via OSMnx
-
-**Usage**: Used for walk time calculations and finding nearest nodes for centroids.
-
----
-
-## Processed Data Files
-
-**Location**: `data/`
-
-These are intermediate files created during data processing. They include additional columns (like OSMnx node IDs) needed for analysis.
-
-### Processed Census Blocks
-
-| File Pattern | Description | Generated By |
-|--------------|-------------|-------------|
-| `data/blocks/*_with_nodes.shp.zip` | Blocks with OSMnx node IDs added | `src/find_centroids.py` or `src/process_updated_data.py` |
-| `data/blocks/*_with_nodes.shp` | Uncompressed version | Same as above |
-
-**Columns Added**:
-- `osmid`: OSMnx node ID (for routing/walk time calculations)
-
-**Usage**:
-- Input for walk time calculations
-- Source for webmap PMTiles generation
-
-### Processed Census Tracts
-
-| File Pattern | Description | Generated By |
-|--------------|-------------|-------------|
-| `data/tracts/*_with_nodes.shp.zip` | Tracts with OSMnx node IDs added | `src/find_centroids.py` or `src/process_updated_data.py` |
-
-**Columns Added**:
-- `osmid`: OSMnx node ID
-
-**Usage**: Tract-level analysis and walk time calculations.
-
-### Processed Conserved Lands
-
-| File Pattern | Description | Generated By |
-|--------------|-------------|-------------|
-| `data/conserved_lands/*_with_nodes.shp.zip` | Conserved lands with OSMnx node IDs | `src/find_centroids.py` or `src/process_updated_data.py` |
-
-**Columns Added**:
-- `osmid`: OSMnx node ID
-
-**Usage**:
-- Source for webmap PMTiles generation
-- Analysis of conserved land accessibility
-
----
-
-## Data Processing Workflows
-
-### Blocks Workflow
-
-**Purpose**: Prepare census blocks for walk time analysis and webmap display.
-
-1. **Download raw data**:
-   ```bash
-   python src/update_data_sources.py --source "Census TIGER/Line Blocks"
-   ```
-
-2. **Process (add OSMnx node IDs)**:
-   ```bash
-   python src/process_updated_data.py --sources "Census TIGER/Line Blocks"
-   ```
-   Or manually:
-   ```bash
-   python src/find_centroids.py -g data/graphs/maine_walk.graphml data/blocks/tl_2020_23_tabblock20.shp
-   ```
-
-3. **Calculate walk times** (in `notebooks/1b walk_times_blocks.ipynb`):
-   - This creates `data/walk_times/walk_times_block_df.csv`
-
-4. **Merge blocks with walk times** (in `notebooks/2 merge_blocks.ipynb`):
-   - This creates `data/joins/block_dissolve.shp.zip` with `AC_*` fields (acres accessible within each time period)
-
-5. **Generate PMTiles for webmap**:
-   ```bash
-   python src/convert_to_pmtiles.py data/joins/block_dissolve.shp.zip docs/data/blocks.pmtiles -l blocks
-   ```
-
-**Output Files**:
-- `data/blocks/*_with_nodes.shp.zip` (processed blocks with node IDs)
-- `data/walk_times/walk_times_block_df.csv` (walk time calculations)
-- `data/joins/block_dissolve.shp.zip` (blocks with AC_* fields - **use this for webmap**)
-- `docs/data/blocks.pmtiles` (webmap file)
-
-### Conserved Lands Workflow
-
-**Purpose**: Prepare conserved lands data for webmap display.
-
-1. **Download raw data**:
-   ```bash
-   python src/update_data_sources.py --source "Maine GeoLibrary Conserved Lands"
-   ```
-
-2. **Process (add OSMnx node IDs)**:
-   ```bash
-   python src/process_updated_data.py --sources "Maine GeoLibrary Conserved Lands"
-   ```
-
-3. **Generate PMTiles for webmap**:
-   ```bash
-   python src/convert_to_pmtiles.py data/conserved_lands/*_with_nodes.shp.zip docs/data/conserved_lands.pmtiles -l conserved_lands
-   ```
-
-**Output Files**:
-- `data/conserved_lands/*_with_nodes.shp.zip` (processed conserved lands)
-- `docs/data/conserved_lands.pmtiles` (webmap file)
-
-### CEJST Workflow
-
-**Purpose**: Prepare CEJST data (Maine-only) for webmap display.
-
-1. **Download full US dataset**:
-   ```bash
-   python src/update_data_sources.py --source "CEJST (Climate Equity and Justice Screening Tool)"
-   ```
-
-2. **Crop to Maine**:
-   ```bash
-   python src/crop_cejst_to_state.py
-   ```
-   This creates `data/cejst-maine.shp`
-
-3. **Generate PMTiles for webmap**:
-   ```bash
-   python src/convert_to_pmtiles.py data/cejst-maine.shp docs/data/cejst.pmtiles -l cejst
-   ```
-
-**Output Files**:
-- `data/cejst-us.zip` (full US dataset - raw)
-- `data/cejst-us/` (extracted full US dataset)
-- `data/cejst-maine.shp` (Maine-only - for webmap and analysis)
-- `docs/data/cejst.pmtiles` (webmap file)
-
-**Important**: Always use `cejst-maine.shp` for the webmap, NOT the full US dataset.
-
----
-
-## Update Procedures
-
-### Quick Update: Webmap Only
-
-If you only need to update the webmap with existing processed data:
+All four are built by `src/visualization/web_tiles.py` (tippecanoe v2.79.0 and tile-join):
 
 ```bash
-# Blocks
-python src/convert_to_pmtiles.py data/joins/block_dissolve.shp.zip docs/data/blocks.pmtiles -l blocks
-
-# Conserved Lands
-python src/convert_to_pmtiles.py data/conserved_lands/*_with_nodes.shp.zip docs/data/conserved_lands.pmtiles -l conserved_lands
-
-# CEJST
-python src/convert_to_pmtiles.py data/cejst-maine.shp docs/data/cejst.pmtiles -l cejst
+uv run python -I src/visualization/web_tiles.py layers   # data/tiles/2026-12-06/*.geojsonl
+uv run python -I src/visualization/web_tiles.py tiles    # docs/data/*.pmtiles, results/S8/tiles.json
+uv run python -I src/visualization/web_tiles.py all      # both
 ```
 
-### Full Update: Download + Process + Webmap
+The builds are reproducible: running `all` again gives byte-identical tilesets. `results/S8/tiles.json` records the exact tippecanoe commands, sizes and SHA-256 hashes. `results/S8/tile_layers.json` records feature counts and the hashes of every input. The script stops if any tileset exceeds 50 MB.
 
-If you need to update everything from source:
+Every tileset carries this attribution: US Census Bureau TIGER/Line 2020 and P.L. 94-171; Maine Conserved Lands (Maine GeoLibrary); CEJST 2.0; CDC/ATSDR EJI 2024; PAD-US 4.1 (USGS, public domain); walk network and parks © OpenStreetMap contributors, ODbL. The map's attribution control repeats it. TPL ParkServe is never read. No OSM or PAD-US park polygons are put in the tiles; only the access shares derived from them are.
 
-1. **Check for updates**:
-   ```bash
-   python src/probe_data_sources.py
-   ```
+To view the map locally, run `docs/serve.sh` (PMTiles needs HTTP range requests).
 
-2. **Update data sources**:
-   ```bash
-   python src/update_data_sources.py --force
-   ```
+---
 
-3. **Process updated data** (add centroids/node IDs):
-   ```bash
-   python src/process_updated_data.py
-   ```
+## Tile columns
 
-4. **Generate PMTiles for webmap**:
-   ```bash
-   # Blocks
-   python src/convert_to_pmtiles.py data/joins/block_dissolve.shp.zip docs/data/blocks.pmtiles -l blocks
+### `hex8`, `hex9` (H3 cells at resolution 8 and 9)
 
-   # Conserved Lands
-   python src/convert_to_pmtiles.py data/conserved_lands/*_with_nodes.shp.zip docs/data/conserved_lands.pmtiles -l conserved_lands
+Cells with no residents are dropped: 65,847 res-8 and 420,332 res-9 cells remain, holding all 1,362,359 residents. Residents are spread over cells by each block's land area (S7c crosswalk). Shares are population-weighted, so the hex counts rebuild the block 2x2 exactly.
 
-   # CEJST
-   python src/convert_to_pmtiles.py data/cejst-maine.shp docs/data/cejst.pmtiles -l cejst
-   ```
+| Column | Meaning |
+| --- | --- |
+| `h3id` | H3 cell id |
+| `pop` | 2020 residents (`P1_001N`) in the cell, 1 decimal (fractional because blocks are split) |
+| `pop_u18` | residents under 18 |
+| `acc10`, `acc60` | share (0–1) of residents with conserved land within 10 / 60 minutes (v2 headline, `MIN_all_land_min100`) |
+| `acc10_parks`, `acc60_parks` | the same with public parks included (v2-padus-osm, `MIN_all_land_min100_padus_osm`); always ≥ `acc10` / `acc60` |
+| `walk_min_mean` | mean walk minutes to conserved land among residents with land within 60 minutes; empty when none |
+| `dis_cejst2` | share of residents in CEJST 2.0 disadvantaged tracts (`SN_C`) |
+| `dis_eji` | share in EJI 2024 tracts with `RPL_EJI > 0.6666` |
+| `dis_eji_ser` | share in tracts with `RPL_SER > 0.6666` |
+| `dis_eji_q75` | share in tracts with `RPL_EJI ≥ 0.75` |
 
-### Update Specific Data Source
+### `blocks` (populated 2020 census blocks, clipped to land)
 
-To update a single data source:
+30,548 blocks. Seven of them (24 residents) have no land area and keep their full TIGER polygon.
+
+| Column | Meaning |
+| --- | --- |
+| `GEOID20` | 2020 block id |
+| `P1_001N`, `POP_U18` | residents, residents under 18 |
+| `DISADV_CEJST2`, `DISADV_EJI`, `DISADV_EJI_SER`, `DISADV_EJI_Q75` | 1 if the block's tract is flagged by that layer, else 0 |
+| `RPL_EJI`, `RPL_SER` | EJI 2024 percentile ranks of the block's 2020 tract |
+| `MIN_all_land_min100` | walk minutes to the nearest conserved parcel of any access class; empty if none within 60 |
+| `MIN_excl_no_access_min100` | the same, excluding parcels with no public access |
+| `MIN_allowed_only_min100` | the same, counting only parcels where access is allowed |
+| `AC_10_all_land_min100`, `AC_60_all_land_min100` | acres of conserved land reachable within 10 / 60 minutes |
+| `MIN_all_land_min100_padus_osm` | walk minutes with PAD-US open-access land and OSM parks added (S7f) |
+
+### `cejst2_tracts` (2010 tracts)
+
+| Column | Meaning |
+| --- | --- |
+| `GEOID10` | 2010 tract id |
+| `residents` | 2020 residents assigned to the tract |
+| `SN_C` | 1 if CEJST 2.0 marks the tract disadvantaged (the v2 headline flag) |
+| `SN_GRAND`, `ADJ_ET` | CEJST 2.0 grandfathered and adjacency flags |
+| `TC`, `CC` | CEJST 2.0 thresholds and categories exceeded |
+
+### `eji_tracts` (2020 tracts)
+
+| Column | Meaning |
+| --- | --- |
+| `GEOID` | 2020 tract id |
+| `residents` | 2020 residents |
+| `RPL_EJI`, `RPL_SER` | EJI 2024 overall and social-economic percentile ranks |
+| `DISADV_EJI`, `DISADV_EJI_SER`, `DISADV_EJI_Q75` | 1 if `RPL_EJI > 0.6666`, `RPL_SER > 0.6666`, `RPL_EJI ≥ 0.75` |
+
+### `conserved_lands`
+
+12,849 parcels from the 2026-12-06 snapshot.
+
+| Column | Meaning |
+| --- | --- |
+| `CL_UNIQUEID`, `PARCEL_NAME` | parcel id and name |
+| `HOLD1_NAME`, `HOLD1_TYPE` | primary holder and holder type |
+| `PUB_ACCESS` | public access as recorded |
+| `ACCESS_CLASS` | v2 access group (`allowed`, `none`, `unknown`, `restricted`), from `data/reference/pub_access_mapping.csv` |
+| `CALC_AC` | acres |
+
+---
+
+## Pinned inputs
+
+Every input is an `[[input]]` entry in **`data/manifest.toml`**. Each entry has its URL, SHA-256, size, retrieval date, licence and `refetchable` flag. Downloads go to `data/raw/<source>/<date>/`, which is not committed.
 
 ```bash
-# Update source
-python src/update_data_sources.py --source "Source Name"
-
-# Process if needed (for blocks, tracts, conserved lands)
-python src/process_updated_data.py --sources "Source Name"
-
-# Generate PMTiles if it's used in webmap
-python src/convert_to_pmtiles.py <input> <output> -l <layer_name>
+uv run python -I src/fetch_inputs.py verify    # check every entry
+uv run python -I src/fetch_inputs.py fetch     # download missing refetchable entries
 ```
 
----
+| Input (manifest name) | Used for | Refetchable |
+| --- | --- | --- |
+| `tiger2020_blocks`, `tiger2020_cousub`, `tiger2020_areawater_*` | blocks, towns, land clipping | yes |
+| `census_pl2020_blocks` | 2020 residents and under-18 (made by `fetch_inputs.py census`, needs a Census API key) | snapshot |
+| `block_relationship_2010_2020` | 2010–2020 block relationship | yes |
+| `cejst2_usa`, `cejst1_maine` | CEJST 2.0 (headline), CEJST 1.0 (v1 comparison) | yes / no |
+| `eji2024_maine_csv`, `eji2024_technical_documentation` | EJI 2024 | yes |
+| `conserved_lands` | destinations (made by `fetch_inputs.py conserved-lands`) | no (snapshot) |
+| `osm_geofabrik_maine` | walk network, OSM parks | no (snapshot) |
+| `padus41_maine_fee`, `padus41_metadata_fgdc` | PAD-US 4.1 open-access land (S7f) | no / yes |
+| `nepos_v1_2_*` | S7e comparison only, not used in results | yes |
+| `parkserve_2026_05`, `parkserve_terms_2023` | S7e comparison only; downloaded by hand, never redistributed | no |
 
-## File Naming Conventions
-
-### Shapefiles
-
-- `*_with_nodes.shp`: Processed shapefile with OSMnx node IDs added
-- `*.shp.zip`: Compressed shapefile (includes .shp, .shx, .dbf, .prj files)
-
-### PMTiles
-
-- `*.pmtiles`: Vector tile format for webmap display
-- Always located in `docs/data/` for webmap use
-
-### Directories
-
-- `data/blocks/`: Census block data
-- `data/tracts/`: Census tract data
-- `data/conserved_lands/`: Conserved lands data
-- `data/cejst-us/`: Full US CEJST data (extracted)
-- `data/graphs/`: OSMnx network graphs
-- `docs/data/`: Webmap PMTiles files
+Entries marked "no" cannot be downloaded again, because the source changes or blocks automated clients. The two the headline depends on, the conserved-lands snapshot and the Geofabrik extract, are committed under `data/raw/conserved_lands/2026-12-06/` and `data/raw/geofabrik/2026-12-06/` (commit `ed9f63b`). The others (CEJST 1.0, PAD-US Maine Fee, ParkServe) need archived copies.
 
 ---
 
-## Dependencies
+## Intermediate data
 
-### Webmap Dependencies
+Everything under `data/` is gitignored except `data/manifest.toml`, `data/reference/` and the two committed snapshots above.
 
-The webmap (`docs/index.html`) depends on:
-- `docs/data/blocks.pmtiles` ← `data/blocks/*_with_nodes.shp.zip`
-- `docs/data/conserved_lands.pmtiles` ← `data/conserved_lands/*_with_nodes.shp.zip`
-- `docs/data/cejst.pmtiles` ← `data/cejst-maine.shp`
-
-### Processing Dependencies
-
-Processing scripts require:
-- `data/graphs/maine_walk.graphml` (for adding OSMnx node IDs)
-- Raw data files (blocks, tracts, conserved lands)
-
-### Analysis Dependencies
-
-Analysis notebooks may use:
-- Processed shapefiles (`*_with_nodes.shp`)
-- Census relationship file (`tab2010_tab2020_st23_me.txt`)
-- OSMnx graphs (`data/graphs/*.graphml`)
+| Path | Made by | Contents |
+| --- | --- | --- |
+| `data/graphs/2026-12-06-allcomponents/` | `walk_times.rebuild graph --retain-all` | walk graph |
+| `data/walk_times/2026-12-06-min100/` | `walk_times.rebuild snap/times/acres --min-component-nodes 100` | block walk minutes and acres per access group |
+| `data/ejblocks/2026-12-06/ejblocks.parquet` | `remerge_v2.py ejblocks` | one row per block: residents, equity flags, `MIN_*` and `AC_*` columns |
+| `data/blocks/tl_2020_23_tabblock20_land.parquet` | `hex_figures.py crosswalk` | blocks clipped to land (EPSG:26919); `land_status = fallback` means no land |
+| `data/blocks/tl_2020_23_tabblock20_h3_{8,9}.parquet` | `hex_figures.py crosswalk` | block-to-hex crosswalk (`GEOID20`, `h3id`, `area_fraction`, `pop_fraction`) |
+| `data/hexes/2026-12-06/hexes_res{8,9}.parquet` | `hex_figures.py hexes` | hex tables, including empty cells |
+| `data/park_sources/s7f/`, `data/walk_times/2026-12-06-padus{,-osm}/` | `park_sensitivity.py destinations/times` | added park destinations and walk times |
+| `data/tiles/2026-12-06/` | `web_tiles.py layers/tiles` | GeoJSON sequences and per-layer PMTiles |
 
 ---
 
-## Metadata Files
+## Results
 
-| File | Description |
-|------|-------------|
-| `data/data_source_metadata.json` | Tracks data source versions, update dates, availability |
-| `data/schema_versions.json` | Tracks schema versions for data validation |
-| `data/CHANGELOG.json` | Data change log |
-| `data/update_log.txt` | Update operation log |
-| `data/processing_log.txt` | Processing operation log |
-| `data/validation_log.txt` | Validation operation log |
+Committed under `results/`. Start with `results/v2/NOTE.md`.
 
----
-
-## Troubleshooting
-
-### Webmap not showing data
-
-1. Check that PMTiles files exist in `docs/data/`
-2. Verify file paths in `docs/js/map.js` match actual files
-3. Check browser console for errors
-4. Verify PMTiles files were generated from correct source files
-
-### Processing fails
-
-1. Check that `data/graphs/maine_walk.graphml` exists
-2. Verify raw data files are present
-3. Check processing logs: `data/processing_log.txt`
-
-### Update fails
-
-1. Check internet connection
-2. Verify source URLs are still valid
-3. Check update logs: `data/update_log.txt`
-4. Run `python src/probe_data_sources.py` to check availability
+| Path | Contents |
+| --- | --- |
+| `results/v2/results.json`, `grid.json`, `grid.csv` | v2 headline record and the full grid (4 equity layers × 3 access variants × all / under-18 × 10 and 60 minutes) |
+| `results/v2/permanence.csv` | permanent / park-only / no access by equity layer, statewide and for 5 towns (S8) |
+| `results/v2/equity_comparison/` | why the equity layers disagree (S7b, S7d); see its `README.md` |
+| `results/v2/figures/` | hex maps |
+| `results/v2-padus/`, `results/v2-padus-osm/` | parks sensitivity records and grids (S7f) |
+| `results/v1/`, `v2a/`, `v2-largest/`, `v2-allcomp/`, `v1*-tiles/` | earlier versions for the delta table |
+| `results/S<n>/` | per-session reports, gates and summaries |
 
 ---
 
-## Additional Resources
+## Legacy v1 files and scripts
 
-- **CEJST Workflow**: See `README_CEJST.md` for detailed CEJST workflow
-- **Data Source Configuration**: See `src/probe_data_sources.py` for all data source URLs
-- **Validation**: Run `python src/validate_data.py` to validate data files
-- **Processing**: See `src/process_updated_data.py` for processing functions
+These are kept for the v1 history and are not part of the v2 pipeline:
+
+- `src/convert_to_pmtiles.py`: the old single-file converter. Use `web_tiles.py` instead.
+- `src/update_data_sources.py`, `src/probe_data_sources.py`, `src/crop_cejst_to_state.py`, `src/download_graphs.py` and `src/run_pipeline.py`: the v1 download and pipeline tooling. v2 inputs come from `data/manifest.toml` via `fetch_inputs.py`.
+- `data/data_source_metadata.json`: still updated by `fetch_inputs.py conserved-lands`.
+- `notebooks/`: the v1 notebook sequence. They document the 2023 analysis and are not rerun for v2.
+- The v1 `cejst.pmtiles` layer was removed in S8. CEJST 2.0 and EJI tracts are in `tracts.pmtiles`.

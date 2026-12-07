@@ -3,12 +3,15 @@
 Run the complete analysis pipeline with updated data.
 
 This script runs all processing steps:
-1. Process updated data (add centroids/node IDs if needed)
-2. Calculate walk times for blocks
-3. Merge walk times with blocks
-4. Create ejblocks with census/CEJST data
-5. Generate visualizations
-6. Generate H3 relationship files
+1. Calculate walk times: superseded by ``walk_times.rebuild`` (refresh S7);
+   the step now stops with instructions unless ``--skip-walk-times`` is given
+2. Merge walk times with blocks
+3. Create ejblocks with census/CEJST data
+4. Generate visualizations
+5. Generate H3 relationship files
+
+The refresh-v2 results are built by ``walk_times.rebuild``, ``src/remerge_v2.py``
+and ``src/visualization/hex_figures.py`` instead.
 """
 
 import logging
@@ -21,20 +24,26 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from dotenv import load_dotenv
 
-from config.defaults import DEFAULT_H3_RESOLUTION_AREA, DEFAULT_TRAVEL_SPEED, DEFAULT_TRIP_TIMES
+from config.defaults import DEFAULT_H3_RESOLUTIONS_MAP, DEFAULT_TRIP_TIMES
+from config.inputs import (
+    CENSUS_PL_INPUT,
+    EQUITY_SOURCES,
+    RELATIONSHIP_INPUT,
+    equity_path,
+    equity_source,
+    input_path,
+)
 from config.regions import get_region_config
 from exceptions import DataError, ProcessingError, ValidationError
-from h3_utils.relationship import generate_h3_relationship_area
+from h3_utils.relationship import generate_h3_crosswalks
 from merging.analysis import create_ejblocks
 from merging.blocks import dissolve_blocks, merge_walk_times
 from utils.validation import (
     validate_blocks_data,
     validate_file_exists,
     validate_output_file,
-    validate_walk_times_data,
 )
 from visualization.figures import generate_all_figures
-from walk_times.calculate import process_walk_times
 
 # Set up logging
 logging.basicConfig(
@@ -48,7 +57,7 @@ logger = logging.getLogger(__name__)
 load_dotenv()
 
 
-def check_required_files(region_config) -> bool:
+def check_required_files(region_config, equity_source_key: str = "cejst1") -> bool:
     """Check that all required input files exist."""
     logger.info("Checking required files...")
 
@@ -56,8 +65,8 @@ def check_required_files(region_config) -> bool:
         ("Graph", Path("data/graphs/maine_walk.graphml")),
         ("Blocks", region_config.get_blocks_path(with_nodes=True)),
         ("Conserved Lands", Path("data/conserved_lands/Maine_Conserved_Lands_with_nodes.shp.zip")),
-        ("CEJST", Path("data/cejst-me.zip")),
-        ("Relationship File", region_config.get_relationship_file_path()),
+        (f"Equity source ({equity_source_key})", equity_path(equity_source_key)),
+        ("Relationship File", input_path(RELATIONSHIP_INPUT)),
     ]
 
     missing_files = []
@@ -84,6 +93,10 @@ def run_pipeline(
     skip_visualization: bool = False,
     skip_h3: bool = False,
     n_jobs: int = -1,
+    results_version: str | None = None,
+    equity_flag: str | None = None,
+    assignment: str = "ceil_weighted",
+    equity_source_key: str = "cejst1",
 ) -> bool:
     """Run the complete analysis pipeline.
 
@@ -95,11 +108,19 @@ def run_pipeline(
         skip_analysis: Skip analysis step
         skip_visualization: Skip visualization step
         skip_h3: Skip H3 processing step
-        n_jobs: Number of parallel workers for walk times (-1 = all CPUs, 1 = serial)
+        n_jobs: Unused since step 1 was superseded (refresh S7); kept for CLI compatibility
+        results_version: If set, the analysis step writes results/<version>/results.json
+        equity_flag: Tract disadvantaged flag; None means the source's default
+            ("TC" for cejst1, "SN_C" for cejst2, "RPL_EJI" for eji2024)
+        assignment: Tract-to-block rule for 2010-tract sources, "ceil_weighted" (v1)
+            or "largest_overlap"
+        equity_source_key: "cejst1" (v1), "cejst2" or "eji2024"; paths come from
+            data/manifest.toml via config.inputs
 
     Returns:
         True if pipeline completed successfully, False otherwise
     """
+    del n_jobs  # step 1 (the only user) is superseded since refresh S7
     logger.info("=" * 70)
     logger.info("Access Project - Full Pipeline")
     logger.info("=" * 70)
@@ -116,15 +137,26 @@ def run_pipeline(
 
     logger.info(f"Processing state: {region_config.state_name} (FIPS: {region_config.state_fips})")
 
+    # Equity source, flag and pinned input paths (from data/manifest.toml)
+    source = equity_source(equity_source_key)
+    equity_flag = equity_flag or source.default_flag
+    if equity_flag not in source.flags:
+        logger.error(f"--equity-flag {equity_flag} is not valid for {equity_source_key}")
+        return False
+    cejst_path = equity_path(equity_source_key)
+    relationship_path = input_path(RELATIONSHIP_INPUT)
+    pinned_census = input_path(CENSUS_PL_INPUT)
+    census_path: Path | None = pinned_census if pinned_census.exists() else None
+
     # Check required files
-    if not check_required_files(region_config):
+    if not check_required_files(region_config, equity_source_key):
         return False
 
     # Get Census API key
     if census_api_key is None:
         census_api_key = os.getenv("CENSUS_API_KEY")
 
-    if not census_api_key and not skip_analysis:
+    if not census_api_key and census_path is None and not skip_analysis:
         logger.error("CENSUS_API_KEY not found. Set it in .env file or pass as argument.")
         logger.error("Skipping analysis step. Set skip_analysis=True to skip this check.")
         return False
@@ -136,53 +168,21 @@ def run_pipeline(
 
     success = True
 
-    # Step 1: Calculate walk times
+    # Step 1: superseded. The old per-block bounded Dijkstra (walk_times.calculate)
+    # was removed in refresh S7; walk times now come from walk_times.rebuild.
     if not skip_walk_times:
         logger.info("\n" + "=" * 70)
-        logger.info("STEP 1: Calculate Walk Times")
+        logger.info("STEP 1: Calculate Walk Times (superseded)")
         logger.info("=" * 70)
-
-        try:
-            walk_times_output = Path("data/walk_times/walk_times_block_df.parquet")
-
-            # Validation checkpoint: Validate input files
-            logger.info("Validating input files for walk time calculation...")
-            validate_file_exists(Path("data/graphs/maine_walk.graphml"), "Graph file")
-            validate_file_exists(
-                region_config.get_blocks_path(with_nodes=True), "Blocks file with nodes"
-            )
-            validate_file_exists(
-                Path("data/conserved_lands/Maine_Conserved_Lands_with_nodes.shp.zip"),
-                "Conserved lands file",
-            )
-
-            process_walk_times(
-                geography_type="blocks",
-                graph_path="data/graphs/maine_walk.graphml",
-                geography_path=region_config.get_blocks_path(with_nodes=True),
-                conserved_lands_path="data/conserved_lands/Maine_Conserved_Lands_with_nodes.shp.zip",
-                output_path=walk_times_output,
-                trip_times=DEFAULT_TRIP_TIMES,
-                travel_speed=DEFAULT_TRAVEL_SPEED,
-                region_config=region_config,
-                n_jobs=n_jobs,
-            )
-
-            # Validation checkpoint: Validate output
-            logger.info("Validating walk times output...")
-            validate_output_file(walk_times_output)
-            import pandas as pd
-
-            walk_times_df = pd.read_parquet(walk_times_output)
-            validate_walk_times_data(walk_times_df)
-
-            logger.info(f"✓ Walk times calculated: {walk_times_output}")
-        except (DataError, ValidationError, ProcessingError) as e:
-            logger.error(f"✗ Error calculating walk times: {e}")
-            success = False
-        except Exception as e:
-            logger.error(f"✗ Unexpected error calculating walk times: {e}", exc_info=True)
-            success = False
+        logger.error(
+            "✗ Step 1 is superseded: build walk times with "
+            "`uv run python -I -m walk_times.rebuild snap|times|acres` "
+            "(see src/walk_times/rebuild.py) and merge them with "
+            "`uv run python -I src/remerge_v2.py ejblocks|results`. "
+            "Rerun this script with --skip-walk-times to use an existing "
+            "data/walk_times/walk_times_block_df.parquet."
+        )
+        success = False
     else:
         logger.info("Skipping walk time calculation")
 
@@ -233,17 +233,21 @@ def run_pipeline(
             # Validation checkpoint: Validate input files
             logger.info("Validating input files for ejblocks creation...")
             validate_file_exists(blocks_path, "Dissolved blocks file")
-            validate_file_exists(Path("data/cejst-me.zip"), "CEJST file")
-            validate_file_exists(region_config.get_relationship_file_path(), "Relationship file")
+            validate_file_exists(cejst_path, f"Equity file ({equity_source_key})")
+            validate_file_exists(relationship_path, "Relationship file")
 
             create_ejblocks(
                 blocks_path=blocks_path,
                 census_api_key=census_api_key,
-                cejst_path="data/cejst-me.zip",
-                relationship_file_path=region_config.get_relationship_file_path(),
+                cejst_path=cejst_path,
+                relationship_file_path=relationship_path,
                 output_path=ejblocks_output,
                 state_fips=region_config.state_fips,
                 region_config=region_config,
+                flag=equity_flag,
+                assignment=assignment,
+                equity_source=equity_source_key,
+                census_path=census_path,
             )
 
             # Validation checkpoint: Validate ejblocks output
@@ -255,6 +259,39 @@ def run_pipeline(
             validate_blocks_data(ejblocks_gdf)
 
             logger.info(f"✓ Created ejblocks: {ejblocks_output}")
+
+            if results_version:
+                from analysis.results import ejblocks_record, input_record, write_record
+
+                record = ejblocks_record(
+                    ejblocks_gdf,
+                    results_version,
+                    description=f"Pipeline run ({source.label}, {equity_flag}, {assignment}).",
+                    method={
+                        "equity_flag": f"{source.label}, {equity_flag} via "
+                        "merging.analysis.create_ejblocks",
+                        "equity_source": equity_source_key,
+                        "flag": equity_flag,
+                        "assignment": (
+                            assignment
+                            if source.tract_vintage == 2010
+                            else "nested (2020 tracts, GEOID20[:11])"
+                        ),
+                        "population": "2020 P.L. 94-171 P1_001N",
+                        "access": "AC_s > 0 for any s <= t (cumulative over trip-time bins)",
+                        "trip_times": DEFAULT_TRIP_TIMES,
+                    },
+                    inputs={
+                        "equity": input_record(cejst_path),
+                        "relationship_2010_2020": input_record(relationship_path),
+                        "ejblocks": input_record(ejblocks_output),
+                    },
+                    trip_times=DEFAULT_TRIP_TIMES,
+                    source=f"src/run_pipeline.py --results-version {results_version} "
+                    f"--equity-source {equity_source_key} --equity-flag {equity_flag} "
+                    f"--assignment {assignment}",
+                )
+                logger.info(f"✓ Wrote results: {write_record(record)}")
         except (DataError, ValidationError, ProcessingError) as e:
             logger.error(f"✗ Error creating ejblocks: {e}")
             success = False
@@ -306,20 +343,16 @@ def run_pipeline(
         logger.info("=" * 70)
 
         try:
-            blocks_path = region_config.get_blocks_path(with_nodes=False)
-            h3_output = Path(
-                f"data/blocks/tl_2020_{region_config.state_fips}_tabblock20_h3_{DEFAULT_H3_RESOLUTION_AREA}.parquet"
+            written = generate_h3_crosswalks(
+                blocks_path=region_config.get_blocks_path(with_nodes=False),
+                output_dir=region_config.data_root / "blocks",
+                state_fips=region_config.state_fips,
+                resolutions=DEFAULT_H3_RESOLUTIONS_MAP,
             )
-
-            generate_h3_relationship_area(
-                blocks_path=blocks_path,
-                output_path=h3_output,
-                resolution=DEFAULT_H3_RESOLUTION_AREA,
-                region_config=region_config,
-            )
-            logger.info(f"✓ H3 relationship file generated: {h3_output}")
+            for res, path in written.items():
+                logger.info(f"✓ H3 res {res} crosswalk generated: {path}")
         except Exception as e:
-            logger.error(f"✗ Error generating H3 relationship file: {e}")
+            logger.error(f"✗ Error generating H3 crosswalks: {e}", exc_info=True)
             success = False
     else:
         logger.info("Skipping H3 processing step")
@@ -362,6 +395,27 @@ def main():
         help="Number of parallel workers for walk time calculation (-1 = all CPUs, 1 = serial)",
     )
 
+    parser.add_argument(
+        "--results-version",
+        help="Write results/<version>/results.json (2x2 at 10 and 60 min, MANOVA) "
+        "in the analysis step",
+    )
+    parser.add_argument(
+        "--equity-source",
+        choices=list(EQUITY_SOURCES),
+        default="cejst1",
+        help="Equity layer: cejst1 (v1, default), cejst2 or eji2024",
+    )
+    parser.add_argument(
+        "--equity-flag",
+        choices=["TC", "SN_C", "RPL_EJI"],
+        default=None,
+        help="Tract flag (default: TC for cejst1, SN_C for cejst2, RPL_EJI for eji2024)",
+    )
+    parser.add_argument(
+        "--assignment", choices=["ceil_weighted", "largest_overlap"], default="ceil_weighted"
+    )
+
     args = parser.parse_args()
 
     success = run_pipeline(
@@ -373,6 +427,10 @@ def main():
         skip_visualization=args.skip_visualization,
         skip_h3=args.skip_h3,
         n_jobs=args.n_jobs,
+        results_version=args.results_version,
+        equity_flag=args.equity_flag,
+        assignment=args.assignment,
+        equity_source_key=args.equity_source,
     )
 
     sys.exit(0 if success else 1)

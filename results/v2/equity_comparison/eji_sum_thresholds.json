@@ -1,0 +1,33 @@
+{
+  "EJI": {
+    "rank": "RPL_EJI",
+    "sum": "SPL_EJI",
+    "cut": "> 0.6666",
+    "max_sum_unflagged": 1.5848,
+    "min_sum_flagged": 1.5884,
+    "monotone": true,
+    "midpoint": 1.5866
+  },
+  "Q75": {
+    "rank": "RPL_EJI",
+    "sum": "SPL_EJI",
+    "cut": ">= 0.75",
+    "max_sum_unflagged": 1.7487,
+    "min_sum_flagged": 1.7627,
+    "monotone": true,
+    "midpoint": 1.7557
+  },
+  "SER": {
+    "rank": "RPL_SER",
+    "sum": "SPL_SER",
+    "cut": "> 0.6666",
+    "max_sum_unflagged": 1.198,
+    "min_sum_flagged": 1.2007,
+    "monotone": true,
+    "midpoint": 1.19935
+  },
+  "sum_identity_max_abs_error": {
+    "SPL_EJI - (SVM+EBM+HVM)": 2.220446049250313e-16,
+    "SPL_SER - (SVM+EBM)": 2.220446049250313e-16
+  }
+}

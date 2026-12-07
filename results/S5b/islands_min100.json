@@ -1,0 +1,241 @@
+{
+  "rule": "blocks and parcels snap only to weakly connected components of the all-components graph with at least 100 nodes",
+  "graph_components": 4469,
+  "snap_target_components": 13,
+  "snap_target_nodes": 371468,
+  "graph_nodes": 385140,
+  "true_island": {
+    "components_with_blocks": 12,
+    "blocks": 466,
+    "pop": 4603,
+    "u18": 726,
+    "parcels": 536,
+    "parcel_acres": 15833.445645901098,
+    "components_with_parcels": 10,
+    "blocks_on_component_without_parcel": 27,
+    "pop_on_component_without_parcel": 40,
+    "access_all_land": {
+      "lcc": {
+        "10min": {
+          "pop": 4539,
+          "share": 0.9860960243319574
+        },
+        "60min": {
+          "pop": 4571,
+          "share": 0.9930480121659787
+        }
+      },
+      "allc": {
+        "10min": {
+          "pop": 2977,
+          "share": 0.6467521181837932
+        },
+        "60min": {
+          "pop": 4378,
+          "share": 0.9511188355420378
+        }
+      },
+      "min100": {
+        "10min": {
+          "pop": 3385,
+          "share": 0.7353899630675647
+        },
+        "60min": {
+          "pop": 4563,
+          "share": 0.9913100152074734
+        }
+      }
+    },
+    "by_component": [
+      {
+        "component": 1,
+        "component_nodes": 1156,
+        "blocks": 141,
+        "pop": 1346,
+        "u18": 230
+      },
+      {
+        "component": 3,
+        "component_nodes": 366,
+        "blocks": 84,
+        "pop": 1040,
+        "u18": 131
+      },
+      {
+        "component": 4,
+        "component_nodes": 321,
+        "blocks": 47,
+        "pop": 597,
+        "u18": 100
+      },
+      {
+        "component": 6,
+        "component_nodes": 198,
+        "blocks": 29,
+        "pop": 440,
+        "u18": 76
+      },
+      {
+        "component": 2,
+        "component_nodes": 741,
+        "blocks": 42,
+        "pop": 414,
+        "u18": 75
+      },
+      {
+        "component": 5,
+        "component_nodes": 219,
+        "blocks": 39,
+        "pop": 353,
+        "u18": 63
+      },
+      {
+        "component": 10,
+        "component_nodes": 152,
+        "blocks": 30,
+        "pop": 262,
+        "u18": 38
+      },
+      {
+        "component": 11,
+        "component_nodes": 117,
+        "blocks": 4,
+        "pop": 64,
+        "u18": 4
+      },
+      {
+        "component": 7,
+        "component_nodes": 183,
+        "blocks": 24,
+        "pop": 32,
+        "u18": 3
+      },
+      {
+        "component": 9,
+        "component_nodes": 157,
+        "blocks": 15,
+        "pop": 31,
+        "u18": 2
+      },
+      {
+        "component": 12,
+        "component_nodes": 105,
+        "blocks": 8,
+        "pop": 16,
+        "u18": 3
+      },
+      {
+        "component": 8,
+        "component_nodes": 158,
+        "blocks": 3,
+        "pop": 8,
+        "u18": 1
+      }
+    ]
+  },
+  "mainland_access_all_land": {
+    "lcc": {
+      "10min": {
+        "pop": 335064,
+        "share": 0.24677777155836542
+      },
+      "60min": {
+        "pop": 1178090,
+        "share": 0.8676743096697787
+      }
+    },
+    "allc": {
+      "10min": {
+        "pop": 320790,
+        "share": 0.2362648369810187
+      },
+      "60min": {
+        "pop": 1136513,
+        "share": 0.8370524600885579
+      }
+    },
+    "min100": {
+      "10min": {
+        "pop": 335039,
+        "share": 0.24675935882441322
+      },
+      "60min": {
+        "pop": 1178090,
+        "share": 0.8676743096697787
+      }
+    }
+  },
+  "all_access_all_land": {
+    "lcc": {
+      "10min": {
+        "pop": 339603,
+        "share": 0.24927570486193434
+      },
+      "60min": {
+        "pop": 1182661,
+        "share": 0.8680979095818356
+      }
+    },
+    "allc": {
+      "10min": {
+        "pop": 323767,
+        "share": 0.2376517496489545
+      },
+      "60min": {
+        "pop": 1140891,
+        "share": 0.8374378559542676
+      }
+    },
+    "min100": {
+      "10min": {
+        "pop": 338424,
+        "share": 0.24841029420292302
+      },
+      "60min": {
+        "pop": 1182653,
+        "share": 0.8680920374145141
+      }
+    }
+  },
+  "snap": {
+    "lcc": {
+      "blocks_over_500m": 11488,
+      "pop_over_500m": 205409,
+      "blocks_over_1000m": 3118,
+      "pop_over_1000m": 28569,
+      "median_m": 216.9348547421667,
+      "p99_m": 3975.557989793693
+    },
+    "allc": {
+      "blocks_over_500m": 10789,
+      "pop_over_500m": 193148,
+      "blocks_over_1000m": 2500,
+      "pop_over_1000m": 22314,
+      "median_m": 207.38286587871139,
+      "p99_m": 1749.165333087348
+    },
+    "min100": {
+      "blocks_over_500m": 11223,
+      "pop_over_500m": 201708,
+      "blocks_over_1000m": 2822,
+      "pop_over_1000m": 24349,
+      "median_m": 213.33513312420578,
+      "p99_m": 2192.3303523921318
+    }
+  },
+  "blocks_unreachable_60min": {
+    "lcc": {
+      "blocks": 12849,
+      "pop": 179698
+    },
+    "allc": {
+      "blocks": 13952,
+      "pop": 221468
+    },
+    "min100": {
+      "blocks": 12852,
+      "pop": 179706
+    }
+  },
+  "pop_total": 1362359
+}

@@ -1,0 +1,247 @@
+{
+  "snap": {
+    "lcc": {
+      "graph_nodes": 367595,
+      "blocks_over_500m": 11488,
+      "population_over_500m": 205409,
+      "blocks_over_1000m": 3118,
+      "population_over_1000m": 28569,
+      "block_snap_median_m": 216.9348547421667,
+      "block_snap_p99_m": 3975.557989793693,
+      "parcels_over_500m": 4076,
+      "blocks_off_largest_component": 0,
+      "population_off_largest_component": 0,
+      "parcels_off_largest_component": 0
+    },
+    "allc": {
+      "graph_nodes": 385140,
+      "blocks_over_500m": 10789,
+      "population_over_500m": 193148,
+      "blocks_over_1000m": 2500,
+      "population_over_1000m": 22314,
+      "block_snap_median_m": 207.38286587871139,
+      "block_snap_p99_m": 1749.165333087348,
+      "parcels_over_500m": 3484,
+      "blocks_off_largest_component": 2031,
+      "population_off_largest_component": 48982,
+      "parcels_off_largest_component": 1504
+    }
+  },
+  "reachability": {
+    "all_land_10min": {
+      "blocks_gain": 48,
+      "blocks_lose": 658,
+      "pop_gain": 1216,
+      "pop_lose": 17052,
+      "u18_gain": 257,
+      "u18_lose": 2763,
+      "pop_share_lcc": 0.24927570486193434,
+      "pop_share_allc": 0.2376517496489545
+    },
+    "all_land_60min": {
+      "blocks_gain": 4,
+      "blocks_lose": 1107,
+      "pop_gain": 6,
+      "pop_lose": 41776,
+      "u18_gain": 0,
+      "u18_lose": 7513,
+      "pop_share_lcc": 0.8680979095818356,
+      "pop_share_allc": 0.8374378559542676
+    },
+    "excl_no_access_10min": {
+      "blocks_gain": 49,
+      "blocks_lose": 655,
+      "pop_gain": 1230,
+      "pop_lose": 16535,
+      "u18_gain": 262,
+      "u18_lose": 2691,
+      "pop_share_lcc": 0.2379717827679782,
+      "pop_share_allc": 0.22673759266096527
+    },
+    "excl_no_access_60min": {
+      "blocks_gain": 4,
+      "blocks_lose": 1150,
+      "pop_gain": 6,
+      "pop_lose": 42147,
+      "u18_gain": 0,
+      "u18_lose": 7610,
+      "pop_share_lcc": 0.8446650258852476,
+      "pop_share_allc": 0.8137326504981433
+    },
+    "allowed_only_10min": {
+      "blocks_gain": 58,
+      "blocks_lose": 674,
+      "pop_gain": 1268,
+      "pop_lose": 15488,
+      "u18_gain": 284,
+      "u18_lose": 2489,
+      "pop_share_lcc": 0.22726975782447945,
+      "pop_share_allc": 0.21683198041044982
+    },
+    "allowed_only_60min": {
+      "blocks_gain": 6,
+      "blocks_lose": 1161,
+      "pop_gain": 6,
+      "pop_lose": 42010,
+      "u18_gain": 0,
+      "u18_lose": 7548,
+      "pop_share_lcc": 0.8165549609170564,
+      "pop_share_allc": 0.7857231463953334
+    }
+  },
+  "components": {
+    "blocks_off_largest": 2031,
+    "pop_off_largest": 48982,
+    "u18_off_largest": 8681,
+    "blocks_off_largest_component_has_parcel": 841,
+    "pop_off_largest_component_has_parcel": 8821,
+    "blocks_on_component_without_parcel": 1190,
+    "pop_on_component_without_parcel": 40161,
+    "blocks_unreachable_60min_allc": 13952,
+    "pop_unreachable_60min_allc": 221468,
+    "check_no_parcel_component_is_nan": true
+  },
+  "all_land_10min_by_block_component": {
+    "lose_blocks_on_largest": 232,
+    "lose_pop_on_largest": 5674,
+    "lose_blocks_off_largest": 426,
+    "lose_pop_off_largest": 11378,
+    "gain_blocks_off_largest": 48,
+    "gain_pop_off_largest": 1216,
+    "gain_blocks_on_largest": 0,
+    "gain_pop_on_largest": 0
+  },
+  "all_land_60min_by_block_component": {
+    "lose_blocks_on_largest": 193,
+    "lose_pop_on_largest": 5255,
+    "lose_blocks_off_largest": 914,
+    "lose_pop_off_largest": 36521,
+    "gain_blocks_off_largest": 4,
+    "gain_pop_off_largest": 6,
+    "gain_blocks_on_largest": 0,
+    "gain_pop_on_largest": 0
+  },
+  "off_largest_by_component_size": {
+    "2": {
+      "components_with_blocks": 782,
+      "blocks": 1026,
+      "pop": 32108,
+      "pop_reach_60min_lcc": 29704,
+      "pop_reach_60min_allc": 1821
+    },
+    "3-10": {
+      "components_with_blocks": 223,
+      "blocks": 381,
+      "pop": 9148,
+      "pop_reach_60min_lcc": 8784,
+      "pop_reach_60min_allc": 1168
+    },
+    "11-99": {
+      "components_with_blocks": 85,
+      "blocks": 303,
+      "pop": 3568,
+      "pop_reach_60min_lcc": 2741,
+      "pop_reach_60min_allc": 1741
+    },
+    "100+": {
+      "components_with_blocks": 12,
+      "blocks": 307,
+      "pop": 4139,
+      "pop_reach_60min_lcc": 4107,
+      "pop_reach_60min_allc": 4091
+    }
+  },
+  "graph_components": {
+    "count": 4469,
+    "largest_nodes": 367595,
+    "largest_share": 0.9544,
+    "top10_nodes": [
+      367595,
+      1156,
+      741,
+      366,
+      321,
+      219,
+      198,
+      183,
+      158,
+      157
+    ],
+    "components_with_2_nodes": 3646,
+    "components_le_10_nodes": 4341,
+    "components_ge_100_nodes": 13,
+    "components_ge_1000_nodes": 2
+  },
+  "decomposition_all_land": {
+    "blocks_lcc_parcels_lcc": {
+      "pop_share_10min": 0.24927570486193434,
+      "pop_share_60min": 0.8680979095818356
+    },
+    "blocks_lcc_parcels_allc": {
+      "pop_share_10min": 0.24310479102791555,
+      "pop_share_60min": 0.863938947076358
+    },
+    "blocks_allc_parcels_lcc": {
+      "pop_share_10min": 0.23717830615865568,
+      "pop_share_60min": 0.834820337370693
+    },
+    "blocks_allc_parcels_allc": {
+      "pop_share_10min": 0.2376517496489545,
+      "pop_share_60min": 0.8374378559542676
+    }
+  },
+  "diagnostic_min_component_size": {
+    "components_ge_11_nodes": {
+      "components_kept": 128,
+      "blocks_off_largest": 772,
+      "headline_2x2": {
+        "10min": {
+          "share_disadv": 0.1997399206979368,
+          "share_other": 0.2670622462221106,
+          "rr": 1.337049926168661,
+          "rr_ci95": [
+            1.327735879351932,
+            1.3464293108808654
+          ],
+          "pop_share_access": 0.24695986887450372
+        },
+        "60min": {
+          "share_disadv": 0.7523912300669372,
+          "share_other": 0.9152235338440287,
+          "rr": 1.2164197258952698,
+          "rr_ci95": [
+            1.214152614669119,
+            1.2186910703563942
+          ],
+          "pop_share_access": 0.8666019749566745
+        }
+      }
+    },
+    "components_ge_100_nodes": {
+      "components_kept": 13,
+      "blocks_off_largest": 466,
+      "headline_2x2": {
+        "10min": {
+          "share_disadv": 0.2007281237171183,
+          "share_other": 0.2687094478630332,
+          "rr": 1.3386736391843101,
+          "rr_ci95": [
+            1.3293792376195719,
+            1.3480330228835682
+          ],
+          "pop_share_access": 0.24841029420292302
+        },
+        "60min": {
+          "share_disadv": 0.7525657634359967,
+          "share_other": 0.9172736405877182,
+          "rr": 1.2188617728232989,
+          "rr_ci95": [
+            1.2165942643229395,
+            1.2211335075434835
+          ],
+          "pop_share_access": 0.8680920374145141
+        }
+      }
+    }
+  }
+}

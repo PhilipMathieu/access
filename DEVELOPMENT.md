@@ -21,7 +21,7 @@ def my_function():
     logger.error("Failed to process file")
 ```
 
-**Examples:** `src/walk_times/calculate.py`, `src/h3utils.py`, `src/merging/analysis.py`
+**Examples:** `src/h3_utils/joins.py`, `src/analysis/results.py`, `src/analysis/statistical.py`
 
 ### For Entry Point Scripts (standalone scripts with `if __name__ == "__main__"`)
 
@@ -46,7 +46,7 @@ def main():
     # ... your code ...
 ```
 
-**Examples:** `src/run_pipeline.py`, `src/update_data_sources.py`, `src/convert_to_pmtiles.py`
+**Examples:** `src/remerge_v2.py`, `src/walk_times/rebuild.py`, `src/visualization/web_tiles.py` (these configure logging in `main()`)
 
 ### Log Levels
 
@@ -77,7 +77,6 @@ def process_items(items):
             logger.warning(f"Issue with item {item.id}")
 ```
 
-**Examples:** `src/walk_times/calculate.py`, `src/walk_times/algorithms.py`
 
 ### Error Handling
 
@@ -106,11 +105,18 @@ cp .env.example .env
 # Edit .env with your actual values
 ```
 
+## Running pipeline scripts
+
+- Run everything through `uv run` (Python 3.13); don't add dependencies without discussing it.
+- Any script that reads downloaded data runs isolated, `uv run python -I ...`, so a stray file in the working directory can't shadow a module.
+- Inputs are pinned in `data/manifest.toml` and fetched with `src/fetch_inputs.py`; the full order is in [README.md, "Reproduce v2"](README.md#reproduce-v2).
+- Stages write committed summaries (hashes, counts, gates) under `results/S<n>/`. Keep outputs byte-reproducible: fixed paths, sorted rows, no timestamps in data files.
+
 ## Testing
 
-- Write tests for new functionality in `tests/`
-- Run tests with: `pytest tests/`
-- See existing test files for examples
+- Write tests for new functionality in `tests/` (small fixtures, no downloads)
+- Run tests with: `uv run pytest`
+- See existing test files for examples, e.g. `tests/test_park_sensitivity.py`, `tests/test_web_tiles.py`
 
 ## Code Style
 

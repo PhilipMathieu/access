@@ -21,34 +21,18 @@ else
     SKIP_ANALYSIS="false"
 fi
 
-# Step 1: Calculate walk times
+# Step 1: superseded (refresh S7). The old per-block walk-time code
+# (walk_times.calculate) was removed; build walk times with walk_times.rebuild.
 echo ""
 echo "============================================================"
-echo "STEP 1: Calculate Walk Times"
+echo "STEP 1: Calculate Walk Times (superseded)"
 echo "============================================================"
-(cd src && python -c "
-from config.regions import get_region_config
-from config.defaults import DEFAULT_TRIP_TIMES, DEFAULT_TRAVEL_SPEED
-from walk_times.calculate import process_walk_times
-from pathlib import Path
-import os
-
-os.chdir('..')  # Change back to project root
-region_config = get_region_config('Maine')
-Path('data/walk_times').mkdir(parents=True, exist_ok=True)
-
-process_walk_times(
-    geography_type='blocks',
-    graph_path='data/graphs/maine_walk.graphml',
-    geography_path=region_config.get_blocks_path(with_nodes=True),
-    conserved_lands_path='data/conserved_lands/Maine_Conserved_Lands_with_nodes.shp.zip',
-    output_path='data/walk_times/walk_times_block_df.csv',
-    trip_times=DEFAULT_TRIP_TIMES,
-    travel_speed=DEFAULT_TRAVEL_SPEED,
-    region_config=region_config,
-)
-print('✓ Walk times calculated')
-")
+if [ ! -f data/walk_times/walk_times_block_df.csv ]; then
+    echo "Step 1 is superseded: run 'uv run python -I -m walk_times.rebuild snap|times|acres'"
+    echo "and 'uv run python -I src/remerge_v2.py ejblocks|results' instead (see src/walk_times/rebuild.py)."
+    exit 1
+fi
+echo "Using existing data/walk_times/walk_times_block_df.csv"
 
 # Step 2: Merge walk times with blocks
 echo ""
@@ -151,20 +135,20 @@ echo "============================================================"
 import os
 os.chdir('..')  # Change back to project root
 from config.regions import get_region_config
-from config.defaults import DEFAULT_H3_RESOLUTION_AREA
-from h3_utils.relationship import generate_h3_relationship_area
+from config.defaults import DEFAULT_H3_RESOLUTIONS_MAP
+from h3_utils.relationship import generate_h3_crosswalks
 from pathlib import Path
 
 region_config = get_region_config('Maine')
-h3_output = Path(f'data/blocks/tl_2020_{region_config.state_fips}_tabblock20_h3_{DEFAULT_H3_RESOLUTION_AREA}.csv')
-
-generate_h3_relationship_area(
+region_config.data_root = Path('data')
+written = generate_h3_crosswalks(
     blocks_path=region_config.get_blocks_path(with_nodes=False),
-    output_path=h3_output,
-    resolution=DEFAULT_H3_RESOLUTION_AREA,
-    region_config=region_config,
+    output_dir=region_config.data_root / 'blocks',
+    state_fips=region_config.state_fips,
+    resolutions=DEFAULT_H3_RESOLUTIONS_MAP,
 )
-print(f'✓ H3 relationship file generated: {h3_output}')
+for res, path in written.items():
+    print(f'✓ H3 res {res} crosswalk generated: {path}')
 ")
 
 echo ""

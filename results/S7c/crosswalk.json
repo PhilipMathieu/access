@@ -1,0 +1,125 @@
+{
+  "input": {
+    "path": "data/raw/tiger2020/2026-12-06/tl_2020_23_tabblock20.zip",
+    "sha256": "0570b36a68b14f08ba23eb69d44f48b03c2c7e40e7cb6c3a0df0bdc5b3dc5d05"
+  },
+  "water": {
+    "tiger2020_areawater_23001": {
+      "path": "data/raw/tiger2020_areawater/23001/2026-12-06/tl_2020_23001_areawater.zip",
+      "sha256": "221cf973e3e453552861cefd7dd74b999fc51698b01e691dd64dc53181d43974"
+    },
+    "tiger2020_areawater_23003": {
+      "path": "data/raw/tiger2020_areawater/23003/2026-12-06/tl_2020_23003_areawater.zip",
+      "sha256": "bce96bc2eafb3a305e18a1ac5d30e4dd8fe7e16399e2de0a752a9c1048471bd1"
+    },
+    "tiger2020_areawater_23005": {
+      "path": "data/raw/tiger2020_areawater/23005/2026-12-06/tl_2020_23005_areawater.zip",
+      "sha256": "837c0e5d25a53ff729be5548e40743abb90d2e783598c6a75a0c5d855e883cdb"
+    },
+    "tiger2020_areawater_23007": {
+      "path": "data/raw/tiger2020_areawater/23007/2026-12-06/tl_2020_23007_areawater.zip",
+      "sha256": "02ce95798275880612a4c8b54faf3782705a8391527b790c60619c711e9be7dc"
+    },
+    "tiger2020_areawater_23009": {
+      "path": "data/raw/tiger2020_areawater/23009/2026-12-06/tl_2020_23009_areawater.zip",
+      "sha256": "9d69a947d44018d8e60be236188f095dae4f09c8b93d845a62227263e41fc1c2"
+    },
+    "tiger2020_areawater_23011": {
+      "path": "data/raw/tiger2020_areawater/23011/2026-12-06/tl_2020_23011_areawater.zip",
+      "sha256": "7b740ec31a09040367801af8dab55b35621b1efdbaf088636e07d50d76f595e9"
+    },
+    "tiger2020_areawater_23013": {
+      "path": "data/raw/tiger2020_areawater/23013/2026-12-06/tl_2020_23013_areawater.zip",
+      "sha256": "78316c44fda4bc6272818ad3e3765be127ecc37e8cab3212c2bb04e7d608eb5c"
+    },
+    "tiger2020_areawater_23015": {
+      "path": "data/raw/tiger2020_areawater/23015/2026-12-06/tl_2020_23015_areawater.zip",
+      "sha256": "d164e11d3ac2188c899b3f5529772bb157b21f13002c9d5e7a3fb86d01bdfdae"
+    },
+    "tiger2020_areawater_23017": {
+      "path": "data/raw/tiger2020_areawater/23017/2026-12-06/tl_2020_23017_areawater.zip",
+      "sha256": "ad0c7abe2641feacaeecb869cd22a6500f0eacf662922cb2edda84c3b876764a"
+    },
+    "tiger2020_areawater_23019": {
+      "path": "data/raw/tiger2020_areawater/23019/2026-12-06/tl_2020_23019_areawater.zip",
+      "sha256": "76b04f4014e8092593ce1e84503b0086cdf7b9de42d89d94f800bae6118f3685"
+    },
+    "tiger2020_areawater_23021": {
+      "path": "data/raw/tiger2020_areawater/23021/2026-12-06/tl_2020_23021_areawater.zip",
+      "sha256": "d92c6b7779a133ba8057a3ed776abc7b710af38a78ef96785e1c26143bde1aea"
+    },
+    "tiger2020_areawater_23023": {
+      "path": "data/raw/tiger2020_areawater/23023/2026-12-06/tl_2020_23023_areawater.zip",
+      "sha256": "0854698f6e6166d797ca1db0c148e8bdd4c7d5b4c2d4b8e11423886b7ed8a2e5"
+    },
+    "tiger2020_areawater_23025": {
+      "path": "data/raw/tiger2020_areawater/23025/2026-12-06/tl_2020_23025_areawater.zip",
+      "sha256": "317c0f301692335e55ab98dc520e338dbf4bae20e39e5e1a94ffa0390b684baf"
+    },
+    "tiger2020_areawater_23027": {
+      "path": "data/raw/tiger2020_areawater/23027/2026-12-06/tl_2020_23027_areawater.zip",
+      "sha256": "d1ecad42064afee60b2175164b04ed5d389b8190aa0873757412418c5f59e073"
+    },
+    "tiger2020_areawater_23029": {
+      "path": "data/raw/tiger2020_areawater/23029/2026-12-06/tl_2020_23029_areawater.zip",
+      "sha256": "775deb977abc7fcecbddded5cb683b1d02031d9cc04dd82615b17e4221fe1c36"
+    },
+    "tiger2020_areawater_23031": {
+      "path": "data/raw/tiger2020_areawater/23031/2026-12-06/tl_2020_23031_areawater.zip",
+      "sha256": "e4d162ee0325179af29b2f76625bf6e14fce922ffb40d22be17fe02d1c10e9a1"
+    }
+  },
+  "land_blocks": {
+    "path": "data/blocks/tl_2020_23_tabblock20_land.parquet",
+    "sha256": "add468a7b8205e0333932f04a46579b27369f9e375818aa4bf975f7a888ab35a"
+  },
+  "land_clip": {
+    "n_blocks": 47138,
+    "n_unchanged": 31555,
+    "n_clipped": 11624,
+    "n_fallback": 3959,
+    "min_part_area_m2": 1.0,
+    "water_area_removed_km2": 3758.964,
+    "n_fallback_populated": 7,
+    "pop_fallback": 24.0,
+    "fallback_populated_geoids": [
+      "230010465004005",
+      "230050120023013",
+      "230099666002001",
+      "230190245001043",
+      "230259659001070",
+      "230270430003001",
+      "230310360024027"
+    ],
+    "runtime_s": 13.2
+  },
+  "h3_version": "4.5.1",
+  "resolutions": {
+    "8": {
+      "path": "data/blocks/tl_2020_23_tabblock20_h3_8.parquet",
+      "sha256": "5f503c95f0297606d2e87678b3c03a144d1034c76d8be33925696cda9a362fb0",
+      "runtime_s": 15.0,
+      "max_raw_deviation": 5.2944822415135206e-08,
+      "max_raw_deviation_overlap": 0.32774238899012476,
+      "n_blocks_repaired": 44,
+      "n_slivers_dropped": 13,
+      "n_blocks": 47138,
+      "n_pairs": 305254,
+      "n_cells": 115963,
+      "max_abs_sum_error_after_normalizing": 4.440892098500626e-16
+    },
+    "9": {
+      "path": "data/blocks/tl_2020_23_tabblock20_h3_9.parquet",
+      "sha256": "933ccc94dcf2ff3dd009644e1faba84cec9f2b83dcadf7f708044bd0583d21f1",
+      "runtime_s": 34.7,
+      "max_raw_deviation": 1.0870415678709833e-10,
+      "max_raw_deviation_overlap": 0.2189132954547348,
+      "n_blocks_repaired": 100,
+      "n_slivers_dropped": 105,
+      "n_blocks": 47138,
+      "n_pairs": 1224551,
+      "n_cells": 797201,
+      "max_abs_sum_error_after_normalizing": 4.440892098500626e-16
+    }
+  }
+}

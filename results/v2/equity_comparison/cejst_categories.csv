@@ -1,0 +1,16 @@
+route,field,category,tracts_category_met,residents_category_met,tracts_only_this_category,burden_field,tracts_burden_threshold_met,tracts_burden_met_but_not_category
+category,N_CLT,climate change,52,162278,2,N_CLT_EOMI,166,114
+category,N_ENY,clean energy and energy efficiency,86,256141,7,N_ENY_EOMI,153,67
+category,N_TRN,clean transit,28,84205,0,N_TRN_EOMI,65,37
+category,N_HSG,affordable and sustainable housing,29,91053,2,N_HSG_EOMI,29,0
+category,N_PLN,reduction and remediation of legacy pollution,19,55804,0,N_PLN_EOMI,70,51
+category,N_WTR,critical clean water and waste infrastructure,0,0,0,N_WTR_EOMI,0,0
+category,N_HLTH,health burdens,85,263362,10,N_HLTH_90,110,25
+category,N_WKFC,training and workforce development,11,34443,0,N_WKFC_91,22,11
+route,,at least one category,113,350979,,,,
+route,,SN_C without any category,20,55820,,,,
+route,,  of which surrounded by disadvantaged tracts (ADJ_ET),5,10350,,,,
+route,,  of which grandfathered from v1.0 (SN_GRAND),15,45470,,,,
+route,,tribal overlap (SN_T = 1),0,0,,,,
+route,,SN_C total,133,406799,,,,
+route,,low income (FPL200S = 1),113,350979,,,,

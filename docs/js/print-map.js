@@ -1,25 +1,16 @@
-// Print page map initialization
-// PMTiles file URLs
-const BLOCKS_PMTILES = './data/blocks.pmtiles';
-const CONSERVED_LANDS_PMTILES = './data/conserved_lands.pmtiles';
-const CEJST_PMTILES = './data/cejst.pmtiles';
+// Print page map. Layers and styles come from js/access-layers.js; the main map
+// passes its position and layer state (metric, equity layer, parks toggle, overlays)
+// in the query string.
 
-// Initialize PMTiles protocol
 if (typeof pmtiles === 'undefined') {
     console.error('PMTiles library not loaded. Ensure pmtiles.js is loaded before print-map.js');
 }
 
 const protocol = new pmtiles.Protocol();
 maplibregl.addProtocol('pmtiles', protocol.tile);
-
-// Create PMTiles instances
-const blocksPmtiles = new pmtiles.PMTiles(BLOCKS_PMTILES);
-const conservedLandsPmtiles = new pmtiles.PMTiles(CONSERVED_LANDS_PMTILES);
-const cejstPmtiles = new pmtiles.PMTiles(CEJST_PMTILES);
-
-protocol.add(blocksPmtiles);
-protocol.add(conservedLandsPmtiles);
-protocol.add(cejstPmtiles);
+for (const f of ['hexes', 'blocks', 'tracts', 'conserved_lands']) {
+    protocol.add(new pmtiles.PMTiles(`./data/${f}.pmtiles`));
+}
 
 // Get map center and zoom from URL parameters (passed from main page)
 const urlParams = new URLSearchParams(window.location.search);
@@ -31,12 +22,15 @@ const zoom = urlParams.get('zoom') ?
     6.5; // Default zoom
 
 // Initialize map
+const printState = ACCESS.stateFromParams(urlParams);
+
 const map = new maplibregl.Map({
     container: 'map',
     style: 'https://tiles.openfreemap.org/styles/positron',
     center: center,
     zoom: zoom,
-    hash: false // Don't use URL hash on print page
+    hash: false, // Don't use URL hash on print page
+    preserveDrawingBuffer: true
 });
 
 // Add default MapLibre scale control after map is ready
@@ -128,145 +122,40 @@ function updatePrintScale() {
     }
 }
 
-// Add map sources and layers
-function addMapLayers() {
-    // Add blocks source
-    if (!map.getSource('blocks')) {
-        map.addSource('blocks', {
-            type: 'vector',
-            url: 'pmtiles://./data/blocks.pmtiles',
-            attribution: '© US Census Bureau',
-            buffer: 256
-        });
+// Legend key and layer description for the current state
+function updatePrintLegend() {
+    const key = document.getElementById('print-legend-key');
+    if (key) key.innerHTML = ACCESS.keyHtml(printState);
+    const eq = document.getElementById('print-legend-equity');
+    if (eq) eq.textContent = `Disadvantaged tracts: ${ACCESS.EQUITY[printState.equity].label}`;
+    const parks = document.getElementById('print-legend-parks');
+    if (parks) {
+        parks.textContent = printState.parks
+            ? 'Access includes public parks (PAD-US 4.1 open-access areas and OpenStreetMap parks): sensitivity run, not the headline.'
+            : 'Access counts conserved land only (v2 headline).';
     }
-
-    // Add conserved lands source
-    if (!map.getSource('conserved-lands')) {
-        map.addSource('conserved-lands', {
-            type: 'vector',
-            url: 'pmtiles://./data/conserved_lands.pmtiles',
-            attribution: '© Maine GeoLibrary',
-            buffer: 256
-        });
-    }
-
-    // Add CEJST source
-    if (!map.getSource('cejst')) {
-        map.addSource('cejst', {
-            type: 'vector',
-            url: 'pmtiles://./data/cejst.pmtiles',
-            attribution: '© Climate Equity and Justice Screening Tool',
-            buffer: 256
-        });
-    }
-
-    // Add blocks layer
-    if (!map.getLayer('blocks-fill')) {
-        map.addLayer({
-            id: 'blocks-fill',
-            type: 'fill',
-            source: 'blocks',
-            'source-layer': 'blocks',
-            paint: {
-                'fill-color': '#508142',
-                'fill-opacity': [
-                    'case',
-                    ['>', ['get', 'AC_5'], 0], 1.0,
-                    ['>', ['get', 'AC_10'], 0], 0.8,
-                    ['>', ['get', 'AC_15'], 0], 0.6,
-                    ['>', ['get', 'AC_20'], 0], 0.5,
-                    ['>', ['get', 'AC_30'], 0], 0.3,
-                    ['>', ['get', 'AC_45'], 0], 0.15,
-                    ['>', ['get', 'AC_60'], 0], 0.0,
-                    0.0
-                ]
-            }
-        });
-    }
-
-    // Add conserved lands layer
-    if (!map.getLayer('conserved-lands-fill')) {
-        map.addLayer({
-            id: 'conserved-lands-fill',
-            type: 'fill',
-            source: 'conserved-lands',
-            'source-layer': 'conserved_lands',
-            paint: {
-                'fill-color': '#508142',
-                'fill-opacity': 0.6
-            }
-        });
-
-        map.addLayer({
-            id: 'conserved-lands-outline',
-            type: 'line',
-            source: 'conserved-lands',
-            'source-layer': 'conserved_lands',
-            paint: {
-                'line-color': '#508142',
-                'line-width': 1,
-                'line-opacity': 0.8
-            }
-        });
-    }
-
-    // Add CEJST hatching pattern
-    const svgPattern = `<svg width="8" height="8" viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-            <pattern id="hatch" patternUnits="userSpaceOnUse" width="8" height="8">
-                <path d="M-1,1 L9,-7 M-1,9 L9,1" stroke="#d54400" stroke-width="1.5" stroke-opacity="0.6"/>
-            </pattern>
-        </defs>
-        <rect width="8" height="8" fill="url(#hatch)"/>
-    </svg>`;
-
-    const img = new Image(8, 8);
-    img.onload = () => {
-        if (!map.hasImage('hatch-red')) {
-            map.addImage('hatch-red', img);
-        }
-
-        if (!map.getLayer('cejst-hatching')) {
-            map.addLayer({
-                id: 'cejst-hatching',
-                type: 'fill',
-                source: 'cejst',
-                'source-layer': 'cejst',
-                filter: ['>', ['get', 'TC'], 0],
-                paint: {
-                    'fill-pattern': 'hatch-red',
-                    'fill-opacity': 0.6
-                }
-            });
-        }
-    };
-    img.src = 'data:image/svg+xml;base64,' + btoa(svgPattern);
 }
 
 // Initialize map when loaded
 map.on('load', () => {
-    addMapLayers();
+    ACCESS.addLayers(map, printState);
+    updatePrintLegend();
     updatePrintMetadata();
 
-    // Update metadata when map moves
     map.on('moveend', () => {
         updatePrintMetadata();
     });
 
-    // Resize map to fit container
     setTimeout(() => {
         map.resize();
     }, 100);
 });
 
-// Handle window resize
 window.addEventListener('resize', () => {
     map.resize();
 });
 
-// Handle print
 window.addEventListener('beforeprint', () => {
     map.resize();
     updatePrintMetadata();
 });
-

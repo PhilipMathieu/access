@@ -163,3 +163,115 @@ def calculate_population_metrics(
     percents = pd.concat([percents, percents_std["std"]], axis=1)
 
     return percents
+
+
+# --------------------------------------------------------------------------
+# Population-weighted 2x2: the single source for counts, access shares,
+# RR/OR with 95% CIs and chi-square (used by baseline_from_tiles.py and
+# run_pipeline.py).
+
+
+def summarize_2x2(counts) -> dict:
+    """Summarize a population-weighted 2x2.
+
+    Args:
+        counts: 2x2 array. Rows: [not disadvantaged, disadvantaged];
+            columns: [access, no access].
+
+    Returns:
+        Dict with ``counts``, ``share_with_access``, ``risk_ratio``,
+        ``odds_ratio`` (statsmodels ``Table2x2`` estimates with 95% CIs) and
+        ``chi2``. The risk ratio is P(access | not disadvantaged) /
+        P(access | disadvantaged), as in notebook 4.
+    """
+    counts = np.asarray(counts, dtype=float)
+    t = sm.stats.Table2x2(counts)
+    rr_lo, rr_hi = t.riskratio_confint()
+    or_lo, or_hi = t.oddsratio_confint()
+    chi = t.test_nominal_association()
+    (a, b), (c, d) = counts
+    return {
+        "counts": {
+            "not_disadvantaged": {"access": int(a), "no_access": int(b), "total": int(a + b)},
+            "disadvantaged": {"access": int(c), "no_access": int(d), "total": int(c + d)},
+            "total": int(counts.sum()),
+        },
+        "share_with_access": {
+            "not_disadvantaged": a / (a + b),
+            "disadvantaged": c / (c + d),
+        },
+        "risk_ratio": {"estimate": t.riskratio, "ci95": [rr_lo, rr_hi]},
+        "odds_ratio": {"estimate": t.oddsratio, "ci95": [or_lo, or_hi]},
+        "chi2": {"statistic": float(chi.statistic), "df": int(chi.df), "pvalue": float(chi.pvalue)},
+    }
+
+
+def population_2x2(
+    data: pd.DataFrame,
+    disadvantage_col: str,
+    access_col: str,
+    population_col: str = "P1_001N",
+) -> np.ndarray:
+    """Population-weighted 2x2 counts.
+
+    Rows are [not disadvantaged, disadvantaged]; columns are [access, no access].
+    Empty cells are 0.
+    """
+    tab = pd.crosstab(
+        data[disadvantage_col].astype(bool),
+        ~data[access_col].astype(bool),
+        data[population_col],
+        aggfunc="sum",
+    ).reindex(index=[False, True], columns=[False, True])
+    return tab.fillna(0).to_numpy()
+
+
+def access_2x2_results(
+    data: pd.DataFrame,
+    disadvantage_col: str,
+    minutes: list[int] | tuple[int, ...] = (10, 60),
+    population_col: str = "P1_001N",
+    access_template: str = "AC_{t}_bool",
+) -> dict:
+    """Population-weighted 2x2 summaries at each trip time.
+
+    ``data`` must already hold the access booleans (see
+    :func:`create_boolean_columns`). Returns ``{"10min": summarize_2x2(...), ...}``.
+    """
+    return {
+        f"{t}min": summarize_2x2(
+            population_2x2(data, disadvantage_col, access_template.format(t=t), population_col)
+        )
+        for t in minutes
+    }
+
+
+def summarize_manova(
+    data: pd.DataFrame,
+    dependent_vars: list[str],
+    independent_var: str,
+) -> dict:
+    """Run :func:`run_manova` and return the test statistics for ``independent_var``.
+
+    Block-level and unweighted, as in notebook 4. Boolean independent variables
+    are cast to int so the term is a single 0/1 regressor.
+    """
+    data = data[dependent_vars + [independent_var]].copy()
+    if data[independent_var].dtype == bool:
+        data[independent_var] = data[independent_var].astype(int)
+    fit = run_manova(data, dependent_vars, independent_var)
+    stat = fit.mv_test().results[independent_var]["stat"]
+    return {
+        "formula": f"{' + '.join(dependent_vars)} ~ {independent_var}",
+        "n": int(len(data)),
+        "tests": {
+            name: {
+                "value": float(row["Value"]),
+                "num_df": float(row["Num DF"]),
+                "den_df": float(row["Den DF"]),
+                "F": float(row["F Value"]),
+                "pvalue": float(row["Pr > F"]),
+            }
+            for name, row in stat.iterrows()
+        },
+    }

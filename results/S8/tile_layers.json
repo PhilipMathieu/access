@@ -1,0 +1,95 @@
+{
+  "ejblocks": {
+    "path": "data/ejblocks/2026-12-06/ejblocks.parquet",
+    "sha256": "14a4f4ea6c8b5fe418cb8642debf984f50ae27e4d7e2f8aa0bc4492474307cf7"
+  },
+  "hex8": {
+    "source": {
+      "path": "data/hexes/2026-12-06/hexes_res8.parquet",
+      "sha256": "c34757da57973f14b7f5e0854179b79964e1f37de442b406168a2e759845ce81"
+    },
+    "cells": 115963,
+    "cells_dropped_empty": 50116,
+    "features": 65847,
+    "residents": 1362359.0
+  },
+  "hex9": {
+    "source": {
+      "path": "data/hexes/2026-12-06/hexes_res9.parquet",
+      "sha256": "e7b4e3a16cd56327ac11788b7ef7d6f5a51334ad4f1827d7606c47847ccf1821"
+    },
+    "cells": 797201,
+    "cells_dropped_empty": 376869,
+    "features": 420332,
+    "residents": 1362359.0
+  },
+  "blocks": {
+    "source": {
+      "path": "data/blocks/tl_2020_23_tabblock20_land.parquet",
+      "sha256": "add468a7b8205e0333932f04a46579b27369f9e375818aa4bf975f7a888ab35a"
+    },
+    "blocks": 47138,
+    "blocks_dropped_unpopulated": 16590,
+    "features": 30548,
+    "residents": 1362359,
+    "populated_blocks_without_land": 7
+  },
+  "tracts": {
+    "cejst2_tracts": {
+      "features": 351,
+      "flagged": 133
+    },
+    "eji_tracts": {
+      "features": 400,
+      "flagged": {
+        "DISADV_EJI": 72,
+        "DISADV_EJI_SER": 24,
+        "DISADV_EJI_Q75": 33
+      }
+    },
+    "sources": {
+      "results/v2/equity_comparison/cejst2_tracts.csv": "8fec29a76f4df82ccbbeed68a8ba5aa387de025ddcd3fb4c673f0700791f6a44",
+      "results/v2/equity_comparison/eji_tracts.csv": "74a148dd86f83a4488b9180de40d356a43d0945dd3bc330023ed524f1a288795"
+    }
+  },
+  "conserved_lands": {
+    "source": {
+      "path": "data/raw/conserved_lands/2026-12-06/Maine_Conserved_Lands_All.parquet",
+      "sha256": "e5cb7d87752f0f7fda47a7591dd9e635f0651f8fed3470d8bd3382833979347e"
+    },
+    "features": 12849,
+    "access_class": {
+      "allowed": 10220,
+      "none": 1066,
+      "restricted": 2,
+      "unknown": 1561
+    }
+  },
+  "layer_files": {
+    "hex8": {
+      "path": "data/tiles/2026-12-06/hex8.geojsonl",
+      "sha256": "cc778fc711087c4ec7e4b91e51413e1f6a09c8ab1b81be73905fb9f8b74b8d7b"
+    },
+    "hex9": {
+      "path": "data/tiles/2026-12-06/hex9.geojsonl",
+      "sha256": "c09dbbc6f42ee5bde7f90f38af146d7f4a57abecf35f366fef06b1f750e56579"
+    },
+    "blocks": {
+      "path": "data/tiles/2026-12-06/blocks.geojsonl",
+      "sha256": "7f28915c23cd07c3936457358ec98badb97a14b3ab484162119fa1aad8a53644"
+    },
+    "cejst2_tracts": {
+      "path": "data/tiles/2026-12-06/cejst2_tracts.geojsonl",
+      "sha256": "b30eb7a92f3345d578e0152983bb3cc6c83873e3535b609767cc2c05d90858e3"
+    },
+    "eji_tracts": {
+      "path": "data/tiles/2026-12-06/eji_tracts.geojsonl",
+      "sha256": "9833a9969060bcc5cb98244f20a36ba212d8c0fdf35707ce83560d210bd0a07e"
+    },
+    "conserved_lands": {
+      "path": "data/tiles/2026-12-06/conserved_lands.geojsonl",
+      "sha256": "a8c18f3039fc1afccf082b9d70104e96f07f88f22c344c462d94d6b967d69d6c"
+    }
+  },
+  "wall_s": 51.6
+}

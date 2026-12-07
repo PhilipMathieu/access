@@ -1,0 +1,11 @@
+{
+  "archived_records": 12508,
+  "archived_unique_ids": 12506,
+  "live_parcels_in_archived": 12364,
+  "live_parcels_not_in_archived": 487,
+  "archived_sha256": "7e2c10171a3a7dac1f9e56e2b9ef8322fe04087a62855b839ae491c25d3b8785",
+  "pop_share_10min_archived_parcels_new_osm": 0.2435,
+  "pop_share_10min_all_live_parcels_new_osm": 0.2493,
+  "pop_share_60min_archived_parcels_new_osm": 0.8658,
+  "pop_share_60min_all_live_parcels_new_osm": 0.8681
+}

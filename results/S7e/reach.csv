@@ -1,0 +1,129 @@
+area,layer,layer_label,access_groups,residents,pct_reached,residents_cejst2,pct_reached_cejst2
+South Portland,cl,Conserved lands,allowed,26498,31.5,0,
+Portland,cl,Conserved lands,allowed,68408,86.5,18082,91.6
+Lewiston,cl,Conserved lands,allowed,37121,32.2,21987,25.6
+Auburn,cl,Conserved lands,allowed,24061,66.5,6609,86.5
+Bangor,cl,Conserved lands,allowed,31753,86.4,12214,79.4
+Augusta,cl,Conserved lands,allowed,18899,76.6,9828,85.6
+Biddeford,cl,Conserved lands,allowed,22552,94.6,12897,99.0
+Maine,cl,Conserved lands,allowed,1362359,50.1,406799,39.7
+South Portland,cl,Conserved lands,allowed+unknown,26498,35.5,0,
+Portland,cl,Conserved lands,allowed+unknown,68408,86.5,18082,91.6
+Lewiston,cl,Conserved lands,allowed+unknown,37121,32.3,21987,25.8
+Auburn,cl,Conserved lands,allowed+unknown,24061,66.5,6609,86.5
+Bangor,cl,Conserved lands,allowed+unknown,31753,86.4,12214,79.4
+Augusta,cl,Conserved lands,allowed+unknown,18899,76.7,9828,85.6
+Biddeford,cl,Conserved lands,allowed+unknown,22552,94.6,12897,99.0
+Maine,cl,Conserved lands,allowed+unknown,1362359,52.3,406799,42.0
+South Portland,nepos,NE POS v1.2,allowed,26498,70.1,0,
+Portland,nepos,NE POS v1.2,allowed,68408,86.7,18082,91.6
+Lewiston,nepos,NE POS v1.2,allowed,37121,79.2,21987,94.7
+Auburn,nepos,NE POS v1.2,allowed,24061,75.4,6609,100.0
+Bangor,nepos,NE POS v1.2,allowed,31753,85.5,12214,77.7
+Augusta,nepos,NE POS v1.2,allowed,18899,74.8,9828,83.4
+Biddeford,nepos,NE POS v1.2,allowed,22552,95.2,12897,100.0
+Maine,nepos,NE POS v1.2,allowed,1362359,52.3,406799,47.1
+South Portland,nepos,NE POS v1.2,allowed+unknown,26498,70.1,0,
+Portland,nepos,NE POS v1.2,allowed+unknown,68408,87.1,18082,91.6
+Lewiston,nepos,NE POS v1.2,allowed+unknown,37121,79.2,21987,94.7
+Auburn,nepos,NE POS v1.2,allowed+unknown,24061,75.4,6609,100.0
+Bangor,nepos,NE POS v1.2,allowed+unknown,31753,87.8,12214,82.9
+Augusta,nepos,NE POS v1.2,allowed+unknown,18899,76.3,9828,84.6
+Biddeford,nepos,NE POS v1.2,allowed+unknown,22552,95.2,12897,100.0
+Maine,nepos,NE POS v1.2,allowed+unknown,1362359,56.9,406799,50.6
+South Portland,cl+nepos,Conserved lands + NE POS v1.2,allowed,26498,70.1,0,
+Portland,cl+nepos,Conserved lands + NE POS v1.2,allowed,68408,88.8,18082,91.6
+Lewiston,cl+nepos,Conserved lands + NE POS v1.2,allowed,37121,79.2,21987,94.7
+Auburn,cl+nepos,Conserved lands + NE POS v1.2,allowed,24061,75.5,6609,100.0
+Bangor,cl+nepos,Conserved lands + NE POS v1.2,allowed,31753,86.4,12214,79.4
+Augusta,cl+nepos,Conserved lands + NE POS v1.2,allowed,18899,76.6,9828,85.6
+Biddeford,cl+nepos,Conserved lands + NE POS v1.2,allowed,22552,95.2,12897,100.0
+Maine,cl+nepos,Conserved lands + NE POS v1.2,allowed,1362359,56.4,406799,50.9
+South Portland,cl+nepos,Conserved lands + NE POS v1.2,allowed+unknown,26498,70.1,0,
+Portland,cl+nepos,Conserved lands + NE POS v1.2,allowed+unknown,68408,88.8,18082,91.6
+Lewiston,cl+nepos,Conserved lands + NE POS v1.2,allowed+unknown,37121,79.3,21987,94.9
+Auburn,cl+nepos,Conserved lands + NE POS v1.2,allowed+unknown,24061,75.5,6609,100.0
+Bangor,cl+nepos,Conserved lands + NE POS v1.2,allowed+unknown,31753,87.8,12214,82.9
+Augusta,cl+nepos,Conserved lands + NE POS v1.2,allowed+unknown,18899,77.6,9828,85.6
+Biddeford,cl+nepos,Conserved lands + NE POS v1.2,allowed+unknown,22552,95.2,12897,100.0
+Maine,cl+nepos,Conserved lands + NE POS v1.2,allowed+unknown,1362359,59.8,406799,53.6
+South Portland,padus,PAD-US 4.1 (Fee),allowed,26498,62.7,0,
+Portland,padus,PAD-US 4.1 (Fee),allowed,68408,98.7,18082,98.4
+Lewiston,padus,PAD-US 4.1 (Fee),allowed,37121,67.1,21987,90.8
+Auburn,padus,PAD-US 4.1 (Fee),allowed,24061,53.5,6609,100.0
+Bangor,padus,PAD-US 4.1 (Fee),allowed,31753,51.7,12214,60.4
+Augusta,padus,PAD-US 4.1 (Fee),allowed,18899,16.0,9828,30.1
+Biddeford,padus,PAD-US 4.1 (Fee),allowed,22552,65.6,12897,100.0
+Maine,padus,PAD-US 4.1 (Fee),allowed,1362359,25.4,406799,31.2
+South Portland,padus,PAD-US 4.1 (Fee),allowed+unknown,26498,70.2,0,
+Portland,padus,PAD-US 4.1 (Fee),allowed+unknown,68408,100.0,18082,100.0
+Lewiston,padus,PAD-US 4.1 (Fee),allowed+unknown,37121,72.8,21987,91.7
+Auburn,padus,PAD-US 4.1 (Fee),allowed+unknown,24061,75.4,6609,100.0
+Bangor,padus,PAD-US 4.1 (Fee),allowed+unknown,31753,84.6,12214,78.2
+Augusta,padus,PAD-US 4.1 (Fee),allowed+unknown,18899,73.7,9828,78.8
+Biddeford,padus,PAD-US 4.1 (Fee),allowed+unknown,22552,90.0,12897,100.0
+Maine,padus,PAD-US 4.1 (Fee),allowed+unknown,1362359,49.0,406799,44.1
+South Portland,cl+padus,Conserved lands + PAD-US 4.1 (Fee),allowed,26498,70.2,0,
+Portland,cl+padus,Conserved lands + PAD-US 4.1 (Fee),allowed,68408,100.0,18082,100.0
+Lewiston,cl+padus,Conserved lands + PAD-US 4.1 (Fee),allowed,37121,79.2,21987,94.7
+Auburn,cl+padus,Conserved lands + PAD-US 4.1 (Fee),allowed,24061,75.5,6609,100.0
+Bangor,cl+padus,Conserved lands + PAD-US 4.1 (Fee),allowed,31753,86.4,12214,79.4
+Augusta,cl+padus,Conserved lands + PAD-US 4.1 (Fee),allowed,18899,76.6,9828,85.6
+Biddeford,cl+padus,Conserved lands + PAD-US 4.1 (Fee),allowed,22552,95.2,12897,100.0
+Maine,cl+padus,Conserved lands + PAD-US 4.1 (Fee),allowed,1362359,56.8,406799,51.2
+South Portland,cl+padus,Conserved lands + PAD-US 4.1 (Fee),allowed+unknown,26498,70.2,0,
+Portland,cl+padus,Conserved lands + PAD-US 4.1 (Fee),allowed+unknown,68408,100.0,18082,100.0
+Lewiston,cl+padus,Conserved lands + PAD-US 4.1 (Fee),allowed+unknown,37121,79.3,21987,94.9
+Auburn,cl+padus,Conserved lands + PAD-US 4.1 (Fee),allowed+unknown,24061,75.5,6609,100.0
+Bangor,cl+padus,Conserved lands + PAD-US 4.1 (Fee),allowed+unknown,31753,86.4,12214,79.4
+Augusta,cl+padus,Conserved lands + PAD-US 4.1 (Fee),allowed+unknown,18899,77.6,9828,85.6
+Biddeford,cl+padus,Conserved lands + PAD-US 4.1 (Fee),allowed+unknown,22552,95.2,12897,100.0
+Maine,cl+padus,Conserved lands + PAD-US 4.1 (Fee),allowed+unknown,1362359,59.9,406799,53.8
+South Portland,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),allowed,26498,70.2,0,
+Portland,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),allowed,68408,100.0,18082,100.0
+Lewiston,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),allowed,37121,79.2,21987,94.7
+Auburn,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),allowed,24061,75.5,6609,100.0
+Bangor,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),allowed,31753,86.4,12214,79.4
+Augusta,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),allowed,18899,76.6,9828,85.6
+Biddeford,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),allowed,22552,95.2,12897,100.0
+Maine,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),allowed,1362359,57.1,406799,51.4
+South Portland,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),allowed+unknown,26498,70.2,0,
+Portland,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),allowed+unknown,68408,100.0,18082,100.0
+Lewiston,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),allowed+unknown,37121,79.3,21987,94.9
+Auburn,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),allowed+unknown,24061,75.5,6609,100.0
+Bangor,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),allowed+unknown,31753,87.8,12214,82.9
+Augusta,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),allowed+unknown,18899,77.6,9828,85.6
+Biddeford,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),allowed+unknown,22552,95.2,12897,100.0
+Maine,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),allowed+unknown,1362359,60.5,406799,54.1
+South Portland,osm,OSM parks,allowed,26498,98.6,0,
+Portland,osm,OSM parks,allowed,68408,97.3,18082,96.2
+Lewiston,osm,OSM parks,allowed,37121,83.8,21987,94.7
+Auburn,osm,OSM parks,allowed,24061,62.0,6609,100.0
+Bangor,osm,OSM parks,allowed,31753,77.6,12214,66.4
+Augusta,osm,OSM parks,allowed,18899,68.0,9828,82.7
+Biddeford,osm,OSM parks,allowed,22552,71.5,12897,100.0
+Maine,osm,OSM parks,allowed,1362359,39.8,406799,44.7
+South Portland,osm,OSM parks,allowed+unknown,26498,98.6,0,
+Portland,osm,OSM parks,allowed+unknown,68408,97.3,18082,96.2
+Lewiston,osm,OSM parks,allowed+unknown,37121,83.8,21987,94.7
+Auburn,osm,OSM parks,allowed+unknown,24061,62.0,6609,100.0
+Bangor,osm,OSM parks,allowed+unknown,31753,77.6,12214,66.4
+Augusta,osm,OSM parks,allowed+unknown,18899,68.0,9828,82.7
+Biddeford,osm,OSM parks,allowed+unknown,22552,71.5,12897,100.0
+Maine,osm,OSM parks,allowed+unknown,1362359,39.8,406799,44.7
+South Portland,cl+osm,Conserved lands + OSM parks,allowed,26498,99.2,0,
+Portland,cl+osm,Conserved lands + OSM parks,allowed,68408,99.8,18082,100.0
+Lewiston,cl+osm,Conserved lands + OSM parks,allowed,37121,87.2,21987,95.6
+Auburn,cl+osm,Conserved lands + OSM parks,allowed,24061,77.8,6609,100.0
+Bangor,cl+osm,Conserved lands + OSM parks,allowed,31753,87.3,12214,79.4
+Augusta,cl+osm,Conserved lands + OSM parks,allowed,18899,81.5,9828,90.8
+Biddeford,cl+osm,Conserved lands + OSM parks,allowed,22552,95.2,12897,100.0
+Maine,cl+osm,Conserved lands + OSM parks,allowed,1362359,62.0,406799,57.1
+South Portland,cl+osm,Conserved lands + OSM parks,allowed+unknown,26498,99.2,0,
+Portland,cl+osm,Conserved lands + OSM parks,allowed+unknown,68408,99.8,18082,100.0
+Lewiston,cl+osm,Conserved lands + OSM parks,allowed+unknown,37121,87.3,21987,95.7
+Auburn,cl+osm,Conserved lands + OSM parks,allowed+unknown,24061,77.8,6609,100.0
+Bangor,cl+osm,Conserved lands + OSM parks,allowed+unknown,31753,87.3,12214,79.4
+Augusta,cl+osm,Conserved lands + OSM parks,allowed+unknown,18899,81.5,9828,90.8
+Biddeford,cl+osm,Conserved lands + OSM parks,allowed+unknown,22552,95.2,12897,100.0
+Maine,cl+osm,Conserved lands + OSM parks,allowed+unknown,1362359,63.8,406799,59.0

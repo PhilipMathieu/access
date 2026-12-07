@@ -1,0 +1,97 @@
+{
+  "graph_path": "data/graphs/2026-12-06/maine_walk.graphml",
+  "nodes_from": "data/walk_times/2026-12-06",
+  "method": "sum of CALC_AC over parcels whose node is within t minutes (v1 AC_t); scipy.sparse.csgraph.dijkstra with limit=60 from each distinct parcel node on the reversed graph",
+  "parcel_source_nodes": 9071,
+  "target_block_nodes": 41316,
+  "agreement_with_nearest_times": {
+    "all_land_5": {
+      "blocks_disagree": 0,
+      "pop_disagree": 0
+    },
+    "all_land_10": {
+      "blocks_disagree": 0,
+      "pop_disagree": 0
+    },
+    "all_land_15": {
+      "blocks_disagree": 0,
+      "pop_disagree": 0
+    },
+    "all_land_20": {
+      "blocks_disagree": 0,
+      "pop_disagree": 0
+    },
+    "all_land_30": {
+      "blocks_disagree": 0,
+      "pop_disagree": 0
+    },
+    "all_land_45": {
+      "blocks_disagree": 0,
+      "pop_disagree": 0
+    },
+    "all_land_60": {
+      "blocks_disagree": 0,
+      "pop_disagree": 0
+    },
+    "excl_no_access_5": {
+      "blocks_disagree": 0,
+      "pop_disagree": 0
+    },
+    "excl_no_access_10": {
+      "blocks_disagree": 0,
+      "pop_disagree": 0
+    },
+    "excl_no_access_15": {
+      "blocks_disagree": 0,
+      "pop_disagree": 0
+    },
+    "excl_no_access_20": {
+      "blocks_disagree": 0,
+      "pop_disagree": 0
+    },
+    "excl_no_access_30": {
+      "blocks_disagree": 0,
+      "pop_disagree": 0
+    },
+    "excl_no_access_45": {
+      "blocks_disagree": 0,
+      "pop_disagree": 0
+    },
+    "excl_no_access_60": {
+      "blocks_disagree": 0,
+      "pop_disagree": 0
+    },
+    "allowed_only_5": {
+      "blocks_disagree": 0,
+      "pop_disagree": 0
+    },
+    "allowed_only_10": {
+      "blocks_disagree": 0,
+      "pop_disagree": 0
+    },
+    "allowed_only_15": {
+      "blocks_disagree": 0,
+      "pop_disagree": 0
+    },
+    "allowed_only_20": {
+      "blocks_disagree": 0,
+      "pop_disagree": 0
+    },
+    "allowed_only_30": {
+      "blocks_disagree": 0,
+      "pop_disagree": 0
+    },
+    "allowed_only_45": {
+      "blocks_disagree": 0,
+      "pop_disagree": 0
+    },
+    "allowed_only_60": {
+      "blocks_disagree": 0,
+      "pop_disagree": 0
+    }
+  },
+  "all_agree": true,
+  "outputs": {
+    "data/walk_times/2026-12-06-largest-split/block_acres.parquet": "68200295caecef23d52dffdcd4ee55d8e7ac36b7ffd242eef4f43e19efa1d71f"
+  }
+}

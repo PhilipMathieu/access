@@ -1,0 +1,847 @@
+{
+  "rule": "hex counts rebuild the block population 2x2 within 1 person per cell",
+  "threshold_hex": 0.5,
+  "inputs": {
+    "ejblocks": {
+      "path": "data/ejblocks/2026-12-06/ejblocks.parquet",
+      "sha256": "14a4f4ea6c8b5fe418cb8642debf984f50ae27e4d7e2f8aa0bc4492474307cf7"
+    },
+    "results_v2": {
+      "path": "results/v2/results.json",
+      "sha256": "ebe85880768a80b46b81f98c24ef02d6d6c633c661803a8a81eb374f26b795d4"
+    }
+  },
+  "block_check": {
+    "10min": 0.0,
+    "60min": 0.0
+  },
+  "reproduction": {
+    "8": {
+      "cejst2/10min": {
+        "hex": [
+          [
+            256768.0,
+            698792.0
+          ],
+          [
+            81656.0,
+            325143.0
+          ]
+        ],
+        "reference": [
+          [
+            256768.0,
+            698792.0
+          ],
+          [
+            81656.0,
+            325143.0
+          ]
+        ],
+        "max_abs_diff": 0.0,
+        "pass": true
+      },
+      "cejst2/60min": {
+        "hex": [
+          [
+            876510.0,
+            79050.0
+          ],
+          [
+            306143.0,
+            100656.0
+          ]
+        ],
+        "reference": [
+          [
+            876510.0,
+            79050.0
+          ],
+          [
+            306143.0,
+            100656.0
+          ]
+        ],
+        "max_abs_diff": 0.0,
+        "pass": true
+      },
+      "eji/10min": {
+        "hex": [
+          [
+            283234.0,
+            857270.0
+          ],
+          [
+            55190.0,
+            166665.0
+          ]
+        ],
+        "reference": [
+          [
+            283234.0,
+            857270.0
+          ],
+          [
+            55190.0,
+            166665.0
+          ]
+        ],
+        "max_abs_diff": 0.0,
+        "pass": true
+      },
+      "eji/60min": {
+        "hex": [
+          [
+            1006396.0,
+            134108.0
+          ],
+          [
+            176257.0,
+            45598.0
+          ]
+        ],
+        "reference": [
+          [
+            1006396.0,
+            134108.0
+          ],
+          [
+            176257.0,
+            45598.0
+          ]
+        ],
+        "max_abs_diff": 0.0,
+        "pass": true
+      },
+      "eji_ser/10min": {
+        "hex": [
+          [
+            304631.0,
+            987476.0
+          ],
+          [
+            33793.0,
+            36459.0
+          ]
+        ],
+        "reference": [
+          [
+            304631.0,
+            987476.0
+          ],
+          [
+            33793.0,
+            36459.0
+          ]
+        ],
+        "max_abs_diff": 0.0,
+        "pass": true
+      },
+      "eji_ser/60min": {
+        "hex": [
+          [
+            1114923.0,
+            177184.0
+          ],
+          [
+            67730.0,
+            2522.0
+          ]
+        ],
+        "reference": [
+          [
+            1114923.0,
+            177184.0
+          ],
+          [
+            67730.0,
+            2522.0
+          ]
+        ],
+        "max_abs_diff": 0.0,
+        "pass": true
+      },
+      "eji_q75/10min": {
+        "hex": [
+          [
+            316602.0,
+            948852.0
+          ],
+          [
+            21822.0,
+            75083.0
+          ]
+        ],
+        "reference": [
+          [
+            316602.0,
+            948852.0
+          ],
+          [
+            21822.0,
+            75083.0
+          ]
+        ],
+        "max_abs_diff": 0.0,
+        "pass": true
+      },
+      "eji_q75/60min": {
+        "hex": [
+          [
+            1109096.0,
+            156358.0
+          ],
+          [
+            73557.0,
+            23348.0
+          ]
+        ],
+        "reference": [
+          [
+            1109096.0,
+            156358.0
+          ],
+          [
+            73557.0,
+            23348.0
+          ]
+        ],
+        "max_abs_diff": 0.0,
+        "pass": true
+      }
+    },
+    "9": {
+      "cejst2/10min": {
+        "hex": [
+          [
+            256768.0,
+            698792.0
+          ],
+          [
+            81656.0,
+            325143.0
+          ]
+        ],
+        "reference": [
+          [
+            256768.0,
+            698792.0
+          ],
+          [
+            81656.0,
+            325143.0
+          ]
+        ],
+        "max_abs_diff": 0.0,
+        "pass": true
+      },
+      "cejst2/60min": {
+        "hex": [
+          [
+            876510.0,
+            79050.0
+          ],
+          [
+            306143.0,
+            100656.0
+          ]
+        ],
+        "reference": [
+          [
+            876510.0,
+            79050.0
+          ],
+          [
+            306143.0,
+            100656.0
+          ]
+        ],
+        "max_abs_diff": 0.0,
+        "pass": true
+      },
+      "eji/10min": {
+        "hex": [
+          [
+            283234.0,
+            857270.0
+          ],
+          [
+            55190.0,
+            166665.0
+          ]
+        ],
+        "reference": [
+          [
+            283234.0,
+            857270.0
+          ],
+          [
+            55190.0,
+            166665.0
+          ]
+        ],
+        "max_abs_diff": 0.0,
+        "pass": true
+      },
+      "eji/60min": {
+        "hex": [
+          [
+            1006396.0,
+            134108.0
+          ],
+          [
+            176257.0,
+            45598.0
+          ]
+        ],
+        "reference": [
+          [
+            1006396.0,
+            134108.0
+          ],
+          [
+            176257.0,
+            45598.0
+          ]
+        ],
+        "max_abs_diff": 0.0,
+        "pass": true
+      },
+      "eji_ser/10min": {
+        "hex": [
+          [
+            304631.0,
+            987476.0
+          ],
+          [
+            33793.0,
+            36459.0
+          ]
+        ],
+        "reference": [
+          [
+            304631.0,
+            987476.0
+          ],
+          [
+            33793.0,
+            36459.0
+          ]
+        ],
+        "max_abs_diff": 0.0,
+        "pass": true
+      },
+      "eji_ser/60min": {
+        "hex": [
+          [
+            1114923.0,
+            177184.0
+          ],
+          [
+            67730.0,
+            2522.0
+          ]
+        ],
+        "reference": [
+          [
+            1114923.0,
+            177184.0
+          ],
+          [
+            67730.0,
+            2522.0
+          ]
+        ],
+        "max_abs_diff": 0.0,
+        "pass": true
+      },
+      "eji_q75/10min": {
+        "hex": [
+          [
+            316602.0,
+            948852.0
+          ],
+          [
+            21822.0,
+            75083.0
+          ]
+        ],
+        "reference": [
+          [
+            316602.0,
+            948852.0
+          ],
+          [
+            21822.0,
+            75083.0
+          ]
+        ],
+        "max_abs_diff": 0.0,
+        "pass": true
+      },
+      "eji_q75/60min": {
+        "hex": [
+          [
+            1109096.0,
+            156358.0
+          ],
+          [
+            73557.0,
+            23348.0
+          ]
+        ],
+        "reference": [
+          [
+            1109096.0,
+            156358.0
+          ],
+          [
+            73557.0,
+            23348.0
+          ]
+        ],
+        "max_abs_diff": 0.0,
+        "pass": true
+      }
+    }
+  },
+  "hex_classified": {
+    "8": {
+      "cejst2/10min": {
+        "counts": {
+          "not_disadvantaged": {
+            "access": 259814,
+            "no_access": 697433,
+            "total": 957247
+          },
+          "disadvantaged": {
+            "access": 78610,
+            "no_access": 326502,
+            "total": 405112
+          },
+          "total": 1362359
+        },
+        "share_with_access": {
+          "not_disadvantaged": 0.2714179307952911,
+          "disadvantaged": 0.19404510357629495
+        },
+        "risk_ratio": {
+          "estimate": 1.3987363030192337,
+          "ci95": [
+            1.3888652003075568,
+            1.4086775627689896
+          ]
+        },
+        "block_rr": 1.3386736391843101
+      },
+      "cejst2/60min": {
+        "counts": {
+          "not_disadvantaged": {
+            "access": 878124,
+            "no_access": 79122,
+            "total": 957246
+          },
+          "disadvantaged": {
+            "access": 304529,
+            "no_access": 100584,
+            "total": 405113
+          },
+          "total": 1362359
+        },
+        "share_with_access": {
+          "not_disadvantaged": 0.9173441309757366,
+          "disadvantaged": 0.7517137193819996
+        },
+        "risk_ratio": {
+          "estimate": 1.2203370875416581,
+          "ci95": [
+            1.2180582720080342,
+            1.2226201664183058
+          ]
+        },
+        "block_rr": 1.2188617728232989
+      },
+      "eji/10min": {
+        "counts": {
+          "not_disadvantaged": {
+            "access": 285020,
+            "no_access": 855664,
+            "total": 1140684
+          },
+          "disadvantaged": {
+            "access": 53404,
+            "no_access": 168271,
+            "total": 221675
+          },
+          "total": 1362359
+        },
+        "share_with_access": {
+          "not_disadvantaged": 0.24986762328567771,
+          "disadvantaged": 0.24091124393819782
+        },
+        "risk_ratio": {
+          "estimate": 1.0371770914510636,
+          "ci95": [
+            1.0288670542980018,
+            1.0455542477884716
+          ]
+        },
+        "block_rr": 0.9982915610749328
+      },
+      "eji/60min": {
+        "counts": {
+          "not_disadvantaged": {
+            "access": 1006466,
+            "no_access": 134217,
+            "total": 1140683
+          },
+          "disadvantaged": {
+            "access": 176187,
+            "no_access": 45489,
+            "total": 221676
+          },
+          "total": 1362359
+        },
+        "share_with_access": {
+          "not_disadvantaged": 0.8823362844892052,
+          "disadvantaged": 0.794795106371461
+        },
+        "risk_ratio": {
+          "estimate": 1.1101430763928612,
+          "ci95": [
+            1.1076825796849294,
+            1.112609038605226
+          ]
+        },
+        "block_rr": 1.1106953054569897
+      },
+      "eji_ser/10min": {
+        "counts": {
+          "not_disadvantaged": {
+            "access": 305218,
+            "no_access": 989263,
+            "total": 1294481
+          },
+          "disadvantaged": {
+            "access": 33206,
+            "no_access": 34672,
+            "total": 67878
+          },
+          "total": 1362359
+        },
+        "share_with_access": {
+          "not_disadvantaged": 0.23578407099061321,
+          "disadvantaged": 0.48920121394266186
+        },
+        "risk_ratio": {
+          "estimate": 0.48197768989642964,
+          "ci95": [
+            0.4779990032760442,
+            0.4859894936302708
+          ]
+        },
+        "block_rr": 0.49012579661487093
+      },
+      "eji_ser/60min": {
+        "counts": {
+          "not_disadvantaged": {
+            "access": 1117333,
+            "no_access": 177148,
+            "total": 1294481
+          },
+          "disadvantaged": {
+            "access": 65320,
+            "no_access": 2558,
+            "total": 67878
+          },
+          "total": 1362359
+        },
+        "share_with_access": {
+          "not_disadvantaged": 0.8631513324645167,
+          "disadvantaged": 0.9623147411532456
+        },
+        "risk_ratio": {
+          "estimate": 0.8969532477805643,
+          "ci95": [
+            0.8954842260918894,
+            0.8984246793662077
+          ]
+        },
+        "block_rr": 0.8950020137547156
+      },
+      "eji_q75/10min": {
+        "counts": {
+          "not_disadvantaged": {
+            "access": 321665,
+            "no_access": 951177,
+            "total": 1272842
+          },
+          "disadvantaged": {
+            "access": 16759,
+            "no_access": 72758,
+            "total": 89517
+          },
+          "total": 1362359
+        },
+        "share_with_access": {
+          "not_disadvantaged": 0.2527140053518033,
+          "disadvantaged": 0.1872158360981713
+        },
+        "risk_ratio": {
+          "estimate": 1.3498537870444163,
+          "ci95": [
+            1.3311241987879647,
+            1.3688469100458418
+          ]
+        },
+        "block_rr": 1.1110124496615579
+      },
+      "eji_q75/60min": {
+        "counts": {
+          "not_disadvantaged": {
+            "access": 1116429,
+            "no_access": 156413,
+            "total": 1272842
+          },
+          "disadvantaged": {
+            "access": 66224,
+            "no_access": 23293,
+            "total": 89517
+          },
+          "total": 1362359
+        },
+        "share_with_access": {
+          "not_disadvantaged": 0.8771151486201744,
+          "disadvantaged": 0.7397924416591262
+        },
+        "risk_ratio": {
+          "estimate": 1.18562329003129,
+          "ci95": [
+            1.1809621589247845,
+            1.1903028181228537
+          ]
+        },
+        "block_rr": 1.1546356264931894
+      }
+    },
+    "9": {
+      "cejst2/10min": {
+        "counts": {
+          "not_disadvantaged": {
+            "access": 257053,
+            "no_access": 698922,
+            "total": 955975
+          },
+          "disadvantaged": {
+            "access": 81371,
+            "no_access": 325013,
+            "total": 406384
+          },
+          "total": 1362359
+        },
+        "share_with_access": {
+          "not_disadvantaged": 0.26889092287978245,
+          "disadvantaged": 0.20023180046458522
+        },
+        "risk_ratio": {
+          "estimate": 1.3428981922746126,
+          "ci95": [
+            1.3335610434988723,
+            1.3523007166457823
+          ]
+        },
+        "block_rr": 1.3386736391843101
+      },
+      "cejst2/60min": {
+        "counts": {
+          "not_disadvantaged": {
+            "access": 876915,
+            "no_access": 79059,
+            "total": 955974
+          },
+          "disadvantaged": {
+            "access": 305738,
+            "no_access": 100647,
+            "total": 406385
+          },
+          "total": 1362359
+        },
+        "share_with_access": {
+          "not_disadvantaged": 0.917300052093467,
+          "disadvantaged": 0.7523358391672921
+        },
+        "risk_ratio": {
+          "estimate": 1.2192693798939078,
+          "ci95": [
+            1.216998918647033,
+            1.2215440769656423
+          ]
+        },
+        "block_rr": 1.2188617728232989
+      },
+      "eji/10min": {
+        "counts": {
+          "not_disadvantaged": {
+            "access": 283944,
+            "no_access": 855060,
+            "total": 1139004
+          },
+          "disadvantaged": {
+            "access": 54480,
+            "no_access": 168875,
+            "total": 223355
+          },
+          "total": 1362359
+        },
+        "share_with_access": {
+          "not_disadvantaged": 0.249291486245878,
+          "disadvantaged": 0.2439166349533254
+        },
+        "risk_ratio": {
+          "estimate": 1.0220356077541866,
+          "ci95": [
+            1.0139256761415387,
+            1.030210407031506
+          ]
+        },
+        "block_rr": 0.9982915610749328
+      },
+      "eji/60min": {
+        "counts": {
+          "not_disadvantaged": {
+            "access": 1004914,
+            "no_access": 134090,
+            "total": 1139004
+          },
+          "disadvantaged": {
+            "access": 177739,
+            "no_access": 45616,
+            "total": 223355
+          },
+          "total": 1362359
+        },
+        "share_with_access": {
+          "not_disadvantaged": 0.8822743379303322,
+          "disadvantaged": 0.7957690671800497
+        },
+        "risk_ratio": {
+          "estimate": 1.1087065008154053,
+          "ci95": [
+            1.1062639874266427,
+            1.111154407014313
+          ]
+        },
+        "block_rr": 1.1106953054569897
+      },
+      "eji_ser/10min": {
+        "counts": {
+          "not_disadvantaged": {
+            "access": 304841,
+            "no_access": 987834,
+            "total": 1292675
+          },
+          "disadvantaged": {
+            "access": 33583,
+            "no_access": 36101,
+            "total": 69684
+          },
+          "total": 1362359
+        },
+        "share_with_access": {
+          "not_disadvantaged": 0.23582184230374997,
+          "disadvantaged": 0.48193272487228056
+        },
+        "risk_ratio": {
+          "estimate": 0.48932523178675263,
+          "ci95": [
+            0.4852806415719554,
+            0.49340353179461444
+          ]
+        },
+        "block_rr": 0.49012579661487093
+      },
+      "eji_ser/60min": {
+        "counts": {
+          "not_disadvantaged": {
+            "access": 1115489,
+            "no_access": 177186,
+            "total": 1292675
+          },
+          "disadvantaged": {
+            "access": 67164,
+            "no_access": 2520,
+            "total": 69684
+          },
+          "total": 1362359
+        },
+        "share_with_access": {
+          "not_disadvantaged": 0.8629307443866401,
+          "disadvantaged": 0.9638367487515068
+        },
+        "risk_ratio": {
+          "estimate": 0.8953079922553544,
+          "ci95": [
+            0.8938821314849086,
+            0.8967361274631842
+          ]
+        },
+        "block_rr": 0.8950020137547156
+      },
+      "eji_q75/10min": {
+        "counts": {
+          "not_disadvantaged": {
+            "access": 317082,
+            "no_access": 947883,
+            "total": 1264965
+          },
+          "disadvantaged": {
+            "access": 21342,
+            "no_access": 76052,
+            "total": 97394
+          },
+          "total": 1362359
+        },
+        "share_with_access": {
+          "not_disadvantaged": 0.25066464289525797,
+          "disadvantaged": 0.21913054192250037
+        },
+        "risk_ratio": {
+          "estimate": 1.1439055491585022,
+          "ci95": [
+            1.1299981003468675,
+            1.1579841638618218
+          ]
+        },
+        "block_rr": 1.1110124496615579
+      },
+      "eji_q75/60min": {
+        "counts": {
+          "not_disadvantaged": {
+            "access": 1108595,
+            "no_access": 156371,
+            "total": 1264966
+          },
+          "disadvantaged": {
+            "access": 74058,
+            "no_access": 23335,
+            "total": 97393
+          },
+          "total": 1362359
+        },
+        "share_with_access": {
+          "not_disadvantaged": 0.8763832387589864,
+          "disadvantaged": 0.7604037251137146
+        },
+        "risk_ratio": {
+          "estimate": 1.152523600049339,
+          "ci95": [
+            1.148398525578764,
+            1.1566634918842773
+          ]
+        },
+        "block_rr": 1.1546356264931894
+      }
+    }
+  },
+  "passed": true
+}

@@ -1,0 +1,59 @@
+{
+  "snap_crs": "EPSG:26919",
+  "graph_nodes": 367595,
+  "blocks": {
+    "total": 47138,
+    "snapped": 47138,
+    "point_method": {
+      "centroid": 44055,
+      "representative_point": 3083
+    },
+    "distinct_nodes": 41316,
+    "snap_m": {
+      "n": 47138,
+      "mean_m": 443.0788974643294,
+      "median_m": 216.9348547421667,
+      "p90_m": 832.8281478328278,
+      "p95_m": 1136.760979666373,
+      "p99_m": 3975.557989793693,
+      "max_m": 31763.608010710475,
+      "n_over_500m": 11488,
+      "n_over_1000m": 3118
+    },
+    "population_snapped_over_500m": 205409,
+    "population_snapped_over_1000m": 28569
+  },
+  "parcels": {
+    "total": 12851,
+    "with_geometry": 12849,
+    "without_geometry": [
+      {
+        "OBJECTID": "61733",
+        "CL_UNIQUEID": "28015"
+      },
+      {
+        "OBJECTID": "76162",
+        "CL_UNIQUEID": "28451"
+      }
+    ],
+    "snapped": 12849,
+    "point": "centroid (find_centroids.py method)",
+    "centroid_outside_parcel": 882,
+    "distinct_nodes": 9071,
+    "snap_m": {
+      "n": 12849,
+      "mean_m": 928.4510771489379,
+      "median_m": 285.82344766492486,
+      "p90_m": 1437.7573357918513,
+      "p95_m": 4062.6915473358963,
+      "p99_m": 13217.834742431603,
+      "max_m": 31497.900116211662,
+      "n_over_500m": 4076,
+      "n_over_1000m": 1828
+    }
+  },
+  "outputs": {
+    "data/walk_times/2026-12-06/block_nodes.parquet": "f87acad60a6ea768764949ce3358e1adf96ae5d2101b9879e7db95a3836e4a8f",
+    "data/walk_times/2026-12-06/parcel_nodes.parquet": "1339b6d9f75ca37b06e6e0ab3b85fd92550c0df1b74f822fa1bdd7e940a1cfff"
+  }
+}

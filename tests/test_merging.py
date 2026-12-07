@@ -1,5 +1,6 @@
 """Tests for merging module."""
 
+import json
 from unittest.mock import MagicMock, patch
 
 import geopandas as gpd
@@ -50,10 +51,16 @@ class TestBlocks:
         trip_times = [5, 10, 15, 20]
         result = create_trip_time_columns(sample_merged_blocks_gdf, trip_times)
 
-        # Check that AC_5 has value only where trip_time == 5
-        ac_5_values = result["AC_5"].dropna()
-        assert len(ac_5_values) > 0
-        assert all(result.loc[result["AC_5"].notna(), "trip_time"] == 5)
+        # AC_* columns are cumulative: AC_t holds the parcel's acres when
+        # trip_time <= t and 0.0 otherwise (never NaN).
+        for t in trip_times:
+            col = f"AC_{t}"
+            assert result[col].notna().all()
+            within = result["trip_time"] <= t
+            assert (result.loc[within, col] == result.loc[within, "CALC_AC"]).all()
+            assert (result.loc[~within, col] == 0.0).all()
+        # e.g. AC_5 is nonzero only where trip_time == 5
+        assert set(result.loc[result["AC_5"] > 0, "trip_time"]) == {5}
 
     def test_dissolve_blocks(self, sample_merged_blocks_gdf):
         """Test dissolving blocks."""
@@ -139,7 +146,7 @@ class TestAnalysis:
     """Tests for analysis merging functions."""
 
     @patch("merging.analysis.Census")
-    def test_fetch_census_data(self, mock_census_class, mock_census_api):
+    def test_fetch_census_data(self, mock_census_class, mock_census_api, tmp_path):
         """Test fetching census data."""
         mock_census_instance = MagicMock()
         # Use get method instead of state_county_block (which doesn't exist)
@@ -158,6 +165,7 @@ class TestAnalysis:
             api_key="test_key",
             state_fips="23",
             fields=["P1_001N", "P1_003N"],
+            cache_dir=tmp_path,  # never write mock rows into the real data/cache
         )
 
         assert isinstance(result, pd.DataFrame)
@@ -278,8 +286,10 @@ class TestAnalysis:
                 "TC": [1, 0],
                 "CC": [1, 0],
             },
-            index=["230010001001", "230010001002"],
+            index=pd.Index(["230010001001", "230010001002"], name="GEOID20"),
         )
+        # process_cejst_data returns a frame indexed by GEOID20 (groupby key),
+        # which create_ejblocks merges on by index level name.
         mock_process_cejst.return_value = cejst_block
 
         output_path = temp_dir / "ejblocks.parquet"
@@ -295,3 +305,49 @@ class TestAnalysis:
 
         assert isinstance(result, gpd.GeoDataFrame)
         assert output_path.exists()
+
+
+@patch("merging.analysis.process_cejst_data")
+@patch("merging.analysis.gpd.read_parquet")
+def test_create_ejblocks_without_output_path_writes_nothing(
+    mock_read_parquet, mock_process_cejst, tmp_path, monkeypatch
+):
+    """output_path=None returns the table and writes no file (S5 fix)."""
+    from shapely.geometry import box
+
+    blocks = gpd.GeoDataFrame(
+        {
+            "GEOID20": ["230010001001001", "230010001001002"],
+            "ALAND20": [100.0, 200.0],
+            "AC_10": [0.0, 5.0],
+        },
+        geometry=[box(0, 0, 1, 1), box(1, 0, 2, 1)],
+        crs="EPSG:4269",
+    )
+    mock_read_parquet.return_value = blocks
+    mock_process_cejst.return_value = pd.DataFrame(
+        {"TC": [1, 0], "CC": [1, 0], "DISADV": [True, False]},
+        index=pd.Index(blocks["GEOID20"], name="GEOID20"),
+    )
+    pl = tmp_path / "pl.json"
+    pl.write_text(
+        json.dumps(
+            [
+                ["GEO_ID", "P1_001N", "P1_003N", "P2_001N", "P2_002N", "P3_001N"],
+                ["1000000US230010001001001", "10", "8", "10", "1", "7"],
+                ["1000000US230010001001002", "5", "5", "5", "0", "5"],
+            ]
+        )
+    )
+    monkeypatch.chdir(tmp_path)
+    result = create_ejblocks(
+        blocks_path="blocks.parquet",
+        cejst_path="cejst.shp",
+        relationship_file_path="relationship.txt",
+        output_path=None,
+        state_fips="23",
+        census_path=pl,
+    )
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["pl.json"]
+    assert result.loc["230010001001001", "POP_U18"] == 3
+    assert result["DISADV"].tolist() == [True, False]

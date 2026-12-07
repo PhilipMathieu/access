@@ -45,11 +45,11 @@ def test_imports():
         return False
 
     try:
-        from walk_times.calculate import calculate_walk_times, get_rustworkx_graph  # noqa: F401
+        from walk_times.multisource import ReverseTimeGraph  # noqa: F401
 
-        print("✓ walk_times.calculate imported")
+        print("✓ walk_times.multisource imported")
     except ImportError as e:
-        print(f"✗ walk_times.calculate import failed: {e}")
+        print(f"✗ walk_times.multisource import failed: {e}")
         return False
 
     try:

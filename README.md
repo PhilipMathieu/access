@@ -1,23 +1,24 @@
 [![pages-build-deployment](https://github.com/PhilipMathieu/access/actions/workflows/pages/pages-build-deployment/badge.svg?branch=main)](https://github.com/PhilipMathieu/access/actions/workflows/pages/pages-build-deployment)
 # access
 
-This project analyzes spatial accessibility to conservation lands, with a focus on demographic disparities in access.
+Walking access to conserved land in Maine, and how it differs for residents of disadvantaged census tracts.
+
+**Results:** start with [results/v2/NOTE.md](results/v2/NOTE.md). The web map is in [docs/](docs/) (published at https://philipmathieu.github.io/access/).
+
+In short (v2, December 2026):
+
+- **Disadvantaged tracts:** residents of CEJST 2.0 disadvantaged tracts are less likely to live within a walk of permanently conserved land. Risk ratio (others over flagged) 1.339 at 10 minutes, 1.219 at 60 minutes.
+- **Public parks:** adding them (PAD-US 4.1 open-access land and OpenStreetMap parks) removes the 10-minute gap and narrows the 60-minute one. Much of that access depends on land that isn't conserved.
 
 ## Documentation
 
-I am in the process of a major overhaul of this repo which will eventually include adding better documentation. For now, the best starting point is the [notebooks/](notebooks/) subdirectory, which contains a sequence of Jupyter notebooks that demonstrate the analysis workflow and show how to use the Python modules.
+- [results/v2/NOTE.md](results/v2/NOTE.md): plain-language write-up of the v2 results, limitations and data licences.
+- [DATA_DICTIONARY.md](DATA_DICTIONARY.md): inputs, intermediate files, results and web-map tile columns.
+- [HOW_ITS_MADE.md](HOW_ITS_MADE.md): methods, algorithms and design decisions.
+- [DEVELOPMENT.md](DEVELOPMENT.md) and [TROUBLESHOOTING.md](TROUBLESHOOTING.md): working on the code.
+- `results/S*/REPORT.md`: one report per refresh session, with its gates.
 
-**Note:** Core data processing logic has been migrated to standalone Python modules in `src/` for better maintainability and to support expansion to all of New England. The notebooks have been updated to show both the original implementation and examples using the new modules.
-
-### For Researchers and Graduate Students
-
-If you're interested in understanding how the pipeline works under the hood, see **[HOW_ITS_MADE.md](HOW_ITS_MADE.md)**. This document provides:
-- Detailed walkthrough of each pipeline step
-- Algorithm explanations and design decisions
-- Performance considerations and optimization strategies
-- Guidance for extending the pipeline to new regions
-
-This documentation is designed to help other researchers understand the methodology and adapt this approach for their own work.
+The `notebooks/` directory holds the original 2023 (v1) notebook sequence. It documents v1 and is not rerun for v2.
 
 For questions, please contact Philip Mathieu (mathieu.p@northeastern.edu).
 
@@ -29,59 +30,96 @@ If you're curious about work in progress on this project, see [BACKLOG.md](BACKL
 
 ```mermaid
 graph TD
-    %% Data Sources
-    TIGER["TIGER/Line Blocks 2020 (shapefile)<br/>───────────<br/>GEOID20 (block)<br/>ALAND20<br/>AWATER20<br/>...<br/>geometry<br/>osmid"]
-    CONSERVED["Maine Conserved<br/>Lands (shapefile)<br/>───────────<br/>CALC_AREA<br/>...<br/>geometry<br/>osmid"]
-    REDISTRICT["P.L. 94-171 Redistricting Data<br/>(block level)<br/>───────────<br/>GEOID20 (block)<br/>P1_001N - Population<br/>..."]
-    RELATIONSHIP["Relationship File 2020 (block level)<br/>───────────<br/>GEOID10 (tract)<br/>GEOID20 (block)<br/>ALAND_2020<br/>AWATER_2020<br/>ALAND_INT<br/>AWATER_INT<br/>..."]
-    CEJST["CEJST 1.0 (shapefile, tract level)<br/>───────────<br/>GEOID10 (tract)<br/>Basic Demographics<br/>Total Threshold Criteria Exceeded<br/>Total Categories Exceeded<br/>..."]
+    MANIFEST["data/manifest.toml<br/>pinned inputs + SHA-256"]
+    FETCH["fetch_inputs.py<br/>verify / fetch"]
+    OSM["Geofabrik OSM extract"]
+    CL["Maine Conserved Lands<br/>snapshot"]
+    CENSUS["TIGER 2020 blocks<br/>P.L. 94-171 residents"]
+    EQ["CEJST 2.0, EJI 2024"]
+    PARKS["PAD-US 4.1 OA<br/>OSM parks"]
+    WALK["walk_times.rebuild<br/>graph, snap, times, acres<br/>(min100)"]
+    EJ["remerge_v2.py<br/>ejblocks + v2 results/grid"]
+    HEX["hex_figures.py<br/>land crosswalk, H3 res 8/9"]
+    EQC["equity_comparison.py<br/>layer comparison, density"]
+    PS["park_sensitivity.py<br/>v2-padus, v2-padus-osm,<br/>permanence"]
+    TILES["web_tiles.py<br/>docs/data/*.pmtiles"]
+    MAP["docs/ web map"]
 
-    %% Processing nodes
-    OSM["OpenStreetMap<br/>Network (graphml)<br/>───────────<br/>Nodes (lat/lon)<br/>Edges (distance,<br/>walking time)<br/>..."]
-    EGO["Ego Graph Analysis<br/>to find Conserved<br/>Lands within Certain<br/>Walk Times<br/>(isochrones) of each<br/>Census Block"]
-    WALK1["Blocks with Walk Times to<br/>Conserved Land (csv)<br/>───────────<br/>GEOID20 (block)<br/>block_osmid<br/>land_osmid<br/>trip_time"]
-    JOIN1["Join on<br/>GEOID20"]
-    WALK2["Blocks with Walk Times and<br/>Demographics<br/>───────────<br/>GEOID20 (block)<br/>block_osmid<br/>land_osmid<br/>trip_time<br/>population<br/>population density"]
-    JOIN2["Join on GEOID20,<br/>weighting CEJST<br/>variables by the area<br/>within each tract using the<br/>Relationship File"]
-    FINAL["Blocks with Walk Times,<br/>Demographics, Equity Statistics<br/>───────────<br/>GEOID20 (block)<br/>block_osmid<br/>land_osmid<br/>trip_time<br/>population<br/>Total Threshold Criteria Exceeded<br/>Total Categories Exceeded"]
-
-    %% Connections
-    TIGER --> OSM
-    CONSERVED --> OSM
-    OSM --> EGO
-    TIGER --> EGO
-    CONSERVED --> EGO
-    EGO --> WALK1
-    WALK1 --> JOIN1
-    REDISTRICT --> JOIN1
-    JOIN1 --> WALK2
-    WALK2 --> JOIN2
-    RELATIONSHIP --> JOIN2
-    CEJST --> JOIN2
-    JOIN2 --> FINAL
-
-    %% Styling
-    classDef censusData fill:#FFE680,stroke:#333,stroke-width:2px
-    classDef externalData fill:#90EE90,stroke:#333,stroke-width:2px
-    classDef generatedData fill:#FFB6C1,stroke:#333,stroke-width:2px
-    classDef processNode fill:#E8E8E8,stroke:#333,stroke-width:2px
-
-    class TIGER,REDISTRICT,RELATIONSHIP,CEJST censusData
-    class CONSERVED,OSM externalData
-    class WALK1,WALK2,FINAL generatedData
-    class EGO,JOIN1,JOIN2 processNode
+    MANIFEST --> FETCH
+    FETCH --> OSM & CL & CENSUS & EQ & PARKS
+    OSM --> WALK
+    CL --> WALK
+    CENSUS --> WALK
+    WALK --> EJ
+    CENSUS --> EJ
+    EQ --> EJ
+    EJ --> HEX
+    EJ --> EQC
+    EJ --> PS
+    PARKS --> PS
+    HEX --> TILES
+    PS --> TILES
+    EQC --> TILES
+    TILES --> MAP
 ```
 
 ## Data Files
 
-For information about data files, their sources, processing workflows, and how to update them (especially for webmap updates), see **[DATA_DICTIONARY.md](DATA_DICTIONARY.md)**.
+See **[DATA_DICTIONARY.md](DATA_DICTIONARY.md)**: the pinned inputs in `data/manifest.toml`, intermediate files under `data/`, committed results under `results/`, and the columns of every web-map tileset.
 
-The data dictionary includes:
-- Webmap file locations and update procedures
-- Raw data source information
-- Processing workflows
-- File naming conventions
-- Troubleshooting guides
+## Reproduce v2
+
+Run from the repository root, in this order. Every script reads downloaded data, so each runs with `python -I`. Each stage reads the previous stage's files under `data/` (gitignored) and writes small summaries to `results/`.
+
+```bash
+# 1. Inputs: check and download everything pinned in data/manifest.toml
+uv run python -I src/fetch_inputs.py verify
+uv run python -I src/fetch_inputs.py fetch
+
+# 2. Walk network and walk times (v2 headline: all components, snap to >= 100 nodes)
+uv run python -I -m walk_times.rebuild polygon
+uv run python -I -m walk_times.rebuild --retain-all graph
+uv run python -I -m walk_times.rebuild --min-component-nodes 100 snap
+uv run python -I -m walk_times.rebuild --min-component-nodes 100 times
+uv run python -I -m walk_times.rebuild --min-component-nodes 100 acres
+
+# 3. Blocks with equity flags, and the v2 results and grid
+uv run python -I src/remerge_v2.py ejblocks
+uv run python -I src/remerge_v2.py results
+
+# 4. H3 hexes and figures
+uv run python -I src/visualization/hex_figures.py crosswalk
+uv run python -I src/visualization/hex_figures.py hexes
+uv run python -I src/visualization/hex_figures.py figures
+
+# 5. Equity-layer comparison and density adjustment
+uv run python -I src/analysis/equity_comparison.py tables
+uv run python -I src/analysis/equity_comparison.py figures
+
+# 6. Park sources (S7e comparison; optional, see below)
+uv run python -I src/analysis/park_sources.py --out results/S7e
+
+# 7. Park sensitivity runs and the permanence table
+uv run python -I src/analysis/park_sensitivity.py destinations
+uv run python -I src/analysis/park_sensitivity.py times
+uv run python -I src/analysis/park_sensitivity.py results
+uv run python -I src/analysis/park_sensitivity.py delta
+uv run python -I src/analysis/park_sensitivity.py figures
+uv run python -I src/analysis/park_sensitivity.py permanence
+
+# 8. Web-map tiles (needs tippecanoe and tile-join on PATH)
+uv run python -I src/visualization/web_tiles.py all
+
+# Tests
+uv run pytest
+```
+
+Manual inputs and caveats:
+
+- **Snapshots that can't be fetched again:** the conserved-lands snapshot and the Geofabrik extract are committed under `data/raw/` (manifest `refetchable = false`). PAD-US 4.1 Maine Fee and CEJST 1.0 also can't be fetched again: CEJST 1.0 is tracked at `archived/cejst-me.zip`, and the PAD-US snapshot and its metadata are attached to the GitHub release [`inputs-2026-12-06`](https://github.com/PhilipMathieu/access/releases/tag/inputs-2026-12-06).
+- **Census residents:** these come from `fetch_inputs.py census`, which needs a Census API key in the environment. The pinned pull is in the manifest.
+- **ParkServe:** step 6 compares park sources and reads TPL ParkServe, which tpl.org lets you download only by hand. Its licence forbids redistribution, so it is excluded from every result, tile and map. Steps 7 and 8 don't need it. Skip step 6 if you don't have the file. If you do run it, write to a scratch folder (for example `--out /tmp/park_sources`), not `results/S7e`: its output then contains ParkServe-derived content that must not be committed or published.
+- **Reproducibility:** v2 `results.json`, `grid.json` and `grid.csv` are byte-identical on a rerun. So are the tilesets.
 
 ## Environment Setup
 
@@ -94,191 +132,39 @@ This project uses `uv` for Python environment and package management.
    curl -LsSf https://astral.sh/uv/install.sh | sh
    ```
 
-2. Install Python 3.10 (if needed):
+2. Install Python 3.13 (if needed):
    ```bash
-   uv python install 3.10
+   uv python install 3.13
    ```
+
+3. For the web tiles only: `brew install tippecanoe` (provides `tippecanoe` and `tile-join`).
 
 ### Setup
 
-1. Create virtual environment and install dependencies:
-   ```bash
-   uv venv
-   source .venv/bin/activate  # or `.venv\Scripts\activate` on Windows
-   uv pip install -e .
-   ```
-
-2. Set up Jupyter kernel (for notebooks):
-   ```bash
-   # Make sure the venv is activated first
-   source .venv/bin/activate  # or `.venv\Scripts\activate` on Windows
-
-   # Register the kernel using the venv python
-   .venv/bin/python -m ipykernel install --user --name access --display-name "Python 3 (access)"
-   ```
-
-The notebooks in the `notebooks/` directory should use the "Python 3 (access)" kernel, which will use the Python interpreter from `.venv/bin/python`.
+```bash
+uv sync
+```
 
 ### Census API Key
 
-The project uses the U.S. Census Bureau API to fetch demographic data. You'll need a free API key to access this data.
+Only `fetch_inputs.py census` (a new 2020 P.L. 94-171 pull) needs a key. Request one at https://api.census.gov/data/key_signup.html and set `CENSUS_API_KEY` in your environment or in a `.env` file. Never commit it.
 
-**Getting an API Key:**
+## Modules
 
-1. Visit the [Census API Key Request Page](https://api.census.gov/data/key_signup.html)
-2. Fill out the form with your name and email address
-3. Submit the form
-4. Check your email for your API key and activation link
-5. Click the activation link to activate your key
-
-**Setting Up Your API Key:**
-
-Create a `.env` file in the project root and add your API key:
-
-```bash
-CENSUS_API_KEY=your_api_key_here
-```
-
-Alternatively, you can pass the API key as a command-line argument when running the pipeline:
-
-```bash
-python src/run_pipeline.py --census-api-key your_api_key_here
-```
-
-**Important:** The project uses caching to reduce API key dependency. After the first successful run with an API key, census data is cached locally in `data/cache/census/`. Subsequent runs will automatically use the cached data and **won't require an API key** unless you want to refresh the cache.
-
-To force a refresh of the cached data, use the `refresh_cache=True` parameter or delete the cache files in `data/cache/census/`.
-
-## Using the Modules
-
-The project includes several Python modules for data processing:
-
-### Walk Times (`src/walk_times/`)
-
-Calculate walk times from geographic units to conserved lands:
-
-```python
-from walk_times.calculate import process_walk_times
-from config.defaults import DEFAULT_TRIP_TIMES, DEFAULT_TRAVEL_SPEED
-
-df = process_walk_times(
-    geography_type="blocks",
-    graph_path="data/graphs/maine_walk.graphml",
-    geography_path="data/blocks/tl_2020_23_tabblock20_with_nodes.shp.zip",
-    conserved_lands_path="data/conserved_lands/Maine_Conserved_Lands_with_nodes.shp.zip",
-    output_path="data/walk_times/walk_times_block_df.csv",
-    trip_times=DEFAULT_TRIP_TIMES,
-    travel_speed=DEFAULT_TRAVEL_SPEED,
-)
-```
-
-### Merging (`src/merging/`)
-
-Merge walk times with blocks and add census/CEJST data:
-
-```python
-from merging.blocks import merge_walk_times, dissolve_blocks
-from merging.analysis import create_ejblocks
-
-# Merge walk times with blocks
-merge = merge_walk_times(
-    blocks_path="data/blocks/tl_2020_23_tabblock20_with_nodes.shp.zip",
-    walk_times_path="data/walk_times/walk_times_block_df.csv",
-    conserved_lands_path="data/conserved_lands/Maine_Conserved_Lands_with_nodes.shp.zip",
-)
-
-# Create ejblocks with census and CEJST data
-# Note: census_api_key is optional if cached data exists (see Census API Key section above)
-import os
-ejblocks = create_ejblocks(
-    blocks_path="data/joins/block_dissolve.shp.zip",
-    census_api_key=os.getenv("CENSUS_API_KEY"),  # Optional if cached
-    cejst_path="data/cejst-me.zip",
-    relationship_file_path="data/tab2010_tab2020_st23_me.txt",
-    output_path="data/joins/ejblocks.shp.zip",
-    state_fips="23",
-)
-```
-
-### Analysis (`src/analysis/`)
-
-Statistical analysis of access disparities:
-
-```python
-from analysis.statistical import create_boolean_columns, run_manova, analyze_access_disparity
-from config.defaults import DEFAULT_TRIP_TIMES
-
-cols = [f"AC_{t}" for t in DEFAULT_TRIP_TIMES]
-ejblocks = create_boolean_columns(ejblocks, cols)
-
-# Run MANOVA
-fit = run_manova(ejblocks, dependent_vars=cols, independent_var="TC")
-
-# Analyze access disparity
-tab, table = analyze_access_disparity(ejblocks, access_col="AC_10_bool", disadvantage_col="TC_bool")
-```
-
-### Visualization (`src/visualization/`)
-
-Generate publication figures:
-
-```python
-from visualization.figures import generate_all_figures
-
-generate_all_figures(
-    ejblocks_path="data/joins/ejblocks.shp.zip",
-    output_dir="figs/",
-)
-```
-
-### H3 (`src/h3_utils/`)
-
-H3 hexagon spatial indexing:
-
-```python
-from h3_utils.relationship import generate_h3_relationship_area
-from h3_utils.joins import h3_join
-
-# Generate H3 relationship file
-generate_h3_relationship_area(
-    blocks_path="data/blocks/tl_2020_23_tabblock20.zip",
-    output_path="data/blocks/tl_2020_23_tabblock20_h3_10.csv",
-    resolution=10,
-)
-
-# Join data with H3 relationship file
-df_h3 = h3_join("data/joins/ejblocks.shp.zip", resolution=6)
-```
-
-### Configuration (`src/config/`)
-
-Region configuration for multi-state support:
-
-```python
-from config.regions import get_region_config, NEW_ENGLAND_STATES
-
-# Get configuration for a state
-maine_config = get_region_config("Maine")  # or "23" or "ME"
-
-# Access state-specific paths
-blocks_path = maine_config.get_blocks_path(with_nodes=True)
-```
-
-For more examples, see the notebooks in the `notebooks/` directory.
+| Package | Contents |
+| --- | --- |
+| `src/walk_times/` | `rebuild` (CLI), `network`, `snapping`, `multisource` (multi-source Dijkstra), `acres`, `access_groups` |
+| `src/merging/` | `analysis` (ejblocks, equity assignment), `blocks`, `pub_access` (public-access mapping) |
+| `src/analysis/` | `results` and `statistical` (2x2, RR, MANOVA), `equity_comparison`, `park_sources`, `park_sensitivity` |
+| `src/h3_utils/` | block-to-hex crosswalk on land (`land`, `joins`), `rollup`, 2010–2020 `relationship` |
+| `src/visualization/` | `hex_figures`, `reference_layers` (towns, water), `figures`, `web_tiles` |
+| `src/config/` | defaults (4.5 km/h, trip times), pinned-input helpers (`inputs`), regions |
 
 ## Local Development
 
-To test the site locally before deploying to GitHub Pages, use `http-server` which supports HTTP range requests required for PMTiles:
+Serve the web map locally (PMTiles needs HTTP range requests, which Python's `http.server` doesn't support):
 
 ```bash
-# Install http-server globally (if not already installed)
-npm install -g http-server
-
-# Navigate to the docs directory and start the server
-cd docs
-http-server -p 8000 --cors
+docs/serve.sh          # http://localhost:8000; uses http-server, or npx if it isn't installed
+docs/serve.sh 8811     # another port
 ```
-
-The site will be available at `http://localhost:8000`. The `--cors` flag enables Cross-Origin Resource Sharing, which is important for PMTiles to work correctly.
-
-**Note:** Python's `http.server` does not support HTTP range requests, which are required for PMTiles. Use `http-server` instead for local testing.

@@ -25,7 +25,7 @@ Thank you for your interest in contributing to the Access project! This document
 
 ### Prerequisites
 
-- Python 3.10
+- Python 3.13
 - [uv](https://github.com/astral-sh/uv) (recommended) or pip
 
 ### Installation

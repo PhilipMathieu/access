@@ -5,7 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Print Map - Access to Conservation Land in Maine</title>
     <!-- MapLibre GL JS CSS -->
-    <link href="https://unpkg.com/maplibre-gl@latest/dist/maplibre-gl.css" rel="stylesheet" />
+    <link href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" rel="stylesheet" />
+    <link href="css/access-map.css" rel="stylesheet" />
+    <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
     <style>
         * {
             margin: 0;
@@ -389,53 +391,18 @@
                         <h5>Map Legend</h5>
                     </div>
                     <div class="legend-content">
-                        <!-- Left column: Walk times -->
-                        <div class="legend-column">
-                            <strong class="legend-section-title">Walk Time to Conserved Land:</strong>
-                            <div class="legend-item">
-                                <div class="legend-color" style="background-color: #508142; opacity: 1.0;"></div>
-                                <span>&lt;5 min walk</span>
-                            </div>
-                            <div class="legend-item">
-                                <div class="legend-color" style="background-color: #508142; opacity: 0.8;"></div>
-                                <span>5-10 min walk</span>
-                            </div>
-                            <div class="legend-item">
-                                <div class="legend-color" style="background-color: #508142; opacity: 0.6;"></div>
-                                <span>10-15 min walk</span>
-                            </div>
-                            <div class="legend-item">
-                                <div class="legend-color" style="background-color: #508142; opacity: 0.5;"></div>
-                                <span>15-20 min walk</span>
-                            </div>
-                            <div class="legend-item">
-                                <div class="legend-color" style="background-color: #508142; opacity: 0.3;"></div>
-                                <span>20-30 min walk</span>
-                            </div>
-                            <div class="legend-item">
-                                <div class="legend-color" style="background-color: #508142; opacity: 0.15;"></div>
-                                <span>30-45 min walk</span>
-                            </div>
-                            <div class="legend-item">
-                                <div class="legend-color" style="background-color: #508142; opacity: 0.0;"></div>
-                                <span>45-60 min walk</span>
-                            </div>
-                            <div class="legend-item">
-                                <div class="legend-color" style="background-color: transparent; border: 1pt solid #999;"></div>
-                                <span>No access</span>
-                            </div>
-                        </div>
-                        <!-- Right column: Other layers -->
+                        <div class="legend-column" id="print-legend-key"></div>
                         <div class="legend-column">
                             <strong class="legend-section-title">Layers:</strong>
                             <div class="legend-item">
                                 <div class="legend-color" style="background-color: #508142; opacity: 0.6;"></div>
-                                <span>Conserved Lands</span>
+                                <span>Conserved lands</span>
                             </div>
                             <div class="legend-item">
                                 <div class="legend-color" style="background: repeating-linear-gradient(45deg, transparent, transparent 2px, #d54400 2px, #d54400 4px);"></div>
-                                <span>Disadvantaged (CEJST)</span>
+                                <span id="print-legend-equity">Disadvantaged tracts</span>
                             </div>
+                            <p class="legend-note" id="print-legend-parks"></p>
                         </div>
                     </div>
                 </div>
@@ -448,10 +415,9 @@
                         <h5>About This Map</h5>
                     </div>
                     <div class="about-content">
-                        <p><strong>Methodology:</strong> Walk times are calculated using network analysis on OpenStreetMap street networks. The analysis uses bounded Dijkstra's algorithm to find the shortest walking path from each census block centroid to conserved lands. For more details, see <a href="https://philipmathieu.github.io/access" target="_blank" style="color: #508142; text-decoration: underline;">philipmathieu.github.io/access</a>.</p>
-                        <p><strong>Walking Speed:</strong> 4.5 km/h (based on pedestrian research)</p>
-                        <p><strong>Time Thresholds:</strong> 5, 10, 15, 20, 30, 45, and 60 minutes</p>
-                        <p><strong>Geography:</strong> 2020 Census blocks with centroids mapped to nearest street network node</p>
+                        <p><strong>Method:</strong> walk times along the OpenStreetMap walking network (Geofabrik extract, 2026-12-05) from each 2020 census block to the nearest conserved land, at 4.5 km/h, up to 60 minutes. Hexagons (H3) summarise the residents of the blocks inside them. See <a href="https://philipmathieu.github.io/access" target="_blank" style="color: #508142; text-decoration: underline;">philipmathieu.github.io/access</a>.</p>
+                        <p><strong>Headline:</strong> access to permanently conserved land (Maine Conserved Lands). Public parks (PAD-US 4.1, OpenStreetMap) are a sensitivity run.</p>
+                        <p><strong>Equity layers:</strong> CEJST 2.0 (2010 tracts); CDC/ATSDR EJI 2024 (2020 tracts).</p>
                     </div>
                 </div>
             </div>
@@ -461,16 +427,17 @@
                 <span id="print-date-footer"></span> | 
                 Center: <span id="print-center"></span> | 
                 Zoom: <span id="print-zoom"></span> | 
-                Data: OpenStreetMap, US Census, Maine GeoLibrary, CEJST | 
+                Data: &copy; OpenStreetMap contributors (ODbL); US Census Bureau TIGER/Line 2020; Maine GeoLibrary Conserved Lands; CEJST 2.0; CDC/ATSDR EJI 2024; PAD-US 4.1 (USGS, public domain) | 
                 © 2025 Philip Mathieu
             </div>
         </div>
     </div>
 
     <!-- MapLibre GL JS -->
-    <script src="https://unpkg.com/maplibre-gl@latest/dist/maplibre-gl.js"></script>
+    <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
     <!-- PMTiles -->
     <script src="https://unpkg.com/pmtiles@3.2.0/dist/pmtiles.js"></script>
+    <script src="js/access-layers.js"></script>
     <script src="js/print-map.js"></script>
 </body>
 </html>

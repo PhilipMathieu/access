@@ -1,0 +1,193 @@
+{
+  "inputs": {
+    "ejblocks": {
+      "path": "data/ejblocks/2026-12-06/ejblocks.parquet",
+      "sha256": "14a4f4ea6c8b5fe418cb8642debf984f50ae27e4d7e2f8aa0bc4492474307cf7"
+    },
+    "grid": {
+      "path": "results/v2/grid.csv",
+      "sha256": "c81d13d9bca55970c69d11ff98cfa721631261920c38174edf1f2f0b51d07aa7"
+    },
+    "eji2024_maine_csv": {
+      "path": "data/raw/eji2024/2026-12-06/EJI_2024_Maine_CSV.zip",
+      "sha256": "f6e4410fc564359ea2cd23a91f293305b220e7353b0224567292caac54310947"
+    },
+    "cejst2_usa": {
+      "path": "data/raw/cejst2/2026-12-06/2.0-shapefile-codebook.zip",
+      "sha256": "96bbdc0ce8efc66aaedb0903f703f5b6f15c92bb4167be987959fc8524a4e0aa"
+    },
+    "block_relationship_2010_2020": {
+      "path": "data/raw/census-rel/2026-12-06/TAB2010_TAB2020_ST23.zip",
+      "sha256": "4f99824f0026d9a32e5995073a924ddce9e6b90cb79bb3f8d343791697016d0e"
+    }
+  },
+  "reconciliation": {
+    "total": {
+      "expected": 1362359,
+      "got": 1362359,
+      "pass": true
+    },
+    "layers": {
+      "CEJST2": {
+        "from_combinations": 406799,
+        "minutes": {
+          "10": {
+            "block": {
+              "disadv_total": 406799.0,
+              "disadv_access": 81656.0,
+              "other_total": 955560.0,
+              "other_access": 256768.0
+            },
+            "diff_vs_grid": {
+              "disadv_total": 0.0,
+              "disadv_access": 0.0,
+              "other_total": 0.0,
+              "other_access": 0.0
+            },
+            "pass": true
+          },
+          "60": {
+            "block": {
+              "disadv_total": 406799.0,
+              "disadv_access": 306143.0,
+              "other_total": 955560.0,
+              "other_access": 876510.0
+            },
+            "diff_vs_grid": {
+              "disadv_total": 0.0,
+              "disadv_access": 0.0,
+              "other_total": 0.0,
+              "other_access": 0.0
+            },
+            "pass": true
+          }
+        },
+        "grid_disadv_total": 406799,
+        "pass_total": true
+      },
+      "EJI": {
+        "from_combinations": 221855,
+        "minutes": {
+          "10": {
+            "block": {
+              "disadv_total": 221855.0,
+              "disadv_access": 55190.0,
+              "other_total": 1140504.0,
+              "other_access": 283234.0
+            },
+            "diff_vs_grid": {
+              "disadv_total": 0.0,
+              "disadv_access": 0.0,
+              "other_total": 0.0,
+              "other_access": 0.0
+            },
+            "pass": true
+          },
+          "60": {
+            "block": {
+              "disadv_total": 221855.0,
+              "disadv_access": 176257.0,
+              "other_total": 1140504.0,
+              "other_access": 1006396.0
+            },
+            "diff_vs_grid": {
+              "disadv_total": 0.0,
+              "disadv_access": 0.0,
+              "other_total": 0.0,
+              "other_access": 0.0
+            },
+            "pass": true
+          }
+        },
+        "grid_disadv_total": 221855,
+        "pass_total": true
+      },
+      "SER": {
+        "from_combinations": 70252,
+        "minutes": {
+          "10": {
+            "block": {
+              "disadv_total": 70252.0,
+              "disadv_access": 33793.0,
+              "other_total": 1292107.0,
+              "other_access": 304631.0
+            },
+            "diff_vs_grid": {
+              "disadv_total": 0.0,
+              "disadv_access": 0.0,
+              "other_total": 0.0,
+              "other_access": 0.0
+            },
+            "pass": true
+          },
+          "60": {
+            "block": {
+              "disadv_total": 70252.0,
+              "disadv_access": 67730.0,
+              "other_total": 1292107.0,
+              "other_access": 1114923.0
+            },
+            "diff_vs_grid": {
+              "disadv_total": 0.0,
+              "disadv_access": 0.0,
+              "other_total": 0.0,
+              "other_access": 0.0
+            },
+            "pass": true
+          }
+        },
+        "grid_disadv_total": 70252,
+        "pass_total": true
+      },
+      "Q75": {
+        "from_combinations": 96905,
+        "minutes": {
+          "10": {
+            "block": {
+              "disadv_total": 96905.0,
+              "disadv_access": 21822.0,
+              "other_total": 1265454.0,
+              "other_access": 316602.0
+            },
+            "diff_vs_grid": {
+              "disadv_total": 0.0,
+              "disadv_access": 0.0,
+              "other_total": 0.0,
+              "other_access": 0.0
+            },
+            "pass": true
+          },
+          "60": {
+            "block": {
+              "disadv_total": 96905.0,
+              "disadv_access": 73557.0,
+              "other_total": 1265454.0,
+              "other_access": 1109096.0
+            },
+            "diff_vs_grid": {
+              "disadv_total": 0.0,
+              "disadv_access": 0.0,
+              "other_total": 0.0,
+              "other_access": 0.0
+            },
+            "pass": true
+          }
+        },
+        "grid_disadv_total": 96905,
+        "pass_total": true
+      }
+    },
+    "infeasible_empty": {
+      "residents": 0,
+      "pass": true
+    },
+    "passed": true
+  },
+  "cejst_assignment": {
+    "blocks": 47138,
+    "blocks_without_tract": 0,
+    "blocks_disagreeing_with_DISADV_CEJST2": 0,
+    "pass": true
+  },
+  "passed": true
+}

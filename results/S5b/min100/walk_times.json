@@ -1,0 +1,197 @@
+{
+  "travel_speed_kmh": 4.5,
+  "cutoff_min": 60.0,
+  "trip_times": [
+    5,
+    10,
+    15,
+    20,
+    30,
+    45,
+    60
+  ],
+  "graph": {
+    "nodes": 385140,
+    "edges": 921792,
+    "reverse_time_edges": 898892
+  },
+  "groups": {
+    "allowed": {
+      "parcels": 2671,
+      "source_nodes": 2247,
+      "records": 2672,
+      "acres": 492848.0,
+      "snapped": 2671,
+      "pop_share_10min": 0.0768,
+      "pop_share_60min": 0.5613,
+      "blocks_10min": 3584,
+      "blocks_60min": 19427
+    },
+    "none": {
+      "parcels": 813,
+      "source_nodes": 703,
+      "records": 813,
+      "acres": 46662.5,
+      "snapped": 813,
+      "pop_share_10min": 0.0147,
+      "pop_share_60min": 0.248,
+      "blocks_10min": 782,
+      "blocks_60min": 8376
+    },
+    "unknown": {
+      "parcels": 1557,
+      "source_nodes": 1036,
+      "records": 1557,
+      "acres": 498938.8,
+      "snapped": 1557,
+      "pop_share_10min": 0.0189,
+      "pop_share_60min": 0.3039,
+      "blocks_10min": 1317,
+      "blocks_60min": 11860
+    },
+    "contact_landowner": {
+      "parcels": 7522,
+      "source_nodes": 5601,
+      "records": 7523,
+      "acres": 3462142.3,
+      "snapped": 7522,
+      "pop_share_10min": 0.1777,
+      "pop_share_60min": 0.7529,
+      "blocks_10min": 7746,
+      "blocks_60min": 29264
+    },
+    "amb_easement_row": {
+      "parcels": 2,
+      "source_nodes": 2,
+      "records": 2,
+      "acres": 0.9,
+      "snapped": 2,
+      "pop_share_10min": 0.0,
+      "pop_share_60min": 0.0007,
+      "blocks_10min": 1,
+      "blocks_60min": 38
+    },
+    "amb_geographic_areas": {
+      "parcels": 2,
+      "source_nodes": 2,
+      "records": 2,
+      "acres": 186.5,
+      "snapped": 2,
+      "pop_share_10min": 0.0001,
+      "pop_share_60min": 0.003,
+      "blocks_10min": 6,
+      "blocks_60min": 106
+    },
+    "amb_guaranteed_vehicle_access": {
+      "parcels": 2,
+      "source_nodes": 2,
+      "records": 2,
+      "acres": 2.3,
+      "snapped": 2,
+      "pop_share_10min": 0.0,
+      "pop_share_60min": 0.0012,
+      "blocks_10min": 2,
+      "blocks_60min": 40
+    },
+    "amb_landowner_permission": {
+      "parcels": 252,
+      "source_nodes": 213,
+      "records": 252,
+      "acres": 26260.9,
+      "snapped": 252,
+      "pop_share_10min": 0.0034,
+      "pop_share_60min": 0.0981,
+      "blocks_10min": 211,
+      "blocks_60min": 3628
+    },
+    "amb_private": {
+      "parcels": 1,
+      "source_nodes": 1,
+      "records": 1,
+      "acres": 0.9,
+      "snapped": 1,
+      "pop_share_10min": 0.0,
+      "pop_share_60min": 0.0007,
+      "blocks_10min": 1,
+      "blocks_60min": 47
+    },
+    "amb_restricted_to_trail_area_only": {
+      "parcels": 25,
+      "source_nodes": 22,
+      "records": 25,
+      "acres": 1925.7,
+      "snapped": 25,
+      "pop_share_10min": 0.0013,
+      "pop_share_60min": 0.0163,
+      "blocks_10min": 51,
+      "blocks_60min": 589
+    },
+    "amb_water_access": {
+      "parcels": 2,
+      "source_nodes": 2,
+      "records": 2,
+      "acres": 14.2,
+      "snapped": 2,
+      "pop_share_10min": 0.0,
+      "pop_share_60min": 0.0005,
+      "blocks_10min": 3,
+      "blocks_60min": 30
+    }
+  },
+  "variants": {
+    "all_land": {
+      "groups": [
+        "allowed",
+        "amb_easement_row",
+        "amb_geographic_areas",
+        "amb_guaranteed_vehicle_access",
+        "amb_landowner_permission",
+        "amb_private",
+        "amb_restricted_to_trail_area_only",
+        "amb_water_access",
+        "contact_landowner",
+        "none",
+        "unknown"
+      ],
+      "pop_share_10min": 0.2484,
+      "pop_share_60min": 0.8681,
+      "blocks_10min": 11056,
+      "blocks_60min": 34286
+    },
+    "excl_no_access": {
+      "groups": [
+        "allowed",
+        "amb_easement_row",
+        "amb_geographic_areas",
+        "amb_guaranteed_vehicle_access",
+        "amb_restricted_to_trail_area_only",
+        "amb_water_access",
+        "contact_landowner",
+        "unknown"
+      ],
+      "pop_share_10min": 0.2369,
+      "pop_share_60min": 0.8447,
+      "blocks_10min": 10520,
+      "blocks_60min": 33403
+    },
+    "allowed_only": {
+      "groups": [
+        "allowed",
+        "amb_restricted_to_trail_area_only",
+        "amb_water_access",
+        "contact_landowner"
+      ],
+      "pop_share_10min": 0.2262,
+      "pop_share_60min": 0.8165,
+      "blocks_10min": 9848,
+      "blocks_60min": 31768
+    }
+  },
+  "graph_path": "data/graphs/2026-12-06-allcomponents/maine_walk.graphml",
+  "nodes_from": "data/walk_times/2026-12-06-min100",
+  "reuse": null,
+  "outputs": {
+    "data/walk_times/2026-12-06-min100/block_walk_times.parquet": "7cc45a9ff10f77d89d9d6931a2e06b23092cb02c672997be851233a163c62774",
+    "data/walk_times/2026-12-06-min100/group_definitions.csv": "e9d736726b99cde2644c85d38736023dcef282ff0b6da337e0037f7ab9408eb5"
+  }
+}

@@ -1,0 +1,74 @@
+/* v2 map controls (js/access-layers.js, js/map.js, js/print-map.js) */
+
+.maplibregl-ctrl.map-legend {
+  max-width: 290px;
+  min-width: 230px;
+}
+
+.map-legend .legend-section {
+  margin-bottom: 10px;
+}
+
+.map-legend .legend-label {
+  display: block;
+  font-weight: 700;
+  font-size: 0.8rem;
+  margin: 6px 0 2px;
+}
+
+.map-legend .legend-select {
+  width: 100%;
+  font-size: 0.8rem;
+  padding: 2px 4px;
+}
+
+.map-legend .legend-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  margin: 4px 0;
+  cursor: pointer;
+}
+
+.map-legend .legend-check .legend-color {
+  display: inline-block;
+  width: 16px;
+  height: 12px;
+  flex: none;
+}
+
+.legend-hatch {
+  background: repeating-linear-gradient(45deg, transparent, transparent 2px, #d54400 2px, #d54400 4px);
+  border: 1px solid #d54400;
+}
+
+.legend-key-title {
+  font-weight: 700;
+  font-size: 0.8rem;
+  margin-bottom: 4px;
+}
+
+.legend-ramp .legend-item {
+  margin: 1px 0;
+  font-size: 0.8rem;
+}
+
+.legend-note {
+  font-size: 0.72rem;
+  color: #555;
+  line-height: 1.25;
+}
+
+.popup-content .popup-subhead {
+  margin-top: 6px;
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: #444;
+}
+
+.popup-content .popup-note {
+  margin-top: 6px;
+  font-size: 0.72rem;
+  color: #666;
+}

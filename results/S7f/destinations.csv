@@ -1,0 +1,13 @@
+area,source,candidates,candidate_acres,added,dropped_mostly_covered,acres_added,acres_added_polygons_whole
+South Portland,padus,9,209.7,7,2,199.3,199.3
+South Portland,osm,36,283.3,29,7,52.0,57.3
+Portland,padus,93,741.1,73,20,612.8,623.3
+Portland,osm,67,577.3,22,45,166.1,208.2
+Lewiston,padus,33,92.6,33,0,92.6,92.6
+Lewiston,osm,28,165.2,15,13,121.5,139.3
+Auburn,padus,20,363.4,13,7,81.1,81.4
+Auburn,osm,20,502.7,5,15,89.0,104.8
+Bangor,padus,8,52.9,0,8,0.0,0.0
+Bangor,osm,33,415.0,2,31,60.1,61.2
+Maine,padus,464,350882.5,267,197,3551.7,3752.4
+Maine,osm,1408,31851.5,743,665,9184.7,9505.4

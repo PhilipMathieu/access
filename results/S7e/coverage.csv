@@ -1,0 +1,97 @@
+area,target,layer,layer_label,n,n_covered,pct_n,acres,acres_covered,pct_acres
+South Portland,parks,cl,Conserved lands,36,2,5.6,283.3,22.5,7.9
+Portland,parks,cl,Conserved lands,67,17,25.4,577.3,180.6,31.3
+Lewiston,parks,cl,Conserved lands,28,0,0.0,165.2,0.0,0.0
+Auburn,parks,cl,Conserved lands,20,5,25.0,502.7,330.7,65.8
+Bangor,parks,cl,Conserved lands,34,31,91.2,415.0,353.8,85.2
+Augusta,parks,cl,Conserved lands,23,8,34.8,195.2,121.9,62.4
+Biddeford,parks,cl,Conserved lands,20,10,50.0,244.8,242.1,98.9
+Maine,parks,cl,Conserved lands,1416,506,35.7,31867.3,21320.2,66.9
+South Portland,parks,nepos,NE POS v1.2,36,7,19.4,283.3,226.0,79.8
+Portland,parks,nepos,NE POS v1.2,67,24,35.8,577.3,310.1,53.7
+Lewiston,parks,nepos,NE POS v1.2,28,13,46.4,165.2,25.9,15.7
+Auburn,parks,nepos,NE POS v1.2,20,14,70.0,502.7,395.6,78.7
+Bangor,parks,nepos,NE POS v1.2,34,32,94.1,415.0,356.1,85.8
+Augusta,parks,nepos,NE POS v1.2,23,9,39.1,195.2,123.5,63.2
+Biddeford,parks,nepos,NE POS v1.2,20,10,50.0,244.8,242.1,98.9
+Maine,parks,nepos,NE POS v1.2,1416,629,44.4,31867.3,23337.8,73.2
+South Portland,parks,cl+nepos,Conserved lands + NE POS v1.2,36,7,19.4,283.3,226.0,79.8
+Portland,parks,cl+nepos,Conserved lands + NE POS v1.2,67,24,35.8,577.3,310.1,53.7
+Lewiston,parks,cl+nepos,Conserved lands + NE POS v1.2,28,13,46.4,165.2,25.9,15.7
+Auburn,parks,cl+nepos,Conserved lands + NE POS v1.2,20,14,70.0,502.7,395.6,78.7
+Bangor,parks,cl+nepos,Conserved lands + NE POS v1.2,34,32,94.1,415.0,356.1,85.8
+Augusta,parks,cl+nepos,Conserved lands + NE POS v1.2,23,9,39.1,195.2,123.5,63.2
+Biddeford,parks,cl+nepos,Conserved lands + NE POS v1.2,20,10,50.0,244.8,242.1,98.9
+Maine,parks,cl+nepos,Conserved lands + NE POS v1.2,1416,653,46.1,31867.3,24181.1,75.9
+South Portland,parks,padus,PAD-US 4.1 (Fee),36,7,19.4,283.3,226.0,79.8
+Portland,parks,padus,PAD-US 4.1 (Fee),67,51,76.1,577.3,473.5,82.0
+Lewiston,parks,padus,PAD-US 4.1 (Fee),28,13,46.4,165.2,25.9,15.7
+Auburn,parks,padus,PAD-US 4.1 (Fee),20,15,75.0,502.7,397.8,79.1
+Bangor,parks,padus,PAD-US 4.1 (Fee),34,32,94.1,415.0,356.1,85.8
+Augusta,parks,padus,PAD-US 4.1 (Fee),23,9,39.1,195.2,123.5,63.2
+Biddeford,parks,padus,PAD-US 4.1 (Fee),20,10,50.0,244.8,242.1,98.9
+Maine,parks,padus,PAD-US 4.1 (Fee),1416,645,45.6,31867.3,23131.9,72.6
+South Portland,parks,cl+padus,Conserved lands + PAD-US 4.1 (Fee),36,7,19.4,283.3,226.0,79.8
+Portland,parks,cl+padus,Conserved lands + PAD-US 4.1 (Fee),67,51,76.1,577.3,473.5,82.0
+Lewiston,parks,cl+padus,Conserved lands + PAD-US 4.1 (Fee),28,13,46.4,165.2,25.9,15.7
+Auburn,parks,cl+padus,Conserved lands + PAD-US 4.1 (Fee),20,15,75.0,502.7,397.8,79.1
+Bangor,parks,cl+padus,Conserved lands + PAD-US 4.1 (Fee),34,32,94.1,415.0,356.1,85.8
+Augusta,parks,cl+padus,Conserved lands + PAD-US 4.1 (Fee),23,9,39.1,195.2,123.5,63.2
+Biddeford,parks,cl+padus,Conserved lands + PAD-US 4.1 (Fee),20,10,50.0,244.8,242.1,98.9
+Maine,parks,cl+padus,Conserved lands + PAD-US 4.1 (Fee),1416,681,48.1,31867.3,24351.0,76.4
+South Portland,parks,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),36,7,19.4,283.3,226.0,79.8
+Portland,parks,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),67,51,76.1,577.3,473.5,82.0
+Lewiston,parks,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),28,13,46.4,165.2,25.9,15.7
+Auburn,parks,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),20,15,75.0,502.7,397.8,79.1
+Bangor,parks,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),34,32,94.1,415.0,356.1,85.8
+Augusta,parks,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),23,9,39.1,195.2,123.5,63.2
+Biddeford,parks,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),20,10,50.0,244.8,242.1,98.9
+Maine,parks,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),1416,685,48.4,31867.3,24363.6,76.5
+South Portland,playgrounds,cl,Conserved lands,20,1,5.0,1.9,0.0,2.3
+Portland,playgrounds,cl,Conserved lands,23,5,21.7,5.0,1.4,27.2
+Lewiston,playgrounds,cl,Conserved lands,17,0,0.0,3.0,0.0,0.0
+Auburn,playgrounds,cl,Conserved lands,4,0,0.0,0.5,0.0,0.0
+Bangor,playgrounds,cl,Conserved lands,15,8,53.3,1.3,0.9,70.2
+Augusta,playgrounds,cl,Conserved lands,31,2,6.5,2.6,0.4,15.0
+Biddeford,playgrounds,cl,Conserved lands,18,3,16.7,1.5,0.4,28.0
+Maine,playgrounds,cl,Conserved lands,705,93,13.2,103.6,11.7,11.3
+South Portland,playgrounds,nepos,NE POS v1.2,20,5,25.0,1.9,0.4,21.7
+Portland,playgrounds,nepos,NE POS v1.2,23,6,26.1,5.0,1.9,38.3
+Lewiston,playgrounds,nepos,NE POS v1.2,17,8,47.1,3.0,1.0,32.6
+Auburn,playgrounds,nepos,NE POS v1.2,4,2,50.0,0.5,0.4,77.0
+Bangor,playgrounds,nepos,NE POS v1.2,15,8,53.3,1.3,0.9,70.2
+Augusta,playgrounds,nepos,NE POS v1.2,31,4,12.9,2.6,0.7,26.1
+Biddeford,playgrounds,nepos,NE POS v1.2,18,4,22.2,1.5,0.4,29.2
+Maine,playgrounds,nepos,NE POS v1.2,705,161,22.8,103.6,21.1,20.4
+South Portland,playgrounds,cl+nepos,Conserved lands + NE POS v1.2,20,5,25.0,1.9,0.4,21.7
+Portland,playgrounds,cl+nepos,Conserved lands + NE POS v1.2,23,6,26.1,5.0,1.9,38.3
+Lewiston,playgrounds,cl+nepos,Conserved lands + NE POS v1.2,17,8,47.1,3.0,1.0,32.6
+Auburn,playgrounds,cl+nepos,Conserved lands + NE POS v1.2,4,2,50.0,0.5,0.4,77.0
+Bangor,playgrounds,cl+nepos,Conserved lands + NE POS v1.2,15,8,53.3,1.3,0.9,70.2
+Augusta,playgrounds,cl+nepos,Conserved lands + NE POS v1.2,31,4,12.9,2.6,0.7,26.1
+Biddeford,playgrounds,cl+nepos,Conserved lands + NE POS v1.2,18,4,22.2,1.5,0.4,29.2
+Maine,playgrounds,cl+nepos,Conserved lands + NE POS v1.2,705,162,23.0,103.6,21.2,20.4
+South Portland,playgrounds,padus,PAD-US 4.1 (Fee),20,5,25.0,1.9,0.4,21.7
+Portland,playgrounds,padus,PAD-US 4.1 (Fee),23,20,87.0,5.0,4.7,93.3
+Lewiston,playgrounds,padus,PAD-US 4.1 (Fee),17,8,47.1,3.0,1.0,32.6
+Auburn,playgrounds,padus,PAD-US 4.1 (Fee),4,3,75.0,0.5,0.4,86.7
+Bangor,playgrounds,padus,PAD-US 4.1 (Fee),15,8,53.3,1.3,0.9,70.2
+Augusta,playgrounds,padus,PAD-US 4.1 (Fee),31,4,12.9,2.6,0.7,26.1
+Biddeford,playgrounds,padus,PAD-US 4.1 (Fee),18,4,22.2,1.5,0.4,29.2
+Maine,playgrounds,padus,PAD-US 4.1 (Fee),705,161,22.8,103.6,22.7,22.0
+South Portland,playgrounds,cl+padus,Conserved lands + PAD-US 4.1 (Fee),20,5,25.0,1.9,0.4,21.7
+Portland,playgrounds,cl+padus,Conserved lands + PAD-US 4.1 (Fee),23,20,87.0,5.0,4.7,93.3
+Lewiston,playgrounds,cl+padus,Conserved lands + PAD-US 4.1 (Fee),17,8,47.1,3.0,1.0,32.6
+Auburn,playgrounds,cl+padus,Conserved lands + PAD-US 4.1 (Fee),4,3,75.0,0.5,0.4,86.7
+Bangor,playgrounds,cl+padus,Conserved lands + PAD-US 4.1 (Fee),15,8,53.3,1.3,0.9,70.2
+Augusta,playgrounds,cl+padus,Conserved lands + PAD-US 4.1 (Fee),31,4,12.9,2.6,0.7,26.1
+Biddeford,playgrounds,cl+padus,Conserved lands + PAD-US 4.1 (Fee),18,4,22.2,1.5,0.4,29.2
+Maine,playgrounds,cl+padus,Conserved lands + PAD-US 4.1 (Fee),705,162,23.0,103.6,22.8,22.0
+South Portland,playgrounds,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),20,5,25.0,1.9,0.4,21.7
+Portland,playgrounds,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),23,20,87.0,5.0,4.7,93.3
+Lewiston,playgrounds,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),17,8,47.1,3.0,1.0,32.6
+Auburn,playgrounds,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),4,3,75.0,0.5,0.4,86.7
+Bangor,playgrounds,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),15,8,53.3,1.3,0.9,70.2
+Augusta,playgrounds,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),31,4,12.9,2.6,0.7,26.1
+Biddeford,playgrounds,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),18,4,22.2,1.5,0.4,29.2
+Maine,playgrounds,cl+nepos+padus,Conserved lands + NE POS v1.2 + PAD-US 4.1 (Fee),705,182,25.8,103.6,24.5,23.6

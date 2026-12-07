@@ -1,0 +1,127 @@
+area,source,rank,name,owner,owner_type,acres_added,acres_polygon,access,access_raw
+South Portland,nepos,1,Wainwright Sports Complex,City of South Portland,LOC,134.22,134.22,allowed,Open Access
+South Portland,nepos,2,Hickley Park,City of South Portland,LOC,45.66,45.66,allowed,Open Access
+South Portland,nepos,3,Mill Creek Park,City of South Portland,LOC,8.82,8.82,allowed,Open Access
+South Portland,nepos,4,Jordan Park,State of Maine,STP,5.95,5.95,allowed,Open Access
+South Portland,nepos,5,Redbank Community Center & Park,City of South Portland,LOC,2.41,2.41,allowed,Open Access
+South Portland,nepos,6,Unknown Park,City of South Portland,LOC,0.81,0.81,allowed,Open Access
+South Portland,nepos,7,Willard Park,City of South Portland,LOC,0.8,0.8,allowed,Open Access
+Portland,nepos,1,Cushing Island,Cushing Island Conservation,NGO,116.39,116.39,unknown,NA
+Portland,nepos,2,Back Cove,City of Portland,LOC,71.48,80.31,allowed,"Allowed for general uses, contact owner for details: Certain restrictions may apply - time, activity,"
+Portland,nepos,3,Western Promenade,Town,LOC,26.76,26.76,unknown,NA
+Portland,nepos,4,Presumpscot Park,Town,LOC,25.52,25.52,unknown,NA
+Portland,nepos,5,Baxter Pines,Town,LOC,18.18,18.18,unknown,NA
+Portland,nepos,6,Martin Point,Town,LOC,14.4,14.4,unknown,NA
+Portland,nepos,7,Capisic Pond Park,Town,LOC,13.54,13.54,unknown,NA
+Portland,nepos,8,Redland Woods,City of Portland,LOC,8.86,8.86,allowed,Open Access
+Portland,nepos,9,"Daveis Sanctuary, Peaks Island",Maine Audubon Society,NGO,7.9,11.83,allowed,"Allowed for general use, contact owner for details: Restricted by type of activity - no ATV's, no snowmobiles, no mountain bikes, no overnight campin*"
+Lewiston,nepos,1,Franklin Pasture Athletic Complex,LEWISTON CITY OF,LOC,16.54,16.54,allowed,Open Access
+Lewiston,nepos,2,Randall Road Softball Complex,LEWISTON CITY OF,LOC,13.56,13.56,allowed,Open Access
+Lewiston,nepos,3,Simard-Payne Memorial Park,LEWISTON CITY OF,LOC,9.33,9.33,allowed,Open Access
+Lewiston,nepos,4,Kennedy Park,LEWISTON CITY OF,LOC,7.57,7.57,allowed,Open Access
+Lewiston,nepos,5,Montello Track,LEWISTON CITY OF,LOC,7.25,7.25,allowed,Open Access
+Lewiston,nepos,6,Lewiston Athletic Park (Lap),LEWISTON CITY OF,LOC,4.67,4.67,allowed,Open Access
+Lewiston,nepos,7,Marcotte Park,LEWISTON CITY OF,LOC,3.92,3.92,allowed,Open Access
+Lewiston,nepos,8,Holy Family Field,ROMAN CATHOLIC BISHOP,PVT,3.47,3.47,allowed,Open Access
+Lewiston,nepos,9,Riverside Greenway Park,VARIES EASEMENT,PVT,3.04,3.04,allowed,Open Access
+Lewiston,nepos,10,Upper Franklin Softball Leauge,LEWISTON CITY OF,LOC,2.92,2.92,allowed,Open Access
+Lewiston,nepos,11,Franklin Pasture Tennis Courts,LEWISTON CITY OF,LOC,2.46,2.46,allowed,Open Access
+Lewiston,nepos,12,Lhs Practice Field,LEWISTON CITY OF,LOC,2.18,2.18,allowed,Open Access
+Lewiston,nepos,13,Gas Light Park,NORTHERN UTILITIES CO,DIST,2.16,2.16,allowed,Open Access
+Lewiston,nepos,14,Pettingill Park,PETTINGILL PLAYGROUND,LOC,2.1,2.1,allowed,Open Access
+Lewiston,nepos,15,Veterans Memorial Park,LEWISTON CITY OF,LOC,1.67,1.67,allowed,Open Access
+Auburn,nepos,1,Garfield Road Park,City of Auburn,LOC,21.37,21.37,allowed,Open Access
+Auburn,nepos,2,Pettingill Park,City of Auburn,LOC,14.93,14.93,allowed,Open Access
+Auburn,nepos,3,Lakeview Ballfields,City of Auburn,LOC,12.05,12.05,allowed,Open Access
+Auburn,nepos,4,Chesnut Street Park,City of Auburn,LOC,7.74,7.74,allowed,Open Access
+Auburn,nepos,5,Moulton Park,City of Auburn,LOC,5.75,5.75,allowed,Open Access
+Auburn,nepos,6,Tribou / East Auburn Field,City of Auburn,LOC,5.64,5.64,allowed,Open Access
+Auburn,nepos,7,Lake Grove Park,City of Auburn,LOC,3.91,3.91,allowed,Open Access
+Auburn,nepos,8,West Pitch Park,Auburn Heritage Inc,NGO,3.26,3.26,allowed,Open Access
+Auburn,nepos,9,Union Street Park,City of Auburn,LOC,2.79,2.79,allowed,Open Access
+Auburn,nepos,10,Tot Lot,City of Auburn,LOC,1.0,1.0,allowed,Open Access
+Auburn,nepos,11,Raymond Park,City of Auburn,LOC,0.53,0.53,allowed,Open Access
+Auburn,nepos,12,Miscellaneous Municipal Lands,Maine Minor Civil Division,LOC,0.16,0.16,unknown,
+Auburn,nepos,13,Drummond Street Park,City of Auburn,LOC,0.15,0.15,allowed,Open Access
+Bangor,nepos,1,Bangor IAP,UNK,FED,278.02,278.02,none,XA
+Bangor,nepos,2,NG Bangor TS,Designation,DESG,205.18,205.5,unknown,Unknown
+Bangor,nepos,3,"Bangor, Unidentified Park",City of Bangor,LOC,3.35,3.35,unknown,NA
+Bangor,nepos,4,Dakin Park,Town,LOC,1.21,2.25,unknown,NA
+Augusta,nepos,1,Coombs CEmetery,Town,LOC,5.52,5.53,unknown,NA
+Augusta,nepos,2,Kennebec Valley Garden Club Park,Kennebec Valley Garden Club,NGO,4.51,4.51,unknown,NA
+Augusta,nepos,3,Mall Mitigation Wetlands,City of Augusta,LOC,2.2,2.96,unknown,NA
+Augusta,nepos,4,Unknown Park,City of Augusta,LOC,1.9,1.9,allowed,Open Access
+Biddeford,nepos,1,Waterhouse Field,City of Biddeford,LOC,5.17,5.17,allowed,Open Access
+Biddeford,nepos,2,South Point,Biddeford Pool Improvement Association,NGO,1.73,3.16,unknown,NA
+Biddeford,nepos,3,Rachel Carson National Wildlife Refuge,not given in NCED,Pvt,1.18,1.18,unknown,UK
+Biddeford,nepos,4,Rachel Carson National Wildlife Refuge,not given in NCED,Pvt,0.86,0.86,unknown,UK
+Biddeford,nepos,5,Williams Ct Park,City of Biddeford,LOC,0.29,0.29,allowed,Open Access
+South Portland,padus,1,Wainwright Sports Complex,City of South Portland,LOC,134.22,134.22,allowed,OA
+South Portland,padus,2,Hickley Park,City of South Portland,LOC,45.66,45.66,allowed,OA
+South Portland,padus,3,Mill Creek Park,City of South Portland,LOC,8.82,8.82,allowed,OA
+South Portland,padus,4,Jordan Park,State of Maine,LOC,5.95,5.95,allowed,OA
+South Portland,padus,5,Redbank Community Center & Park,City of South Portland,LOC,2.41,2.41,allowed,OA
+South Portland,padus,6,Unknown Park,City of South Portland,LOC,1.46,1.46,allowed,OA
+South Portland,padus,7,Willard Park,City of South Portland,LOC,0.8,0.8,allowed,OA
+Portland,padus,1,Riverside Golf Course,City of Portland,LOC,297.1,297.24,allowed,OA
+Portland,padus,2,Cushing Island,Cushing Island Conservation,UNK,119.04,119.04,unknown,UK
+Portland,padus,3,Back Cove,City of Portland,UNK,88.34,98.68,unknown,UK
+Portland,padus,4,Ocean Ave Dog Park,City of Portland,LOC,59.24,59.24,allowed,OA
+Portland,padus,5,Rand Rd/City Rpz Land,City of Portland,LOC,31.11,35.76,allowed,OA
+Portland,padus,6,Western Promenade,City of Portland,UNK,26.76,26.76,unknown,UK
+Portland,padus,7,Presumpscot Park,Town,LOC,25.52,25.52,allowed,OA
+Portland,padus,8,North Deering Playfield,City of Portland,LOC,24.13,24.13,allowed,OA
+Portland,padus,9,Oatnuts Park,City of Portland,LOC,23.39,23.39,allowed,OA
+Portland,padus,10,Baxter Pines,Town,LOC,18.18,18.18,allowed,OA
+Portland,padus,11,Martins Point,City of Portland,UNK,14.75,14.75,unknown,UK
+Portland,padus,12,Capisic Pond Park,City of Portland,UNK,13.54,13.54,unknown,UK
+Portland,padus,13,Amanda C. Rowe Elementary School,City of Portland,LOC,11.71,11.71,allowed,OA
+Portland,padus,14,Starbird Ln/ City Rpz,City of Portland,LOC,10.2,14.71,allowed,OA
+Portland,padus,15,Gerald E. Talbot Community School,City of Portland,LOC,8.91,8.91,allowed,OA
+Lewiston,padus,1,Franklin Pasture Athletic Complex,LEWISTON CITY OF,LOC,16.54,16.54,allowed,OA
+Lewiston,padus,2,Randall Road Softball Complex,LEWISTON CITY OF,LOC,13.56,13.56,allowed,OA
+Lewiston,padus,3,Simard-Payne Memorial Park,LEWISTON CITY OF,LOC,9.33,9.33,allowed,OA
+Lewiston,padus,4,Kennedy Park,LEWISTON CITY OF,LOC,7.57,7.57,allowed,OA
+Lewiston,padus,5,Montello Track,LEWISTON CITY OF,LOC,7.25,7.25,allowed,OA
+Lewiston,padus,6,Lewiston Athletic Park (Lap),LEWISTON CITY OF,LOC,4.67,4.67,allowed,OA
+Lewiston,padus,7,Marcotte Park,LEWISTON CITY OF,LOC,3.92,3.92,allowed,OA
+Lewiston,padus,8,Holy Family Field,ROMAN CATHOLIC BISHOP,LOC,3.47,3.47,allowed,OA
+Lewiston,padus,9,Riverside Greenway Park,VARIES EASEMENT,LOC,3.04,3.04,allowed,OA
+Lewiston,padus,10,Upper Franklin Softball Leauge,LEWISTON CITY OF,LOC,2.92,2.92,allowed,OA
+Lewiston,padus,11,Franklin Pasture Tennis Courts,LEWISTON CITY OF,LOC,2.46,2.46,allowed,OA
+Lewiston,padus,12,Lhs Practice Field,LEWISTON CITY OF,LOC,2.18,2.18,allowed,OA
+Lewiston,padus,13,Gas Light Park,NORTHERN UTILITIES CO,LOC,2.16,2.16,allowed,OA
+Lewiston,padus,14,Pettingill Park,PETTINGILL PLAYGROUND,LOC,2.1,2.1,allowed,OA
+Lewiston,padus,15,Veterans Memorial Park,LEWISTON CITY OF,LOC,1.67,1.67,allowed,OA
+Auburn,padus,1,Garfield Road Park,City of Auburn,LOC,21.37,21.37,allowed,OA
+Auburn,padus,2,Pettingill Park,City of Auburn,LOC,14.93,14.93,allowed,OA
+Auburn,padus,3,Lakeview Ballfields,City of Auburn,LOC,12.05,12.05,allowed,OA
+Auburn,padus,4,Chesnut Street Park,City of Auburn,LOC,7.74,7.74,allowed,OA
+Auburn,padus,5,Moulton Park,City of Auburn,LOC,5.75,5.75,allowed,OA
+Auburn,padus,6,Tribou / East Auburn Field,City of Auburn,LOC,5.64,5.64,allowed,OA
+Auburn,padus,7,Lake Grove Park,City of Auburn,LOC,3.91,3.91,allowed,OA
+Auburn,padus,8,West Pitch Park,Auburn Heritage Inc,LOC,3.26,3.26,allowed,OA
+Auburn,padus,9,Union Street Park,City of Auburn,LOC,2.79,2.79,allowed,OA
+Auburn,padus,10,Bonney Park,City of Auburn,LOC,1.98,2.25,allowed,OA
+Auburn,padus,11,Tot Lot,City of Auburn,LOC,1.0,1.0,allowed,OA
+Auburn,padus,12,Raymond Park,City of Auburn,LOC,0.53,0.53,allowed,OA
+Auburn,padus,13,Drummond Street Park,City of Auburn,LOC,0.15,0.15,allowed,OA
+Bangor,padus,1,"Bangor, Unidentified Park",City of Bangor,UNK,3.35,3.35,unknown,UK
+Bangor,padus,2,Dakin Park,City of Bangor,UNK,1.21,2.25,unknown,UK
+Augusta,padus,1,Augusta Nature Center,Augusta Nature Club,UNK,29.26,29.26,unknown,UK
+Augusta,padus,2,Augusta Nature Center,Augusta Nature Club,NGO,17.88,17.88,unknown,UK
+Augusta,padus,3,Coombs Cemetery,Town,UNK,5.52,5.52,unknown,UK
+Augusta,padus,4,Augusta Nature Center,Augusta Nature Club,NGO,5.5,5.5,unknown,UK
+Augusta,padus,5,Augusta Nature Center,Augusta Nature Club,NGO,4.69,4.69,unknown,UK
+Augusta,padus,6,Kennebec Valley Garden Club Park,Kennebec Valley Garden Club,UNK,4.51,4.51,unknown,UK
+Augusta,padus,7,Augusta Nature Center,Augusta Nature Club,UNK,4.31,4.31,unknown,UK
+Augusta,padus,8,Augusta Nature Center,Augusta Nature Club,UNK,2.25,2.25,unknown,UK
+Augusta,padus,9,Unknown Park,City of Augusta,LOC,1.9,1.9,allowed,OA
+Augusta,padus,10,Augusta Nature Center,Augusta Nature Club,NGO,1.57,1.57,unknown,UK
+Augusta,padus,11,Augusta Nature Center,Augusta Nature Club,UNK,0.59,0.59,unknown,UK
+Augusta,padus,12,Augusta Nature Center,Augusta Nature Club,UNK,0.55,0.56,unknown,UK
+Augusta,padus,13,Augusta Nature Center,Augusta Nature Club,UNK,0.26,0.26,unknown,UK
+Augusta,padus,14,Augusta Nature Center,Augusta Nature Club,UNK,0.2,0.2,unknown,UK
+Biddeford,padus,1,South Point,Biddeford Pool Improvement Association,UNK,7.62,9.52,unknown,UK
+Biddeford,padus,2,Waterhouse Field,City of Biddeford,LOC,5.17,5.17,allowed,OA
+Biddeford,padus,3,Williams Ct Park,City of Biddeford,LOC,0.29,0.29,allowed,OA

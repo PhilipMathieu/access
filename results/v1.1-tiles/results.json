@@ -1,0 +1,137 @@
+{
+  "version": "v1.1-tiles",
+  "description": "New method on the webmap tiles: SN_C == 1 flag, largest_overlap assignment (pre-approved decision 2). Same data as v1-tiles, so v1-tiles -> v1.1-tiles is the pure method effect.",
+  "rerunnable": true,
+  "source": "src/baseline_from_tiles.py tiles --flag SN_C --assignment largest_overlap",
+  "method": {
+    "equity_flag": "CEJST 1.0, SN_C == 1 via merging.analysis.process_cejst_data (2010 tract with the largest AREALAND_INT overlap; ties to AREALAND_INT + AREAWATER_INT, then to the flagged tract)",
+    "population": "TIGER/Line 2020 tl_2020_23_tabblock20 POP20",
+    "access": "AC_s > 0 for any s <= t, AC_* from blocks.pmtiles (zoom 11, first feature per GEOID20)",
+    "trip_times": [
+      5,
+      10,
+      15,
+      20,
+      30,
+      45,
+      60
+    ]
+  },
+  "n_blocks": 47138,
+  "inputs": {
+    "blocks_pmtiles": {
+      "path": "docs/data/blocks.pmtiles",
+      "sha256": "0ea22e262277a1ae2f9c0eb465477cfe120a77eb5a07d39376e6f9ede69be62f"
+    },
+    "tiger_tabblock20": {
+      "path": "data/raw/tiger2020/2026-12-06/tl_2020_23_tabblock20.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2020/TABBLOCK20/tl_2020_23_tabblock20.zip",
+      "sha256": "0570b36a68b14f08ba23eb69d44f48b03c2c7e40e7cb6c3a0df0bdc5b3dc5d05"
+    },
+    "cejst_1_0": {
+      "path": "archived/cejst-me.zip",
+      "sha256": "8e245d97fce7f25c52876a03a77cf0fdca3f00941c68343338521dc61bd70356"
+    },
+    "relationship_2010_2020": {
+      "path": "archived/tab2010_tab2020_st23_me.txt",
+      "sha256": "0388e49bfe046c204ce344295e3a21b40f357eb6a85f9863f61e6ee3dd2264f5"
+    }
+  },
+  "checks": {
+    "blocks_in_tiles": 47138,
+    "blocks_in_tiger": 47138,
+    "population_tiger_total": 1362359,
+    "population_in_tile_blocks": 1362359,
+    "tile_blocks_missing_population": 0,
+    "tile_blocks_missing_TC": 0,
+    "tile_ac_fields": [
+      "AC_10",
+      "AC_15",
+      "AC_20",
+      "AC_30",
+      "AC_45",
+      "AC_5",
+      "AC_60"
+    ]
+  },
+  "results": {
+    "10min": {
+      "counts": {
+        "not_disadvantaged": {
+          "access": 258397,
+          "no_access": 721813,
+          "total": 980210
+        },
+        "disadvantaged": {
+          "access": 74189,
+          "no_access": 307960,
+          "total": 382149
+        },
+        "total": 1362359
+      },
+      "share_with_access": {
+        "not_disadvantaged": 0.2636139194662368,
+        "disadvantaged": 0.19413631855637462
+      },
+      "risk_ratio": {
+        "estimate": 1.3578804905053703,
+        "ci95": [
+          1.3480610424200892,
+          1.3677714646993848
+        ]
+      },
+      "odds_ratio": {
+        "estimate": 1.4859957296394901,
+        "ci95": [
+          1.4724031410117902,
+          1.499713799163324
+        ]
+      },
+      "chi2": {
+        "statistic": 7192.627748077152,
+        "df": 1,
+        "pvalue": 0.0
+      }
+    },
+    "60min": {
+      "counts": {
+        "not_disadvantaged": {
+          "access": 895643,
+          "no_access": 84567,
+          "total": 980210
+        },
+        "disadvantaged": {
+          "access": 281936,
+          "no_access": 100213,
+          "total": 382149
+        },
+        "total": 1362359
+      },
+      "share_with_access": {
+        "not_disadvantaged": 0.9137256302220953,
+        "disadvantaged": 0.7377645892047343
+      },
+      "risk_ratio": {
+        "estimate": 1.2385056745635303,
+        "ci95": [
+          1.2360487942276672,
+          1.2409674384129028
+        ]
+      },
+      "odds_ratio": {
+        "estimate": 3.7645020783984067,
+        "ci95": [
+          3.726734323062881,
+          3.802652582601824
+        ]
+      },
+      "chi2": {
+        "statistic": 72615.85442469711,
+        "df": 1,
+        "pvalue": 0.0
+      }
+    }
+  },
+  "generated": "2026-12-06",
+  "generator": "src/baseline_from_tiles.py tiles --flag SN_C --assignment largest_overlap"
+}

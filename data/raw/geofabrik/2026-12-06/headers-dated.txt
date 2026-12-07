@@ -1,0 +1,14 @@
+HTTP/1.1 200 OK
+Date: Sun, 06 Dec 2026 00:30:40 GMT
+Server: Apache
+Last-Modified: Sun, 06 Dec 2026 00:26:34 GMT
+ETag: "572998e-661ec29621706"
+Accept-Ranges: bytes
+Content-Length: 91396494
+Cache-Control: max-age=63072000, public
+Content-Type: application/octet-stream
+Age: 6801
+Cache-Status: download-proxy13;hit;detail=match
+Via: 1.1 download-proxy13 (squid/6.14)
+Connection: keep-alive
+
