@@ -21,34 +21,18 @@ else
     SKIP_ANALYSIS="false"
 fi
 
-# Step 1: Calculate walk times
+# Step 1: superseded (refresh S7). The old per-block walk-time code
+# (walk_times.calculate) was removed; build walk times with walk_times.rebuild.
 echo ""
 echo "============================================================"
-echo "STEP 1: Calculate Walk Times"
+echo "STEP 1: Calculate Walk Times (superseded)"
 echo "============================================================"
-(cd src && python -c "
-from config.regions import get_region_config
-from config.defaults import DEFAULT_TRIP_TIMES, DEFAULT_TRAVEL_SPEED
-from walk_times.calculate import process_walk_times
-from pathlib import Path
-import os
-
-os.chdir('..')  # Change back to project root
-region_config = get_region_config('Maine')
-Path('data/walk_times').mkdir(parents=True, exist_ok=True)
-
-process_walk_times(
-    geography_type='blocks',
-    graph_path='data/graphs/maine_walk.graphml',
-    geography_path=region_config.get_blocks_path(with_nodes=True),
-    conserved_lands_path='data/conserved_lands/Maine_Conserved_Lands_with_nodes.shp.zip',
-    output_path='data/walk_times/walk_times_block_df.csv',
-    trip_times=DEFAULT_TRIP_TIMES,
-    travel_speed=DEFAULT_TRAVEL_SPEED,
-    region_config=region_config,
-)
-print('✓ Walk times calculated')
-")
+if [ ! -f data/walk_times/walk_times_block_df.csv ]; then
+    echo "Step 1 is superseded: run 'uv run python -I -m walk_times.rebuild snap|times|acres'"
+    echo "and 'uv run python -I src/remerge_v2.py ejblocks|results' instead (see src/walk_times/rebuild.py)."
+    exit 1
+fi
+echo "Using existing data/walk_times/walk_times_block_df.csv"
 
 # Step 2: Merge walk times with blocks
 echo ""

@@ -254,3 +254,28 @@ def test_pipeline_step5_end_to_end(blocks, tmp_path, monkeypatch):
         assert (xw["res"] == res).all()
         sums = xw.groupby("GEOID20")["area_fraction"].sum()
         np.testing.assert_allclose(sums.to_numpy(), 1.0, atol=1e-9)
+
+
+@pytest.mark.parametrize("res", RESOLUTIONS)
+def test_missed_overlap_cell_is_repaired(blocks, res, monkeypatch):
+    """If h3's overlap mode misses an edge cell, neighbour repair restores it (S7)."""
+    import h3_utils.relationship as rel
+
+    full = build_crosswalk(blocks, res)
+    original = rel.cells_for_geometry
+    calls = {"n": 0}
+
+    def drop_one(geom, r):
+        cells = sorted(original(geom, r))
+        calls["n"] += 1
+        # Drop the first cell of the first block with more than one cell.
+        return cells[1:] if calls["n"] == 1 and len(cells) > 1 else cells
+
+    monkeypatch.setattr(rel, "cells_for_geometry", drop_one)
+    repaired = build_crosswalk(blocks, res)
+    assert repaired.attrs["max_raw_deviation_overlap"] > 1e-3
+    assert repaired.attrs["n_blocks_repaired"] == 1
+    assert repaired.attrs["max_raw_deviation"] < 1e-6
+    pd.testing.assert_frame_equal(
+        repaired.reset_index(drop=True), full.reset_index(drop=True), check_exact=False, atol=1e-12
+    )

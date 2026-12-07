@@ -148,10 +148,10 @@ def test_project_imports():
     try:
         sys.path.insert(0, str(Path(__file__).parent / "src"))
 
-        from walk_times.calculate import add_time_attributes, load_graph  # noqa: F401
         from walk_times.graph_utils import nx_to_rustworkx  # noqa: F401
+        from walk_times.multisource import ReverseTimeGraph  # noqa: F401
 
-        logger.info("✓ walk_times.calculate imports successful")
+        logger.info("✓ walk_times.multisource imports successful")
         logger.info("✓ walk_times.graph_utils imports successful")
         return True
     except ImportError as e:

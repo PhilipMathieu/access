@@ -1,10 +1,8 @@
-"""Walk time calculation module."""
+"""Walk-time modules.
 
-from .calculate import add_time_attributes, calculate_walk_times, load_graph, process_walk_times
-
-__all__ = [
-    "load_graph",
-    "add_time_attributes",
-    "calculate_walk_times",
-    "process_walk_times",
-]
+The current path is ``walk_times.rebuild`` (snap, times, acres; see its
+docstring) on ``multisource.ReverseTimeGraph``. The old per-block bounded
+Dijkstra (``walk_times.calculate`` / ``walk_times.algorithms``), which read an
+arbitrary one of each pair of parallel edges (S4 report, open question 1), and
+``src/find_centroids.py`` were removed in refresh S7.
+"""

@@ -3,12 +3,15 @@
 Run the complete analysis pipeline with updated data.
 
 This script runs all processing steps:
-1. Process updated data (add centroids/node IDs if needed)
-2. Calculate walk times for blocks
-3. Merge walk times with blocks
-4. Create ejblocks with census/CEJST data
-5. Generate visualizations
-6. Generate H3 relationship files
+1. Calculate walk times: superseded by ``walk_times.rebuild`` (refresh S7);
+   the step now stops with instructions unless ``--skip-walk-times`` is given
+2. Merge walk times with blocks
+3. Create ejblocks with census/CEJST data
+4. Generate visualizations
+5. Generate H3 relationship files
+
+The refresh-v2 results are built by ``walk_times.rebuild``, ``src/remerge_v2.py``
+and ``src/visualization/hex_figures.py`` instead.
 """
 
 import logging
@@ -21,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from dotenv import load_dotenv
 
-from config.defaults import DEFAULT_H3_RESOLUTIONS_MAP, DEFAULT_TRAVEL_SPEED, DEFAULT_TRIP_TIMES
+from config.defaults import DEFAULT_H3_RESOLUTIONS_MAP, DEFAULT_TRIP_TIMES
 from config.inputs import (
     CENSUS_PL_INPUT,
     EQUITY_SOURCES,
@@ -39,10 +42,8 @@ from utils.validation import (
     validate_blocks_data,
     validate_file_exists,
     validate_output_file,
-    validate_walk_times_data,
 )
 from visualization.figures import generate_all_figures
-from walk_times.calculate import process_walk_times
 
 # Set up logging
 logging.basicConfig(
@@ -107,7 +108,7 @@ def run_pipeline(
         skip_analysis: Skip analysis step
         skip_visualization: Skip visualization step
         skip_h3: Skip H3 processing step
-        n_jobs: Number of parallel workers for walk times (-1 = all CPUs, 1 = serial)
+        n_jobs: Unused since step 1 was superseded (refresh S7); kept for CLI compatibility
         results_version: If set, the analysis step writes results/<version>/results.json
         equity_flag: Tract disadvantaged flag; None means the source's default
             ("TC" for cejst1, "SN_C" for cejst2, "RPL_EJI" for eji2024)
@@ -119,6 +120,7 @@ def run_pipeline(
     Returns:
         True if pipeline completed successfully, False otherwise
     """
+    del n_jobs  # step 1 (the only user) is superseded since refresh S7
     logger.info("=" * 70)
     logger.info("Access Project - Full Pipeline")
     logger.info("=" * 70)
@@ -166,53 +168,21 @@ def run_pipeline(
 
     success = True
 
-    # Step 1: Calculate walk times
+    # Step 1: superseded. The old per-block bounded Dijkstra (walk_times.calculate)
+    # was removed in refresh S7; walk times now come from walk_times.rebuild.
     if not skip_walk_times:
         logger.info("\n" + "=" * 70)
-        logger.info("STEP 1: Calculate Walk Times")
+        logger.info("STEP 1: Calculate Walk Times (superseded)")
         logger.info("=" * 70)
-
-        try:
-            walk_times_output = Path("data/walk_times/walk_times_block_df.parquet")
-
-            # Validation checkpoint: Validate input files
-            logger.info("Validating input files for walk time calculation...")
-            validate_file_exists(Path("data/graphs/maine_walk.graphml"), "Graph file")
-            validate_file_exists(
-                region_config.get_blocks_path(with_nodes=True), "Blocks file with nodes"
-            )
-            validate_file_exists(
-                Path("data/conserved_lands/Maine_Conserved_Lands_with_nodes.shp.zip"),
-                "Conserved lands file",
-            )
-
-            process_walk_times(
-                geography_type="blocks",
-                graph_path="data/graphs/maine_walk.graphml",
-                geography_path=region_config.get_blocks_path(with_nodes=True),
-                conserved_lands_path="data/conserved_lands/Maine_Conserved_Lands_with_nodes.shp.zip",
-                output_path=walk_times_output,
-                trip_times=DEFAULT_TRIP_TIMES,
-                travel_speed=DEFAULT_TRAVEL_SPEED,
-                region_config=region_config,
-                n_jobs=n_jobs,
-            )
-
-            # Validation checkpoint: Validate output
-            logger.info("Validating walk times output...")
-            validate_output_file(walk_times_output)
-            import pandas as pd
-
-            walk_times_df = pd.read_parquet(walk_times_output)
-            validate_walk_times_data(walk_times_df)
-
-            logger.info(f"✓ Walk times calculated: {walk_times_output}")
-        except (DataError, ValidationError, ProcessingError) as e:
-            logger.error(f"✗ Error calculating walk times: {e}")
-            success = False
-        except Exception as e:
-            logger.error(f"✗ Unexpected error calculating walk times: {e}", exc_info=True)
-            success = False
+        logger.error(
+            "✗ Step 1 is superseded: build walk times with "
+            "`uv run python -I -m walk_times.rebuild snap|times|acres` "
+            "(see src/walk_times/rebuild.py) and merge them with "
+            "`uv run python -I src/remerge_v2.py ejblocks|results`. "
+            "Rerun this script with --skip-walk-times to use an existing "
+            "data/walk_times/walk_times_block_df.parquet."
+        )
+        success = False
     else:
         logger.info("Skipping walk time calculation")
 

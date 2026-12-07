@@ -155,21 +155,13 @@ The project includes several Python modules for data processing:
 
 ### Walk Times (`src/walk_times/`)
 
-Calculate walk times from geographic units to conserved lands:
+Walk times are rebuilt from pinned inputs, one stage at a time (see the
+`walk_times.rebuild` docstring for options such as `--min-component-nodes`):
 
-```python
-from walk_times.calculate import process_walk_times
-from config.defaults import DEFAULT_TRIP_TIMES, DEFAULT_TRAVEL_SPEED
-
-df = process_walk_times(
-    geography_type="blocks",
-    graph_path="data/graphs/maine_walk.graphml",
-    geography_path="data/blocks/tl_2020_23_tabblock20_with_nodes.shp.zip",
-    conserved_lands_path="data/conserved_lands/Maine_Conserved_Lands_with_nodes.shp.zip",
-    output_path="data/walk_times/walk_times_block_df.csv",
-    trip_times=DEFAULT_TRIP_TIMES,
-    travel_speed=DEFAULT_TRAVEL_SPEED,
-)
+```bash
+uv run python -I -m walk_times.rebuild snap    # blocks and parcels -> network nodes
+uv run python -I -m walk_times.rebuild times   # per-group minimum walk times
+uv run python -I -m walk_times.rebuild acres   # acres reachable per trip time
 ```
 
 ### Merging (`src/merging/`)

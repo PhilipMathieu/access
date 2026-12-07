@@ -28,6 +28,7 @@ logger = logging.getLogger(__name__)
 GEOGRAPHIC_CRS = "EPSG:4326"
 CROSSWALK_COLUMNS = ["GEOID20", "h3id", "res", "area_fraction", "pop_fraction"]
 DEFAULT_SLIVER_TOLERANCE = 1e-9
+DEFAULT_REPAIR_TOLERANCE = 1e-6
 
 
 def cells_for_geometry(geom: shapely.Geometry, res: int) -> list[str]:
@@ -60,6 +61,8 @@ def build_crosswalk(
     geoid_col: str = "GEOID20",
     area_crs: str = DEFAULT_EQUAL_AREA_CRS,
     sliver_tolerance: float = DEFAULT_SLIVER_TOLERANCE,
+    repair_tolerance: float = DEFAULT_REPAIR_TOLERANCE,
+    max_repair_rounds: int = 3,
 ) -> pd.DataFrame:
     """Build the block-to-hex crosswalk at one resolution.
 
@@ -70,13 +73,19 @@ def build_crosswalk(
         area_crs: Equal-area CRS for intersections (default EPSG:26919).
         sliver_tolerance: Pieces whose share of the block is at or below this
             are dropped before renormalizing.
+        repair_tolerance: Blocks whose raw fractions miss 1 by more than this
+            get the neighbours of their cells added as candidates (up to
+            ``max_repair_rounds`` times), since h3's overlap mode can miss an
+            edge cell.
+        max_repair_rounds: Rounds of neighbour repair.
 
     Returns:
         DataFrame with ``GEOID20``, ``h3id``, ``res``, ``area_fraction`` and
         ``pop_fraction``; each block's fractions sum to 1. ``attrs`` holds
         diagnostics: ``max_raw_deviation`` (largest ``|sum - 1|`` of the
-        unnormalized fractions over blocks), ``n_slivers_dropped`` and
-        ``n_blocks``.
+        unnormalized fractions over blocks, after neighbour repair),
+        ``max_raw_deviation_overlap`` (the same before repair),
+        ``n_blocks_repaired``, ``n_slivers_dropped`` and ``n_blocks``.
     """
     if blocks.crs is None:
         raise ValueError("blocks must have a CRS")
@@ -94,20 +103,45 @@ def build_crosswalk(
     block_idx = np.repeat(np.arange(len(cell_lists)), counts)
     pair_cells = np.array([c for cells in cell_lists for c in cells], dtype=object)
 
-    unique_cells, cell_idx = np.unique(pair_cells, return_inverse=True)
-    hexes_eq = hex_polygons(unique_cells, crs=area_crs).to_numpy()
-
-    inter_area = shapely.area(shapely.intersection(geoms_eq[block_idx], hexes_eq[cell_idx]))
     block_area = shapely.area(geoms_eq)
 
-    pairs = pd.DataFrame(
-        {
-            "block": block_idx,
-            "h3id": pair_cells.astype(str),
-            "raw": inter_area / block_area[block_idx],
-        }
-    )
-    raw_sum = pairs.groupby("block")["raw"].sum().reindex(range(len(geoids)), fill_value=0.0)
+    def pair_fractions(b_idx: np.ndarray, cells: np.ndarray) -> pd.DataFrame:
+        unique_cells, cell_idx = np.unique(cells, return_inverse=True)
+        hexes_eq = hex_polygons(unique_cells, crs=area_crs).to_numpy()
+        inter_area = shapely.area(shapely.intersection(geoms_eq[b_idx], hexes_eq[cell_idx]))
+        return pd.DataFrame(
+            {"block": b_idx, "h3id": cells.astype(str), "raw": inter_area / block_area[b_idx]}
+        )
+
+    def raw_sums(p: pd.DataFrame) -> pd.Series:
+        return p.groupby("block")["raw"].sum().reindex(range(len(geoids)), fill_value=0.0)
+
+    pairs = pair_fractions(block_idx, pair_cells)
+    raw_sum = raw_sums(pairs)
+    max_dev_overlap = float(np.abs(raw_sum.to_numpy() - 1.0).max()) if len(raw_sum) else 0.0
+
+    # h3's experimental "overlap" mode can miss a cell along a block's edge (seen on
+    # 4 of Maine's 47,138 TIGER blocks with h3 4.5.1). For any block whose fractions
+    # fall short, add the neighbours of its cells and intersect again.
+    repaired: set[int] = set()
+    for _ in range(max_repair_rounds):
+        bad = np.flatnonzero(np.abs(raw_sum.to_numpy() - 1.0) > repair_tolerance)
+        if not len(bad):
+            break
+        have = pairs.groupby("block")["h3id"].agg(set)
+        new_b, new_c = [], []
+        for b in bad:
+            cells = have.get(b, set())
+            ring = set().union(*(h3.grid_disk(c, 1) for c in cells)) - cells if cells else set()
+            new_b += [b] * len(ring)
+            new_c += sorted(ring)
+        if not new_b:
+            break
+        extra = pair_fractions(np.array(new_b, dtype=np.int64), np.array(new_c, dtype=object))
+        extra = extra[extra["raw"] > 0]
+        pairs = pd.concat([pairs, extra], ignore_index=True)
+        repaired.update(int(b) for b in bad)
+        raw_sum = raw_sums(pairs)
     max_dev = float(np.abs(raw_sum.to_numpy() - 1.0).max()) if len(raw_sum) else 0.0
 
     keep = pairs["raw"] > sliver_tolerance
@@ -132,11 +166,18 @@ def build_crosswalk(
     out["pop_fraction"] = out["area_fraction"]
     out = out.sort_values(["GEOID20", "h3id"], ignore_index=True)
     out.attrs.update(
-        {"max_raw_deviation": max_dev, "n_slivers_dropped": n_dropped, "n_blocks": len(geoids)}
+        {
+            "max_raw_deviation": max_dev,
+            "max_raw_deviation_overlap": max_dev_overlap,
+            "n_blocks_repaired": len(repaired),
+            "n_slivers_dropped": n_dropped,
+            "n_blocks": len(geoids),
+        }
     )
     logger.info(
         f"H3 res {res}: {len(geoids):,} blocks -> {len(out):,} block-cell pairs, "
-        f"{out['h3id'].nunique():,} cells; max pre-normalization deviation {max_dev:.3g}, "
+        f"{out['h3id'].nunique():,} cells; max pre-normalization deviation {max_dev:.3g} "
+        f"({max_dev_overlap:.3g} before repairing {len(repaired)} block(s)), "
         f"{n_dropped} sliver(s) dropped"
     )
     return out
@@ -160,10 +201,13 @@ def generate_h3_crosswalks(
     state_fips: str,
     resolutions: Iterable[int] = DEFAULT_H3_RESOLUTIONS_MAP,
     area_crs: str = DEFAULT_EQUAL_AREA_CRS,
+    diagnostics: dict[int, dict] | None = None,
 ) -> dict[int, Path]:
     """Build and write the block-to-hex crosswalk at each resolution (pipeline step 5).
 
     Writes ``{output_dir}/tl_2020_{state_fips}_tabblock20_h3_{res}.parquet``.
+    When ``diagnostics`` is a dict, it is filled with ``{res: stats}``, where
+    ``stats`` holds each crosswalk's ``attrs`` plus ``n_pairs`` and ``n_cells``.
 
     Returns:
         Mapping of resolution to the parquet path written.
@@ -175,6 +219,12 @@ def generate_h3_crosswalks(
     written = {}
     for res in resolutions:
         xwalk = build_crosswalk(blocks, res, area_crs=area_crs)
+        if diagnostics is not None:
+            diagnostics[res] = {
+                **xwalk.attrs,
+                "n_pairs": len(xwalk),
+                "n_cells": int(xwalk["h3id"].nunique()),
+            }
         path = crosswalk_path(output_dir, state_fips, res)
         xwalk.to_parquet(path, index=False)
         logger.info(f"Wrote H3 res {res} crosswalk: {path}")
