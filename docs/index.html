@@ -28,8 +28,9 @@
         rel="stylesheet" type="text/css" />
     <!-- Core theme CSS (includes Bootstrap)-->
     <link href="css/styles.css" rel="stylesheet" />
+    <link href="css/access-map.css" rel="stylesheet" />
     <!-- MapLibre GL JS CSS -->
-    <link href="https://unpkg.com/maplibre-gl@latest/dist/maplibre-gl.css" rel="stylesheet" />
+    <link href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" rel="stylesheet" />
 </head>
 
 <body id="page-top">
@@ -39,7 +40,7 @@
         <!-- Print-only elements (IMP-009) -->
         <div class="print-title" style="display: none;">
             <h1>Access to Conservation Land in Maine</h1>
-            <p class="subtitle">Walk Time Analysis by Census Block</p>
+            <p class="subtitle">Walk Time Analysis by Census Block and H3 Hexagon (2026 refresh)</p>
         </div>
         <div class="print-metadata" style="display: none;">
             <div class="metadata-row">
@@ -63,7 +64,7 @@
         <div class="print-north" style="display: none;"></div>
         <div class="print-attribution" style="display: none;">
             <div class="attribution-left" id="print-date-footer"></div>
-            <div class="attribution-center">Data: OpenStreetMap, US Census, Maine GeoLibrary, CEJST</div>
+            <div class="attribution-center">Data: &copy; OpenStreetMap contributors (ODbL); US Census Bureau; Maine GeoLibrary; CEJST 2.0; CDC/ATSDR EJI 2024; PAD-US 4.1 (USGS)</div>
             <div class="attribution-right">© 2025 Philip Mathieu</div>
         </div>
     </div>
@@ -74,9 +75,10 @@
                 <div class="col-lg-10">
                     <h2>Access to conservation land is distributed unevenly across Maine.</h2>
                     <p class="lead mb-5">
-                        This analysis used data from OpenStreetMap, the US Census, and the Maine GeoLibrary to determine
-                        the amount of time it takes to walk from the center of each Census block to the nearest
-                        conserved property.
+                        This analysis uses OpenStreetMap, the 2020 Census and the Maine Conserved Lands layer to
+                        estimate how long it takes to walk from each Census block to the nearest conserved land.
+                        The map summarises the results by hexagon. It was refreshed in December 2026 with current
+                        data and the CEJST 2.0 and CDC Environmental Justice Index equity layers.
                     </p>
                 </div>
             </div>
@@ -97,21 +99,31 @@
                 <h2>Key Results</h2>
             </div>
             <div class="row gx-4 gx-lg-5 justify-content-center">
-                <div class="col-lg-5 pt-5">
-                    <img class="img-fluid" src="assets/img/disadvantaged_barplot.png">
+                <div class="col-lg-6 pt-5">
+                    <img class="img-fluid" src="assets/img/rr_park_variants.png"
+                        alt="Risk ratios of access for disadvantaged and other residents, by equity layer, for conserved land only and with public parks added, at 10 and 60 minutes.">
                 </div>
                 <div class="col-lg-5 pt-5 text-left">
-                    <p class="lead mb-5">
-                        <b>75% of Mainers lack access to conservation land</b> within a 10-minute walk.
+                    <p class="lead mb-4">
+                        <b>Three in four Mainers (75%) do not have conserved land within a 10-minute walk.</b>
                     </p>
-                    <p class="lead mb-5"><b>Communities identified as “disadvantaged”</b> by the Climate Equity and
-                        Justice Screening
-                        Tool (CEJST) <b>are 24% more likely to lack access</b> to conserved land within a 10-minute
-                        walk.
+                    <p class="lead mb-4">
+                        <b>The 2023 finding still holds for permanently conserved land.</b> Residents of tracts that
+                        CEJST 2.0 marks as disadvantaged are less likely to be within a walk of conserved land:
+                        20% of them are within 10 minutes, against 27% of other residents, and 75% are within
+                        60 minutes, against 92%.
                     </p>
-                    <p class="lead mb-5">
-                        Utilizing <b>the CEJST equity metrics revealed inequities</b> in access that were not
-                        visible based on purely demographic data.
+                    <p class="lead mb-4">
+                        <b>Public parks add nuance.</b> Counting town parks and other public open space
+                        (PAD-US and OpenStreetMap), there is no 10-minute gap and a smaller 60-minute gap. But
+                        19% of disadvantaged residents reach a park within 10 minutes and no conserved land, against
+                        9% of other residents. Parks that are not conserved can be repurposed, so permanent access
+                        exists in some places and not in others.
+                    </p>
+                    <p class="lead mb-4">
+                        <b>The result depends on the equity layer.</b> The CDC Environmental Justice Index flags
+                        different places and shows a smaller gap or none.
+                        <a href="https://github.com/PhilipMathieu/access/blob/main/results/v2/NOTE.md">Read the results note</a>.
                     </p>
                 </div>
             </div>
@@ -129,14 +141,13 @@
                         </h2>
                         <p class="mb-2">
                         <ol class="list-styled">
-                            <li>Start with a map of Maine showing each Census block and the network of roads.</li>
-                            <li>For each block, find the conserved lands within a 5-, 10-, 15-, 20-, 30-, 45-, and</li>
-                            <li>60-minute walk.</li>
-                            <li>Calculate the total acres that can be reached within each length of walk.</li>
-                            <li>Add demographic data from the Census API.</li>
-                            <li>Identify blocks labeled as “disadvantaged” by CEJST.</li>
-                            <li>Calculate differences in access to conserved land for communities identified as
-                                “disadvantaged.”</li>
+                            <li>Build the walking network of Maine from OpenStreetMap.</li>
+                            <li>Snap each 2020 Census block and each conserved parcel to the network.</li>
+                            <li>Find the walk time from each block to the nearest conserved land, at 4.5 km/h, up to 60 minutes.</li>
+                            <li>Assign each block the equity flag of its tract: CEJST 2.0, or the CDC Environmental Justice Index 2024.</li>
+                            <li>Compare the share of disadvantaged and other residents within 10 and 60 minutes.</li>
+                            <li>Repeat with public parks added (PAD-US open-access areas and OpenStreetMap parks) as a sensitivity check.</li>
+                            <li>Summarise blocks into H3 hexagons for the map.</li>
                         </ol>
                         </p>
                     </div>
@@ -145,24 +156,20 @@
                             Data Sources
                         </h2>
                         <ul class="list-styled">
-                            <li>OpenStreetMap “Walk” Network (<a class="link-light"
-                                    href="https://geoffboeing.com/publications/osmnx-complex-street-networks/">OSMnx</a>)
-                            </li>
+                            <li>Walking network and parks &copy; <a class="link-light"
+                                    href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL
+                                (Geofabrik extract of 2026-12-05; <a class="link-light"
+                                    href="https://geoffboeing.com/publications/osmnx-complex-street-networks/">OSMnx</a>)</li>
                             <li>Maine Conserved Lands (<a class="link-light"
-                                    href="https://www.maine.gov/geolib/catalog.html#environment:~:text=Bird%20Habitat%20Layer-,Maine%20Conserved%20Lands,-Maine%20Flood%20Hazard">Maine
-                                    GeoLibrary</a>)</li>
-                            <li>Climate Equity and Justice Screening Tool 1.0 (<a class="link-light"
-                                    href="https://screeningtool.geoplatform.gov/">screeningtool.geoplatform.gov</a>)
-                            </li>
-                            <li>TIGER/Line Shapefiles (<a class="link-light"
-                                    href="https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.2020.html#list-tab-790442341">Census.gov</a>)
-                            </li>
-                            <li>P.L. 94-171 Redistricting Data (<a class="link-light"
-                                    href="https://www.census.gov/programs-surveys/decennial-census/about/rdo/summary-files.2020.html">Census.gov</a>)
-                            </li>
-                            <li>Census Block Relationship Files (<a class="link-light"
-                                    href="https://www.census.gov/geographies/reference-files/time-series/geo/relationship-files.2020.html#list-tab-1709067297">Census.gov</a>)
-                            </li>
+                                    href="https://www.maine.gov/geolib/catalog.html">Maine GeoLibrary</a>), snapshot of 2026-12-06</li>
+                            <li>Climate and Economic Justice Screening Tool 2.0 (archived copy pinned by checksum)</li>
+                            <li>CDC/ATSDR Environmental Justice Index 2024</li>
+                            <li>Protected Areas Database of the United States 4.1 (USGS, public domain, <a class="link-light"
+                                    href="https://doi.org/10.5066/P96WBCHS">doi:10.5066/P96WBCHS</a>), parks sensitivity run only</li>
+                            <li>TIGER/Line Shapefiles and P.L. 94-171 Redistricting Data, 2020 (<a class="link-light"
+                                    href="https://www.census.gov/">Census.gov</a>)</li>
+                            <li>Census Block Relationship Files 2010&ndash;2020 (<a class="link-light"
+                                    href="https://www.census.gov/geographies/reference-files/time-series/geo/relationship-files.2020.html">Census.gov</a>)</li>
                         </ul>
                     </div>
                     <div class="pb-2">
@@ -201,41 +208,21 @@
             <div class="row gx-4 gx-lg-5 justify-content-center">
                 <div class="col-lg-5">
                     <h3>Defining "Conserved"</h3>
-                    <p>This analysis uses the Maine Conserved Lands layer as the database of conservation lands.
-                        However, doing so limits the analysis to lands that have been formally (and accurately)
-                        registered in the state database. Future avenues of study could include utilizing other metrics
-                        of "green space" that are more inclusive. For instance, many cemetaries serve similar values as
-                        community parks, but were not included in this analysis.
-                    </p>
+                    <p>The headline uses the Maine Conserved Lands layer: land with lasting protection. It misses
+                        many town parks, which is why a sensitivity run adds PAD-US open-access areas and
+                        OpenStreetMap parks. OpenStreetMap coverage varies from town to town.</p>
                     <h3>Understanding "Disadvantaged"</h3>
-                    <p>
-                        CEJST is a relatively new initiative developed by the Biden Administration (but drawing on a
-                        decade of agency work under previous administrations). It assesses eight different categories of
-                        "indicators of burden" and labels a tract as "disadvantaged" if it hits a predefined threshold
-                        in one or more categories. While this method is already being used by federal agencies, it has
-                        yet to be studied extensively.
-                    </p>
+                    <p>CEJST 2.0 and the CDC Environmental Justice Index flag different tracts in Maine, and
+                        the size of the gap depends on which one is used. The map lets you switch between them.</p>
                 </div>
                 <div class="col-lg-5">
                     <h3>Spatial Sampling</h3>
-                    <p>
-                        This analysis connects Census blocks and conserved lands to the OpenStreetMap network by
-                        assigning each block/land to the network node that is closest to the block/tract centroid. This
-                        means we are assuming that 1) the center of the block or land is a good approximation for the
-                        rough "location" and 2) the block or land is sufficiently small that it can be assigned to a
-                        single node. This may not always be accurate, particularly in the case of larger blocks or
-                        parcels.
-                    </p>
+                    <p>Each block and each conserved parcel is snapped to one point on the walking network, so
+                        large blocks and parcels are approximated. Hexagons spread each block's residents by land
+                        area, and the patterns can change with the hexagon size.</p>
                     <h3>Public Access</h3>
-                    <p>
-                        This analysis did not attempt to filter lands with regards to whether they are explicitly open
-                        to the public. Thus, even though a land may be within a walk distance, that does not guarantee
-                        that the land has trails or otherwise can be accessed by the general public.
-                    </p>
-                    <p>
-                        Furthermore, many private lands in Maine are open to the public. These lands are not captured by
-                        this analysis.
-                    </p>
+                    <p>The headline counts all conserved land. Results that exclude land with no public access, or
+                        keep only land where access is allowed, are reported alongside it and tell the same story.</p>
                 </div>
             </div>
         </div>
@@ -251,7 +238,7 @@
                 Maine. To learn more, contact Philip Mathieu at <a class="link-light"
                     href="mailto:mathieu.p@northeastern.edu">mathieu.p@northeastern.edu</a>.
             </p>
-            <p class="small mb-0">Copyright &copy; Philip Mathieu 2023</p>
+            <p class="small mb-0">Copyright &copy; Philip Mathieu 2023&ndash;2026</p>
         </div>
     </footer>
     <!-- Scroll to Top Button-->
@@ -259,12 +246,13 @@
     <!-- Bootstrap core JS-->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
     <!-- MapLibre GL JS -->
-    <script src="https://unpkg.com/maplibre-gl@latest/dist/maplibre-gl.js"></script>
+    <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
     <!-- PMTiles -->
     <script src="https://unpkg.com/pmtiles@3.2.0/dist/pmtiles.js"></script>
     <!-- Core theme JS-->
     <script src="js/scripts.js"></script>
     <!-- Map JS-->
+    <script src="js/access-layers.js"></script>
     <script src="js/map.js"></script>
 </body>
 

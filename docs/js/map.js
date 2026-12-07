@@ -1,386 +1,153 @@
-// MapLibre GL JS Map Initialization with PMTiles
-// PMTiles file URLs (relative to GitHub Pages)
-const BLOCKS_PMTILES = './data/blocks.pmtiles';
-const CONSERVED_LANDS_PMTILES = './data/conserved_lands.pmtiles';
-const CEJST_PMTILES = './data/cejst.pmtiles';
+// MapLibre GL JS map of walking access to conserved land in Maine (refresh v2).
+// Layer and style definitions are shared with the print page: js/access-layers.js.
 
-// Initialize PMTiles protocol
-// PMTiles library should be loaded before this script
 if (typeof pmtiles === 'undefined') {
     console.error('PMTiles library not loaded. Ensure pmtiles.js is loaded before map.js');
 }
+if (typeof ACCESS === 'undefined') {
+    console.error('access-layers.js not loaded. Ensure it is loaded before map.js');
+}
 
-// Register PMTiles protocol with MapLibre
 const protocol = new pmtiles.Protocol();
 maplibregl.addProtocol('pmtiles', protocol.tile);
 
-// Create PMTiles instances and register with protocol
-const blocksPmtiles = new pmtiles.PMTiles(BLOCKS_PMTILES);
-const conservedLandsPmtiles = new pmtiles.PMTiles(CONSERVED_LANDS_PMTILES);
-const cejstPmtiles = new pmtiles.PMTiles(CEJST_PMTILES);
+const TILESETS = {
+    hexes: './data/hexes.pmtiles',
+    blocks: './data/blocks.pmtiles',
+    tracts: './data/tracts.pmtiles',
+    conserved: './data/conserved_lands.pmtiles',
+};
+const tilesets = {};
+for (const [key, url] of Object.entries(TILESETS)) {
+    tilesets[key] = new pmtiles.PMTiles(url);
+    protocol.add(tilesets[key]);
+}
 
-protocol.add(blocksPmtiles);
-protocol.add(conservedLandsPmtiles);
-protocol.add(cejstPmtiles);
+// Map state (equity layer, metric, parks toggle, overlays); starts from ?query parameters.
+const mapState = ACCESS.stateFromParams(new URLSearchParams(window.location.search));
 
-// Initialize map with Positron basemap from OpenMapTiles
 const map = new maplibregl.Map({
     container: 'map',
     style: 'https://tiles.openfreemap.org/styles/positron',
-    center: [-69.0, 44.5], // Maine state center
+    center: [-69.0, 44.5], // Maine
     zoom: 6.5,
-    hash: true // Enable URL hash for sharing map state
+    hash: true, // share the map position in the URL
+    attributionControl: false,
 });
 
-// Add navigation controls
 map.addControl(new maplibregl.NavigationControl(), 'top-right');
+map.addControl(new maplibregl.AttributionControl({
+    compact: true,
+    customAttribution: ACCESS.ATTRIBUTION.parks,
+}), 'bottom-right');
+map.addControl(new maplibregl.ScaleControl({ maxWidth: 100, unit: 'metric' }), 'bottom-right');
 
-// Hide attribution control on mobile (it takes up too much space)
-// MapLibre adds attribution automatically, we'll hide it with CSS on mobile
-
-// Custom MapLibre Control for Legend
+// Legend and layer controls
 class LegendControl {
-    constructor() {
+    constructor(state) {
+        this._state = state;
         this._container = document.createElement('div');
         this._container.className = 'maplibregl-ctrl maplibregl-ctrl-group map-legend';
         this._container.id = 'map-legend';
-        this._idleHandlers = []; // Store idle event handlers for cleanup
-        this._layerStates = { // Track layer visibility state
-            'conserved-lands-fill': null,
-            'cejst-hatching': null
-        };
-        // Check if mobile device
         const isMobile = window.innerWidth <= 992;
-        
-        this._isCollapsed = isMobile; // Default to collapsed on mobile
-        // Load collapsed state from localStorage (only if not mobile, or if explicitly saved)
+        this._isCollapsed = isMobile;
         try {
-            const savedState = localStorage.getItem('legend-collapsed');
-            if (savedState === 'true') {
-                this._isCollapsed = true;
-            } else if (savedState === 'false' && !isMobile) {
-                // Only respect "false" on desktop
-                this._isCollapsed = false;
-            }
+            const saved = localStorage.getItem('legend-collapsed');
+            if (saved === 'true') this._isCollapsed = true;
+            else if (saved === 'false' && !isMobile) this._isCollapsed = false;
         } catch (e) {
-            // localStorage not available, use default (collapsed on mobile)
+            // localStorage not available
         }
     }
 
     onAdd(map) {
         this._map = map;
         this._render();
-        
-        // Wait for DOM to update, then add event listeners
-        setTimeout(() => {
-            this._setupToggleHandlers();
-            this._setupCollapseHandler();
-        }, 10);
-        
         return this._container;
     }
 
     _render() {
-        const contentClass = this._isCollapsed ? 'legend-content collapsed' : 'legend-content';
-        const iconClass = this._isCollapsed ? 'fas fa-chevron-down' : 'fas fa-chevron-up';
-        const ariaExpanded = !this._isCollapsed;
-        
+        const s = this._state;
+        const collapsed = this._isCollapsed;
+        const equityOptions = Object.entries(ACCESS.EQUITY)
+            .map(([k, e]) => `<option value="${k}"${k === s.equity ? ' selected' : ''}>${e.label}</option>`).join('');
+        const metricOptions = Object.entries(ACCESS.METRICS)
+            .map(([k, m]) => `<option value="${k}"${k === s.metric ? ' selected' : ''}>${m.label}</option>`).join('');
+        const check = (id, key, label, swatch) => `
+            <label class="legend-check" for="${id}">
+                <input type="checkbox" id="${id}" data-key="${key}"${s[key] ? ' checked' : ''}>
+                ${swatch || ''}<span>${label}</span>
+            </label>`;
         this._container.innerHTML = `
             <div class="legend-header">
                 <h5>Map Legend</h5>
-                <button class="legend-toggle-btn" id="legend-collapse-btn" aria-label="${this._isCollapsed ? 'Expand' : 'Collapse'} legend" aria-expanded="${ariaExpanded}" title="${this._isCollapsed ? 'Expand' : 'Collapse'} legend">
-                    <i class="${iconClass}"></i>
+                <button class="legend-toggle-btn" id="legend-collapse-btn" aria-label="${collapsed ? 'Expand' : 'Collapse'} legend"
+                    aria-expanded="${!collapsed}" title="${collapsed ? 'Expand' : 'Collapse'} legend">
+                    <i class="fas fa-chevron-${collapsed ? 'down' : 'up'}"></i>
                 </button>
             </div>
-            <div class="${contentClass}">
+            <div class="legend-content${collapsed ? ' collapsed' : ''}">
                 <div class="legend-section">
-                <strong>Walk Time to Conserved Land:</strong>
-                <div class="legend-item">
-                    <div class="legend-color" style="background-color: #508142; opacity: 1.0;"></div>
-                    <span>&lt;5 min walk</span>
+                    <label class="legend-label" for="metric-select">Colour hexagons by</label>
+                    <select id="metric-select" class="legend-select">${metricOptions}</select>
+                    <label class="legend-label" for="equity-select">Equity layer</label>
+                    <select id="equity-select" class="legend-select">${equityOptions}</select>
+                    ${check('toggle-parks', 'parks', 'Include public parks (PAD-US + OSM)')}
                 </div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background-color: #508142; opacity: 0.8;"></div>
-                    <span>5-10 min walk</span>
+                <div class="legend-section" id="legend-key">${ACCESS.keyHtml(s)}</div>
+                <div class="legend-section">
+                    ${check('toggle-tracts', 'tracts', 'Disadvantaged tracts',
+                        '<span class="legend-color legend-hatch"></span>')}
+                    ${check('toggle-conserved', 'conserved', 'Conserved lands',
+                        '<span class="legend-color" style="background-color:#508142;opacity:0.6;"></span>')}
+                    ${check('toggle-blocks', 'blocks', 'Census blocks (zoom 9+)',
+                        '<span class="legend-color" style="background-color:#3182bd;"></span>')}
                 </div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background-color: #508142; opacity: 0.6;"></div>
-                    <span>10-15 min walk</span>
+                <div class="legend-section legend-note">
+                    Hexagons: H3 res 8 below zoom ${ACCESS.HEX_SWITCH_ZOOM}, res 9 above.
+                    Access counts conserved land only unless public parks are included.
                 </div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background-color: #508142; opacity: 0.5;"></div>
-                    <span>15-20 min walk</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background-color: #508142; opacity: 0.3;"></div>
-                    <span>20-30 min walk</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background-color: #508142; opacity: 0.15;"></div>
-                    <span>30-45 min walk</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background-color: #508142; opacity: 0.0;"></div>
-                    <span>45-60 min walk</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background-color: transparent; border: 1px solid #ccc;"></div>
-                    <span>60+ min walk / No access</span>
-                </div>
-            </div>
-            <div class="legend-section">
-                <strong>Other Layers:</strong>
-                <div class="legend-item legend-item-with-toggle">
-                    <div class="legend-item-content">
-                        <div class="legend-color" style="background-color: #508142; opacity: 0.6;"></div>
-                        <span>Conserved Lands</span>
-                    </div>
-                    <button class="layer-toggle-btn" id="toggle-conserved" aria-label="Toggle conserved lands layer" title="Show/hide conserved lands">
-                        <i class="fas fa-eye"></i>
-                    </button>
-                </div>
-                <div class="legend-item legend-item-with-toggle">
-                    <div class="legend-item-content">
-                        <div class="legend-color" style="background-color: #d54400; opacity: 0.4;"></div>
-                        <span>CEJST Disadvantaged Communities</span>
-                    </div>
-                    <button class="layer-toggle-btn" id="toggle-cejst" aria-label="Toggle CEJST layer" title="Show/hide CEJST disadvantaged communities">
-                        <i class="fas fa-eye"></i>
-                    </button>
-                </div>
-                </div>
-            </div>
-        `;
+            </div>`;
+        this._bind();
     }
 
-    _setupCollapseHandler() {
-        const collapseBtn = this._container.querySelector('#legend-collapse-btn');
-        if (collapseBtn) {
-            collapseBtn.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                this._isCollapsed = !this._isCollapsed;
-                
-                // Save state to localStorage
-                try {
-                    localStorage.setItem('legend-collapsed', this._isCollapsed.toString());
-                } catch (e) {
-                    // localStorage not available, ignore
-                }
-                
-                this._render();
-                this._setupToggleHandlers();
-                this._setupCollapseHandler();
-            });
-            
-            // Keyboard support
-            collapseBtn.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    collapseBtn.click();
-                }
-            });
-        }
+    _changed() {
+        ACCESS.applyState(this._map, this._state);
+        const key = this._container.querySelector('#legend-key');
+        if (key) key.innerHTML = ACCESS.keyHtml(this._state);
     }
 
-    _setupToggleHandlers() {
-        // Add toggle handlers for conserved lands
-        const toggleConservedBtn = this._container.querySelector('#toggle-conserved');
-        if (toggleConservedBtn) {
-            const updateConservedIcon = () => {
-                const icon = toggleConservedBtn.querySelector('i, svg');
-                if (!icon) {
-                    console.warn('Icon element not found for conserved lands toggle');
-                    return;
-                }
-                
-                if (!this._map.getLayer('conserved-lands-fill')) {
-                    icon.classList.remove('fa-eye-slash');
-                    icon.classList.add('fa-eye');
-                    return;
-                }
-                
-                // Check visibility - use tracked state if available, otherwise check map property
-                let isVisible;
-                const storedState = this._layerStates['conserved-lands-fill'];
-                if (typeof storedState === 'boolean') {
-                    isVisible = storedState;
-                } else {
-                    const visibility = this._map.getLayoutProperty('conserved-lands-fill', 'visibility');
-                    isVisible = visibility !== 'none';
-                    // Update tracked state
-                    this._layerStates['conserved-lands-fill'] = isVisible;
-                }
-                
-                if (isVisible) {
-                    icon.classList.remove('fa-eye-slash');
-                    if (!icon.classList.contains('fa-eye')) {
-                        icon.classList.add('fa-eye');
-                    }
-                    toggleConservedBtn.setAttribute('aria-label', 'Hide conserved lands layer');
-                    toggleConservedBtn.setAttribute('title', 'Hide conserved lands');
-                } else {
-                    icon.classList.remove('fa-eye');
-                    if (!icon.classList.contains('fa-eye-slash')) {
-                        icon.classList.add('fa-eye-slash');
-                    }
-                    toggleConservedBtn.setAttribute('aria-label', 'Show conserved lands layer');
-                    toggleConservedBtn.setAttribute('title', 'Show conserved lands');
-                }
-                if (icon.tagName && icon.tagName.toLowerCase() === 'svg') {
-                    icon.setAttribute('data-icon', isVisible ? 'eye' : 'eye-slash');
-                }
-            };
-            
-            toggleConservedBtn.addEventListener('click', (e) => {
-                e.preventDefault();
-                if (!this._map.getLayer('conserved-lands-fill')) {
-                    return;
-                }
-                
-                // Toggle the tracked state
-                const currentVisibilityState = typeof this._layerStates['conserved-lands-fill'] === 'boolean'
-                    ? this._layerStates['conserved-lands-fill']
-                    : this._map.getLayoutProperty('conserved-lands-fill', 'visibility') !== 'none';
-                const nextState = !currentVisibilityState;
-                this._layerStates['conserved-lands-fill'] = nextState;
-                const visibility = nextState ? 'visible' : 'none';
-                
-                this._map.setLayoutProperty('conserved-lands-fill', 'visibility', visibility);
-                this._map.setLayoutProperty('conserved-lands-outline', 'visibility', visibility);
-                
-                // Update icon immediately using tracked state
-                updateConservedIcon();
+    _bind() {
+        const c = this._container;
+        c.querySelector('#metric-select').addEventListener('change', (e) => {
+            this._state.metric = e.target.value;
+            this._changed();
+        });
+        c.querySelector('#equity-select').addEventListener('change', (e) => {
+            this._state.equity = e.target.value;
+            this._changed();
+        });
+        c.querySelectorAll('input[type=checkbox][data-key]').forEach((box) => {
+            box.addEventListener('change', () => {
+                this._state[box.dataset.key] = box.checked;
+                this._changed();
             });
-            
-            // Update icon when layers are added - use a polling approach with max attempts
-            let attempts = 0;
-            const maxAttempts = 50; // Check for up to ~5 seconds (50 * 100ms)
-            const checkAndUpdateConserved = () => {
-                if (this._map.getLayer('conserved-lands-fill')) {
-                    updateConservedIcon();
-                } else if (attempts < maxAttempts) {
-                    attempts++;
-                    setTimeout(checkAndUpdateConserved, 100);
-                }
-            };
-            
-            // Start checking after a short delay to allow layers to be added
-            setTimeout(checkAndUpdateConserved, 100);
-            
-            // Also update on idle events in case layers are added later (with cleanup)
-            const idleHandlerConserved = () => {
-                if (this._map.getLayer('conserved-lands-fill')) {
-                    updateConservedIcon();
-                }
-            };
-            this._map.on('idle', idleHandlerConserved);
-            this._idleHandlers.push({ event: 'idle', handler: idleHandlerConserved });
-        }
-        
-        // Add toggle handlers for CEJST
-        const toggleCejstBtn = this._container.querySelector('#toggle-cejst');
-        if (toggleCejstBtn) {
-            const updateCejstIcon = () => {
-                const icon = toggleCejstBtn.querySelector('i, svg');
-                if (!icon) {
-                    console.warn('Icon element not found for CEJST toggle');
-                    return;
-                }
-                
-                if (!this._map.getLayer('cejst-hatching')) {
-                    icon.classList.remove('fa-eye-slash');
-                    icon.classList.add('fa-eye');
-                    return;
-                }
-                
-                // Check visibility - use tracked state if available, otherwise check map property
-                let isVisible;
-                const storedState = this._layerStates['cejst-hatching'];
-                if (typeof storedState === 'boolean') {
-                    isVisible = storedState;
-                } else {
-                    const visibility = this._map.getLayoutProperty('cejst-hatching', 'visibility');
-                    isVisible = visibility !== 'none';
-                    // Update tracked state
-                    this._layerStates['cejst-hatching'] = isVisible;
-                }
-                
-                if (isVisible) {
-                    icon.classList.remove('fa-eye-slash');
-                    if (!icon.classList.contains('fa-eye')) {
-                        icon.classList.add('fa-eye');
-                    }
-                    toggleCejstBtn.setAttribute('aria-label', 'Hide CEJST layer');
-                    toggleCejstBtn.setAttribute('title', 'Hide CEJST disadvantaged communities');
-                } else {
-                    icon.classList.remove('fa-eye');
-                    if (!icon.classList.contains('fa-eye-slash')) {
-                        icon.classList.add('fa-eye-slash');
-                    }
-                    toggleCejstBtn.setAttribute('aria-label', 'Show CEJST layer');
-                    toggleCejstBtn.setAttribute('title', 'Show CEJST disadvantaged communities');
-                }
-                if (icon.tagName && icon.tagName.toLowerCase() === 'svg') {
-                    icon.setAttribute('data-icon', isVisible ? 'eye' : 'eye-slash');
-                }
-            };
-            
-            toggleCejstBtn.addEventListener('click', (e) => {
-                e.preventDefault();
-                if (!this._map.getLayer('cejst-hatching')) {
-                    return;
-                }
-                
-                // Toggle the tracked state
-                const currentVisibilityState = typeof this._layerStates['cejst-hatching'] === 'boolean'
-                    ? this._layerStates['cejst-hatching']
-                    : this._map.getLayoutProperty('cejst-hatching', 'visibility') !== 'none';
-                const nextState = !currentVisibilityState;
-                this._layerStates['cejst-hatching'] = nextState;
-                const visibility = nextState ? 'visible' : 'none';
-                
-                this._map.setLayoutProperty('cejst-hatching', 'visibility', visibility);
-                
-                // Update icon immediately using tracked state
-                updateCejstIcon();
-            });
-            
-            // Update icon when layers are added - use a polling approach with max attempts
-            // CEJST layer is added asynchronously after image loads, so we need to poll longer
-            let attempts = 0;
-            const maxAttempts = 100; // Check for up to ~10 seconds (100 * 100ms) for CEJST
-            const checkAndUpdateCejst = () => {
-                if (this._map.getLayer('cejst-hatching')) {
-                    updateCejstIcon();
-                } else if (attempts < maxAttempts) {
-                    attempts++;
-                    setTimeout(checkAndUpdateCejst, 100);
-                }
-            };
-            
-            // Start checking after a short delay to allow layers to be added
-            setTimeout(checkAndUpdateCejst, 100);
-            
-            // Also update on idle events in case layers are added later (with cleanup)
-            const idleHandlerCejst = () => {
-                if (this._map.getLayer('cejst-hatching')) {
-                    updateCejstIcon();
-                }
-            };
-            this._map.on('idle', idleHandlerCejst);
-            this._idleHandlers.push({ event: 'idle', handler: idleHandlerCejst });
-        }
+        });
+        const btn = c.querySelector('#legend-collapse-btn');
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            this._isCollapsed = !this._isCollapsed;
+            try {
+                localStorage.setItem('legend-collapsed', String(this._isCollapsed));
+            } catch (err) {
+                // ignore
+            }
+            this._render();
+        });
     }
 
     onRemove() {
-        // Clean up event listeners
-        if (this._map && this._idleHandlers) {
-            this._idleHandlers.forEach(({ event, handler }) => {
-                this._map.off(event, handler);
-            });
-            this._idleHandlers = [];
-        }
         this._container.parentNode.removeChild(this._container);
         this._map = undefined;
     }
@@ -426,264 +193,55 @@ class SearchControl {
     }
 }
 
-// Add legend and search controls to map when it loads
+// Add the legend and search controls, the layers and the popups once the style has loaded
 let controlsAdded = false;
 
-// Function to re-add map layers (used when base map changes)
-function reAddMapLayers() {
-    // Add PMTiles sources
-    if (!map.getSource('blocks')) {
-        map.addSource('blocks', {
-            type: 'vector',
-            url: 'pmtiles://./data/blocks.pmtiles',
-            attribution: '© US Census Bureau',
-            buffer: 256
-        });
-    }
-    
-    if (!map.getSource('conserved-lands')) {
-        map.addSource('conserved-lands', {
-            type: 'vector',
-            url: 'pmtiles://./data/conserved_lands.pmtiles',
-            attribution: '© Maine GeoLibrary',
-            buffer: 256
-        });
-    }
-    
-    if (!map.getSource('cejst')) {
-        map.addSource('cejst', {
-            type: 'vector',
-            url: 'pmtiles://./data/cejst.pmtiles',
-            attribution: '© Climate Equity and Justice Screening Tool',
-            buffer: 256
-        });
-    }
-    
-    // Add layers
-    if (!map.getLayer('blocks-fill')) {
-        map.addLayer({
-            id: 'blocks-fill',
-            type: 'fill',
-            source: 'blocks',
-            'source-layer': 'blocks',
-            paint: {
-                'fill-color': '#508142',
-                'fill-opacity': [
-                    'case',
-                    ['>', ['get', 'AC_5'], 0], 1.0,
-                    ['>', ['get', 'AC_10'], 0], 0.8,
-                    ['>', ['get', 'AC_15'], 0], 0.6,
-                    ['>', ['get', 'AC_20'], 0], 0.5,
-                    ['>', ['get', 'AC_30'], 0], 0.3,
-                    ['>', ['get', 'AC_45'], 0], 0.15,
-                    ['>', ['get', 'AC_60'], 0], 0.0,
-                    0.0
-                ]
-            }
-        });
-    }
-    
-    if (!map.getLayer('conserved-lands-fill')) {
-        map.addLayer({
-            id: 'conserved-lands-fill',
-            type: 'fill',
-            source: 'conserved-lands',
-            'source-layer': 'conserved_lands',
-            paint: {
-                'fill-color': '#508142',
-                'fill-opacity': 0.6
-            }
-        });
-        
-        map.addLayer({
-            id: 'conserved-lands-outline',
-            type: 'line',
-            source: 'conserved-lands',
-            'source-layer': 'conserved_lands',
-            paint: {
-                'line-color': '#508142',
-                'line-width': 1,
-                'line-opacity': 0.8
-            }
-        });
-    }
-    
-    // Add CEJST hatching pattern
-    const svgPattern = `<svg width="8" height="8" viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-            <pattern id="hatch" patternUnits="userSpaceOnUse" width="8" height="8">
-                <path d="M-1,1 L9,-7 M-1,9 L9,1" stroke="#d54400" stroke-width="1.5" stroke-opacity="0.6"/>
-            </pattern>
-        </defs>
-        <rect width="8" height="8" fill="url(#hatch)"/>
-    </svg>`;
-    
-    const img = new Image(8, 8);
-    img.onload = () => {
-        if (!map.hasImage('hatch-red')) {
-            map.addImage('hatch-red', img);
-        }
-        
-        if (!map.getLayer('cejst-hatching')) {
-            map.addLayer({
-                id: 'cejst-hatching',
-                type: 'fill',
-                source: 'cejst',
-                'source-layer': 'cejst',
-                filter: ['>', ['get', 'TC'], 0],
-                paint: {
-                    'fill-pattern': 'hatch-red',
-                    'fill-opacity': 0.6
-                }
-            });
-        }
-    };
-    img.src = 'data:image/svg+xml;base64,' + btoa(svgPattern);
-}
-
-// Wait for map to load before adding sources and layers
 map.on('load', () => {
-    // Add legend and search controls only once
     if (!controlsAdded) {
-        // Add controls using MapLibre's control system
         map.addControl(new SearchControl(), 'top-left');
-        map.addControl(new LegendControl(), 'bottom-left');
-        
+        map.addControl(new LegendControl(mapState), 'bottom-left');
         controlsAdded = true;
     }
-    
-    // Add PMTiles sources and layers
-    reAddMapLayers();
+    ACCESS.addLayers(map, mapState);
 
-    // Add popup for blocks
-    const popup = new maplibregl.Popup({
-        closeButton: true,
-        closeOnClick: false
+    const popup = new maplibregl.Popup({ closeButton: true, closeOnClick: false, maxWidth: '320px' });
+    const clickable = ['blocks-fill', 'hex9-fill', 'hex8-fill', 'conserved-lands-fill'];
+
+    map.on('click', (e) => {
+        const layers = clickable.filter((id) => map.getLayer(id) &&
+            map.getLayoutProperty(id, 'visibility') !== 'none');
+        const features = map.queryRenderedFeatures(e.point, { layers });
+        if (!features.length) return;
+        // A block (when shown) or a hexagon wins over the conserved land beneath it.
+        const f = features.find((x) => x.layer.id !== 'conserved-lands-fill') || features[0];
+        let html;
+        if (f.layer.id === 'blocks-fill') html = ACCESS.blockPopupHtml(f.properties, mapState);
+        else if (f.layer.id === 'conserved-lands-fill') html = ACCESS.conservedPopupHtml(f.properties);
+        else html = ACCESS.hexPopupHtml(f.properties, mapState);
+        popup.setLngLat(e.lngLat).setHTML(html).addTo(map);
     });
 
-    // Enhanced click handler for blocks with comprehensive neighborhood data
-    map.on('click', 'blocks-fill', (e) => {
-        const feature = e.features[0];
-        const props = feature.properties;
-        
-        let html = '<div class="popup-content compact">';
-        html += `<div class="popup-header"><strong>Census Block</strong>`;
-        if (props.POP20 !== undefined && props.POP20 !== null) {
-            html += ` <span class="popup-meta">Pop: ${props.POP20.toLocaleString()}</span>`;
-        }
-        html += `</div>`;
-        
-        // Walk time and access metrics
-        let minWalkTime = null;
-        if (props.AC_5 && props.AC_5 > 0) {
-            minWalkTime = 5;
-        } else if (props.AC_10 && props.AC_10 > 0) {
-            minWalkTime = 10;
-        } else if (props.AC_15 && props.AC_15 > 0) {
-            minWalkTime = 15;
-        } else if (props.AC_20 && props.AC_20 > 0) {
-            minWalkTime = 20;
-        } else if (props.AC_30 && props.AC_30 > 0) {
-            minWalkTime = 30;
-        } else if (props.AC_45 && props.AC_45 > 0) {
-            minWalkTime = 45;
-        } else if (props.AC_60 && props.AC_60 > 0) {
-            minWalkTime = 60;
-        }
-        
-        if (minWalkTime !== null) {
-            html += `<div class="popup-row"><strong>Walk Time:</strong> ${minWalkTime} min</div>`;
-            // Show only the most relevant acres accessible
-            if (props.AC_5) {
-                html += `<div class="popup-row"><strong>Acres (5 min):</strong> ${props.AC_5.toFixed(1)}</div>`;
-            }
-            if (props.AC_10) {
-                html += `<div class="popup-row"><strong>Acres (10 min):</strong> ${props.AC_10.toFixed(1)}</div>`;
-            }
-        } else {
-            html += `<div class="popup-row"><strong>Walk Time:</strong> >60 min (no access)</div>`;
-        }
-        
-        // CEJST status if available
-        if (props.TC !== undefined && props.TC !== null && props.TC > 0) {
-            html += `<div class="popup-row"><strong>CEJST:</strong> Disadvantaged (TC: ${props.TC})</div>`;
-        }
-        
-        html += '</div>';
-        
-        popup.setLngLat(e.lngLat)
-            .setHTML(html)
-            .addTo(map);
-    });
-
-    // Simple hover effect - just change cursor
-    map.on('mouseenter', 'blocks-fill', () => {
-        map.getCanvas().style.cursor = 'pointer';
-    });
-
-    map.on('mouseleave', 'blocks-fill', () => {
-        map.getCanvas().style.cursor = '';
-    });
-
-    // Conserved lands - no click handler, just visual layer
-
-    // CEJST - no click handler, just visual layer
-
-    console.log('Map loaded successfully');
+    for (const id of clickable) {
+        map.on('mouseenter', id, () => { map.getCanvas().style.cursor = 'pointer'; });
+        map.on('mouseleave', id, () => { map.getCanvas().style.cursor = ''; });
+    }
+    console.log('Map loaded');
 });
 
 // Error handling
 map.on('error', (e) => {
-    console.error('Map error:', e);
-    const mapContainer = document.getElementById('map');
-    if (mapContainer) {
-        mapContainer.innerHTML = '<div class="alert alert-danger p-5 text-center"><h4>Error Loading Map</h4><p>There was an error loading the map. Please refresh the page or contact support if the problem persists.</p></div>';
-    }
+    console.error('Map error:', e && e.error ? e.error : e);
 });
 
-// Handle PMTiles load errors with user-friendly messages
-let pmtilesErrors = [];
-
-// Check PMTiles headers for errors
-blocksPmtiles.getHeader().catch((error) => {
-    console.error('Error loading blocks PMTiles:', error);
-    pmtilesErrors.push('Census blocks data');
-    showPmtilesError();
-});
-
-conservedLandsPmtiles.getHeader().catch((error) => {
-    console.error('Error loading conserved lands PMTiles:', error);
-    pmtilesErrors.push('Conserved lands data');
-    showPmtilesError();
-});
-
-cejstPmtiles.getHeader().catch((error) => {
-    console.error('Error loading CEJST PMTiles:', error);
-    pmtilesErrors.push('CEJST data');
-    showPmtilesError();
-});
-
-// Ensure hatch pattern is loaded after map style loads
-map.on('style.load', () => {
-    if (!map.hasImage('hatch-red')) {
-        const svgPattern = `<svg width="8" height="8" viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-                <pattern id="hatch" patternUnits="userSpaceOnUse" width="8" height="8">
-                    <path d="M-1,1 L9,-7 M-1,9 L9,1" stroke="#d54400" stroke-width="1.5" stroke-opacity="0.6"/>
-                </pattern>
-            </defs>
-            <rect width="8" height="8" fill="url(#hatch)"/>
-        </svg>`;
-        
-        const img = new Image(8, 8);
-        img.onload = () => {
-            if (!map.hasImage('hatch-red')) {
-                map.addImage('hatch-red', img);
-            }
-        };
-        img.src = 'data:image/svg+xml;base64,' + btoa(svgPattern);
-    }
-});
+// Report tilesets that fail to load
+const pmtilesErrors = [];
+for (const [key, t] of Object.entries(tilesets)) {
+    t.getHeader().catch((error) => {
+        console.error(`Error loading ${key} PMTiles:`, error);
+        pmtilesErrors.push(key);
+        showPmtilesError();
+    });
+}
 
 function showPmtilesError() {
     if (pmtilesErrors.length > 0 && !document.getElementById('pmtiles-error')) {
@@ -697,28 +255,15 @@ function showPmtilesError() {
             <p>Some map features may not be available.</p>
         `;
         document.getElementById('map').appendChild(errorDiv);
-        
-        // Auto-dismiss after 10 seconds
         setTimeout(() => {
-            if (errorDiv.parentNode) {
-                errorDiv.parentNode.removeChild(errorDiv);
-            }
+            if (errorDiv.parentNode) errorDiv.parentNode.removeChild(errorDiv);
         }, 10000);
     }
 }
 
-// Handle source errors
-map.on('sourcedata', (e) => {
-    if (e.isSourceLoaded && e.source && e.source.type === 'vector') {
-        // Source loaded successfully
-        console.log(`Source ${e.sourceId} loaded successfully`);
-    }
-});
-
-// Handle layer errors
+// Re-add the hatch image if the style is replaced
 map.on('styleimagemissing', (e) => {
-    console.warn('Missing image:', e.id);
-    // For now, just log - we can add fallback images later if needed
+    if (e.id !== 'hatch-red') console.warn('Missing image:', e.id);
 });
 
 // Search functionality (IMP-006)
@@ -902,10 +447,13 @@ class ToolControl {
             const center = this._map.getCenter();
             const zoom = this._map.getZoom();
 
-            // Navigate to print page with map state in URL
+            // Navigate to print page with map position and layer state in the URL
             const printUrl = new URL('print.html', window.location.href);
+            printUrl.hash = '';
+            printUrl.search = '';
             printUrl.searchParams.set('center', `${center.lng},${center.lat}`);
             printUrl.searchParams.set('zoom', zoom.toFixed(2));
+            ACCESS.stateToParams(mapState, printUrl.searchParams);
 
             // Open print page in new window
             window.open(printUrl.toString(), '_blank');
