@@ -119,6 +119,13 @@ Strike any you disagree with before approving.
    - **EJI headline:** `RPL_EJI > 0.6666`. `RPL_SER` and `RPL_EJI >= 0.75` are reported as comparisons, with the S7b explanation.
    - **Density adjustment:** re-weight by block-level density as well as tract bands, and report both. This runs after S7c, in the S7b module, before S8.
 
+14. **Decided by you on Dec 6, after reviewing S7c:**
+   - **Inset frames:** keep the town frames as they are, Casco Bay islands included.
+   - **Town labels:** add more town labels to the insets.
+   - **Sea:** drop the sea polygons (MTFCC H2051/H2053) from the statewide maps, so the coast is the edge. Inland water stays.
+   - **The 7 populated blocks with no land (24 residents):** leave them as they are and add a footnote.
+   - **History rewrite:** the 229 MB S7b SVG was removed from the unpushed history with `filter-branch`. The tree is identical, and the old tip is kept as `backup/pre-svg-rewrite`.
+
 ## What I won't do without asking
 
 - Push the branch, open a PR, merge, or touch `main` or `gh-pages`.
@@ -144,6 +151,7 @@ Dependencies: S1 → S1b → S2 → S3 → S4 → S5 → S7 → S8. S6 runs in p
 | S7 | Hex rollup, figures and sensitivity check | general-purpose | S5 + S6 merged | `h3_utils.rollup`; hex tables at res 8 and 9; hex figures (statewide plus 3 city insets); the hex 2x2; legacy `src/h3utils.py` and the stale notebooks retired | The hex rollup reproduces the block 2x2; I review the figures |
 | S7b | Compare the equity layers | general-purpose | S7 | Why `RPL_SER`, `RPL_EJI` (>0.6666 and >=0.75) and CEJST 2.0 `SN_C` disagree: method table, overlap of flagged populations with access and RR per combination, module and domain drivers (SVM, EBM, HVM), density, figures, written explanation | Population totals reconcile with the grid; every number traces to pinned inputs |
 | S7c | Town and water boundaries on the maps | general-purpose | S7b | Blocks clipped to land before the crosswalk; town and water outlines on the statewide maps and insets; insets framed by towns; a reusable reference-layer hook for roads later | The hex 2x2 is still exact; hex population sums still match; you review the figures |
+| S7d | Map polish and block-level density | general-purpose | S7c | More inset town labels; drop the sea polygons from the statewide maps; footnote the 7 blocks with no land; block-level density adjustment in the S7b module next to the tract bands | The hex gate still passes; S7b reconciliation still passes; tests pass; you review the figures |
 | S8 | Publish on the branch | general-purpose | All of the above | Regenerated block, tract and conserved-lands PMTiles plus `hexes.pmtiles`; `map.js` hex layers, zoom switch, popups and `SN_C` filter; README and DATA_DICTIONARY aligned; `results/v2/NOTE.md` | `docs/serve.sh` serves the map and a headless screenshot shows the layers; tests green; final report |
 
 ## Subagent prompt template
