@@ -114,6 +114,11 @@ Strike any you disagree with before approving.
    - **Major roads:** may be added later. The code should make adding a reference layer easy.
    - **Hex flagging:** the res-8 hex-classified RR is reported only as a labelled sensitivity check. This was my recommendation, and you didn't object.
 
+13. **Decided by you on Dec 6, after reviewing S7b:**
+   - **Overlap pocket:** name it in the results note. It is the 2,577 residents in tracts flagged by both CEJST 2.0 and `RPL_SER`, with 1.9% access within 10 minutes and RR 13.4.
+   - **EJI headline:** `RPL_EJI > 0.6666`. `RPL_SER` and `RPL_EJI >= 0.75` are reported as comparisons, with the S7b explanation.
+   - **Density adjustment:** re-weight by block-level density as well as tract bands, and report both. This runs after S7c, in the S7b module, before S8.
+
 ## What I won't do without asking
 
 - Push the branch, open a PR, merge, or touch `main` or `gh-pages`.
