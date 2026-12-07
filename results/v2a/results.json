@@ -1,0 +1,189 @@
+{
+  "version": "v2a",
+  "description": "New data (2026 refresh), old method: CEJST 1.0 TC > 0 with ceil_weighted, all conserved land, S4's largest-component walk graph, total population. Isolates the data effect against v1/v1-tiles.",
+  "rerunnable": true,
+  "source": "src/remerge_v2.py results",
+  "method": {
+    "equity_flag": "CEJST 1.0, TC > 0, ceil_weighted",
+    "equity_source": "cejst1",
+    "flag": "TC",
+    "assignment": "ceil_weighted",
+    "access_variant": "all_land",
+    "graph": "lcc: largest connected component (S4 graph, as v1)",
+    "population": "2020 P.L. 94-171 P1_001N",
+    "access": "AC_s > 0 for any s <= t; AC_t = acres of conserved parcels (variant) whose snapped node is within t minutes at 4.5 km/h",
+    "manova": "AC_5 + ... + AC_60 (acres) ~ DISADV (0/1), block-level, unweighted",
+    "trip_times": [
+      5,
+      10,
+      15,
+      20,
+      30,
+      45,
+      60
+    ]
+  },
+  "n_blocks": 47138,
+  "inputs": {
+    "equity": {
+      "path": "archived/cejst-me.zip",
+      "sha256": "8e245d97fce7f25c52876a03a77cf0fdca3f00941c68343338521dc61bd70356"
+    },
+    "census_pl2020": {
+      "path": "data/raw/census/2026-12-06/pl2020_st23_blocks.json",
+      "sha256": "e1f8ec8342bac57d46e4399d304590962df3218da29fccd0256d5c5d1da409d8"
+    },
+    "tiger_tabblock20": {
+      "path": "data/raw/tiger2020/2026-12-06/tl_2020_23_tabblock20.zip",
+      "sha256": "0570b36a68b14f08ba23eb69d44f48b03c2c7e40e7cb6c3a0df0bdc5b3dc5d05"
+    },
+    "conserved_lands": {
+      "path": "data/raw/conserved_lands/2026-12-06/Maine_Conserved_Lands_All.parquet",
+      "sha256": "e5cb7d87752f0f7fda47a7591dd9e635f0651f8fed3470d8bd3382833979347e"
+    },
+    "osm": {
+      "path": "data/raw/geofabrik/2026-12-06/maine-261205.osm.pbf",
+      "sha256": "b026ae6aa2ece694e2c30b58321c865c5ae900602615adad6c4faa2d2d1531a9"
+    },
+    "pub_access_mapping": {
+      "path": "data/reference/pub_access_mapping.csv",
+      "sha256": "31fc926462b152e6fcbe6b85071c452a91b10ac0fa64f9a9dd64d4e031b74d9f"
+    },
+    "walk_times": {
+      "path": "data/walk_times/2026-12-06-largest-split/block_walk_times.parquet",
+      "sha256": "dcf0664ed76d41b05c805772ca563f2575168c6aa411fa88c6f5877841e96e88"
+    },
+    "block_acres": {
+      "path": "data/walk_times/2026-12-06-largest-split/block_acres.parquet",
+      "sha256": "68200295caecef23d52dffdcd4ee55d8e7ac36b7ffd242eef4f43e19efa1d71f"
+    },
+    "ejblocks": {
+      "path": "data/ejblocks/2026-12-06/ejblocks.parquet",
+      "sha256": "c5e1d29ee70a5057704fac078d0cd40bd55f268748620883923d1d76af171b40"
+    },
+    "relationship_2010_2020": {
+      "path": "data/raw/census-rel/2026-12-06/TAB2010_TAB2020_ST23.zip",
+      "sha256": "4f99824f0026d9a32e5995073a924ddce9e6b90cb79bb3f8d343791697016d0e"
+    }
+  },
+  "checks": {
+    "blocks": 47138,
+    "population_total": 1362359,
+    "blocks_missing_population": 0,
+    "blocks_missing_DISADV": 0
+  },
+  "results": {
+    "10min": {
+      "counts": {
+        "not_disadvantaged": {
+          "access": 265102,
+          "no_access": 724971,
+          "total": 990073
+        },
+        "disadvantaged": {
+          "access": 74501,
+          "no_access": 297785,
+          "total": 372286
+        },
+        "total": 1362359
+      },
+      "share_with_access": {
+        "not_disadvantaged": 0.26776005405662007,
+        "disadvantaged": 0.20011765148299962
+      },
+      "risk_ratio": {
+        "estimate": 1.3380131741120638,
+        "ci95": [
+          1.3284127433761337,
+          1.347682987101947
+        ]
+      },
+      "odds_ratio": {
+        "estimate": 1.461615316105959,
+        "ci95": [
+          1.4482607042330267,
+          1.475093072698453
+        ]
+      },
+      "chi2": {
+        "statistic": 6615.002040461511,
+        "df": 1,
+        "pvalue": 0.0
+      }
+    },
+    "60min": {
+      "counts": {
+        "not_disadvantaged": {
+          "access": 906580,
+          "no_access": 83493,
+          "total": 990073
+        },
+        "disadvantaged": {
+          "access": 276081,
+          "no_access": 96205,
+          "total": 372286
+        },
+        "total": 1362359
+      },
+      "share_with_access": {
+        "not_disadvantaged": 0.9156698546470816,
+        "disadvantaged": 0.7415830839730745
+      },
+      "risk_ratio": {
+        "estimate": 1.2347501910929888,
+        "ci95": [
+          1.2322976779023573,
+          1.2372075852641318
+        ]
+      },
+      "odds_ratio": {
+        "estimate": 3.7837043338484495,
+        "ci95": [
+          3.745297378676229,
+          3.822505141379104
+        ]
+      },
+      "chi2": {
+        "statistic": 71608.32351103378,
+        "df": 1,
+        "pvalue": 0.0
+      }
+    }
+  },
+  "manova": {
+    "formula": "AC_5 + AC_10 + AC_15 + AC_20 + AC_30 + AC_45 + AC_60 ~ DISADV",
+    "n": 47138,
+    "tests": {
+      "Wilks' lambda": {
+        "value": 0.9998183057901631,
+        "num_df": 7.0,
+        "den_df": 47130.0,
+        "F": 1.2235434692802485,
+        "pvalue": 0.28545412045648805
+      },
+      "Pillai's trace": {
+        "value": 0.0001816942098369203,
+        "num_df": 7.0,
+        "den_df": 47130.0,
+        "F": 1.2235434692801455,
+        "pvalue": 0.285454120456545
+      },
+      "Hotelling-Lawley trace": {
+        "value": 0.00018172722862213068,
+        "num_df": 7.0,
+        "den_df": 47130.00000000059,
+        "F": 1.2235434692801455,
+        "pvalue": 0.285454120456545
+      },
+      "Roy's greatest root": {
+        "value": 0.00018172722862213068,
+        "num_df": 7.0,
+        "den_df": 47130.0,
+        "F": 1.2235434692801457,
+        "pvalue": 0.28545412045654484
+      }
+    }
+  },
+  "generated": "2026-12-06",
+  "generator": "src/remerge_v2.py results"
+}

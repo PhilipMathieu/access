@@ -1,0 +1,32 @@
+{
+  "stages": {
+    "times": {
+      "wall_s": 16.3,
+      "steps_s": {
+        "groups": 0.1,
+        "load graph + reverse time graph": 15.9,
+        "dijkstra unknown": 0.1,
+        "dijkstra contact_landowner": 0.1
+      },
+      "peak_rss_gb": 6.07,
+      "finished": "2026-12-06T23:55:48+00:00"
+    },
+    "acres": {
+      "wall_s": 27.8,
+      "steps_s": {
+        "load graph + reverse time graph": 23.7,
+        "bounded dijkstra from parcel nodes": 4.0
+      },
+      "peak_rss_gb": 3.02,
+      "finished": "2026-12-06T23:56:25+00:00"
+    }
+  },
+  "total_wall_s": 44.1,
+  "versions": {
+    "osmnx": "2.2.0",
+    "networkx": "3.7",
+    "rustworkx": "0.18.1",
+    "geopandas": "1.2.1",
+    "shapely": "2.2.0"
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "stages": {
+    "graph": {
+      "wall_s": 195.8,
+      "steps_s": {
+        "buffer polygon": 0.1,
+        "osmium: highways, clip, xml": 2.8,
+        "walk filter (osmnx preset) + osmium getid": 7.4,
+        "graph_from_xml + graph_from_polygon steps": 133.3,
+        "summary": 29.2,
+        "save graphml": 22.4
+      },
+      "peak_rss_gb": 10.57,
+      "finished": "2026-12-06T23:58:35+00:00",
+      "graph": {
+        "nodes": 385140,
+        "edges": 921792,
+        "edges_undirected": 460896
+      }
+    },
+    "snap": {
+      "wall_s": 14.0,
+      "steps_s": {
+        "load graph nodes": 12.8,
+        "blocks": 1.0,
+        "parcels": 0.2
+      },
+      "peak_rss_gb": 6.43,
+      "finished": "2026-12-06T23:59:00+00:00"
+    },
+    "times": {
+      "wall_s": 13.7,
+      "steps_s": {
+        "groups": 0.1,
+        "load graph + reverse time graph": 12.9,
+        "dijkstra allowed": 0.1,
+        "dijkstra none": 0.1,
+        "dijkstra unknown": 0.1,
+        "dijkstra contact_landowner": 0.1,
+        "dijkstra amb_easement_row": 0.1,
+        "dijkstra amb_geographic_areas": 0.1,
+        "dijkstra amb_guaranteed_vehicle_access": 0.1,
+        "dijkstra amb_landowner_permission": 0.1,
+        "dijkstra amb_private": 0.0,
+        "dijkstra amb_restricted_to_trail_area_only": 0.1,
+        "dijkstra amb_water_access": 0.1
+      },
+      "peak_rss_gb": 6.41,
+      "finished": "2026-12-06T23:59:15+00:00"
+    },
+    "acres": {
+      "wall_s": 16.8,
+      "steps_s": {
+        "load graph + reverse time graph": 12.6,
+        "bounded dijkstra from parcel nodes": 4.0
+      },
+      "peak_rss_gb": 6.41,
+      "finished": "2026-12-06T23:59:32+00:00"
+    }
+  },
+  "total_wall_s": 240.3,
+  "versions": {
+    "osmnx": "2.2.0",
+    "networkx": "3.7",
+    "rustworkx": "0.18.1",
+    "geopandas": "1.2.1",
+    "shapely": "2.2.0"
+  }
+}
