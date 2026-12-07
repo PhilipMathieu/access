@@ -102,6 +102,12 @@ Strike any you disagree with before approving.
    - **Islands:** v2 routes on every connected network component. v2a keeps v1's largest-component graph.
    - **MANOVA (my default, not yet confirmed):** it uses the 0/1 disadvantaged flag, because the newer layers have no `TC` count.
 
+11. **Decided by you on Dec 6, after S5:**
+   - **v2 headline snapping:** blocks and parcels snap only to network components of at least 100 nodes. Real islands keep their own network, and fragments are ignored. This replaces the "every component" reading of decision 10.
+   - **EJI sensitivity:** add `RPL_SER > 0.6666` and `RPL_EJI >= 0.75` to the grid, alongside `RPL_EJI > 0.6666`.
+   - **MANOVA:** reported as a secondary result.
+   - **"Do not promote/publish" (81 records):** stays allowed; you didn't object.
+
 ## What I won't do without asking
 
 - Push the branch, open a PR, merge, or touch `main` or `gh-pages`.
@@ -123,6 +129,7 @@ Dependencies: S1 → S1b → S2 → S3 → S4 → S5 → S7 → S8. S6 runs in p
 | S4 | Rebuild network and walk times | general-purpose, background | Geofabrik extract | New walk graph, re-snapped block and parcel nodes, walk times for the 3 access variants; runtime log | Graph node/edge counts within ±15% of what OSMnx reports for a fresh Overpass pull of a test town (stop and report otherwise); every block and parcel snapped |
 | S5 | Re-merge and re-test | general-purpose | S3 + S4 | New `ejblocks` (GeoParquet); `results/v2a/` and `results/v2/`: {CEJST 2.0, EJI 2024} × {3 access variants} × {all, under-18}, 2x2 + MANOVA | Population total 1,362,359; result grid complete; v1 → v1-tiles → v2a → v2 delta table |
 | S6 | Port H3 crosswalk | general-purpose, worktree, parallel | Small block fixtures | `h3_utils` on the h3 v4 API with overlap containment, keeping `GEOID20`, res 8 and 9 in EPSG:26919; pipeline step 5 writes both resolutions; `h3pandas` removed | Fractions sum to 1; a fixture 2x2 is reproduced by the rollup; step 5 runs on the fixtures |
+| S5b | Apply the post-S5 decisions | general-purpose | S5 | v2 headline on components of at least 100 nodes; EJI `RPL_SER` and `>= 0.75` grid rows; delta table updated | Same gates as S5 |
 | S7 | Hex rollup, figures and sensitivity check | general-purpose | S5 + S6 merged | `h3_utils.rollup`; hex tables at res 8 and 9; hex figures (statewide plus 3 city insets); the hex 2x2; legacy `src/h3utils.py` and the stale notebooks retired | The hex rollup reproduces the block 2x2; I review the figures |
 | S8 | Publish on the branch | general-purpose | All of the above | Regenerated block, tract and conserved-lands PMTiles plus `hexes.pmtiles`; `map.js` hex layers, zoom switch, popups and `SN_C` filter; README and DATA_DICTIONARY aligned; `results/v2/NOTE.md` | `docs/serve.sh` serves the map and a headless screenshot shows the layers; tests green; final report |
 
