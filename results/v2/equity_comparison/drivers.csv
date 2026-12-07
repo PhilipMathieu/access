@@ -1,0 +1,181 @@
+group,n_tracts,residents,variable,module,short_label,dictionary_description,stat,value
+EJI flagged,72,221855,RPL_SVM,SVM,Social Vulnerability Module,Percentile ranks of Social Vulnerability Module,pw_median,0.6996
+EJI flagged,72,221855,RPL_EBM,EBM,Environmental Burden Module,Percentile ranks of Environmental Burden Module,pw_median,0.3913
+EJI flagged,72,221855,RPL_HVM,HVM,Health Vulnerability Module (flags x 0.2),Normalized (0-1) flag score for HVM tertile flags,pw_median,0.6
+EJI flagged,72,221855,RPL_SVM_DOM1,SVM,SVM: racial/ethnic minority status,"Percentile rank of domain consisting of the percentage of persons who identify as Hispanic or Latino (of any race); Black and African American, Not Hispanic or Latino; American Indian and Alaska Native, Not Hispanic or Latino; Asian, Not Hispanic or Latino; Native Hawaiian and Other Pacific Islander, Not Hispanic or Latino; Two or More Races, Not Hispanic or Latino; Other Races, Not Hispanic or Latino",pw_median,0.13
+EJI flagged,72,221855,RPL_SVM_DOM2,SVM,SVM: socioeconomic status,"Percentile rank of the domain consisting of persons below 200% of the federal poverty level, with no high school diploma, unemployed, renters, high housing cost, no health insurance, and no internet",pw_median,0.695
+EJI flagged,72,221855,RPL_SVM_DOM3,SVM,SVM: household characteristics,"Percentile rank of the domain consisting of English language proficiency, aged 65 or older, aged 17 or younger, and civilian with a disability",pw_median,0.6772
+EJI flagged,72,221855,RPL_SVM_DOM4,SVM,SVM: housing type,Percentile rank of the domain consisting of mobile homes and housing with group quarters,pw_median,0.8556
+EJI flagged,72,221855,RPL_EBM_DOM1,EBM,EBM: air pollution,"Percentile rank of domain consisting of ozone, PM2.5, air toxics cancer risk, and diesel particulate matter.",pw_median,0.0246
+EJI flagged,72,221855,RPL_EBM_DOM2,EBM,EBM: potentially hazardous and toxic sites,"Percentile rank of the domain consisting of proximity to National Priority List sites, Toxic Release Inventory sites, Treatment, Storage, and Disposal sites, Risk Management Plan sites, coal mines, and lead mines",pw_median,0.5751
+EJI flagged,72,221855,RPL_EBM_DOM3,EBM,EBM: built environment,"Percentile rank of domain consisting of proximity to recreational parks, houses built pre- 1980 (lead exposure), and the NWI",pw_median,0.8118
+EJI flagged,72,221855,RPL_EBM_DOM4,EBM,EBM: transportation infrastructure,"Percentile rank of the domain consisting of proximity to high volume roads, railways, and airports",pw_median,0.6984
+EJI flagged,72,221855,RPL_EBM_DOM5,EBM,EBM: impaired surface water,Percentile rank of the domain consisting of impaired water bodies,pw_median,0.3028
+EJI flagged,72,221855,F_ASTHMA,AST,HVM flag: asthma,Flag indicating tracts greater than 0.6666 percentile rank with asthma,pw_mean,1
+EJI flagged,72,221855,F_CANCER,CAN,HVM flag: cancer,Flag indicating tracts greater than 0.6666 percentile rank with cancer,pw_mean,0.634351
+EJI flagged,72,221855,F_CHD,CHD,HVM flag: coronary heart disease,Flag indicating tracts greater than 0.6666 percentile rank with coronary heart disease,pw_mean,0.87197
+EJI flagged,72,221855,F_MHLTH,MHL,HVM flag: poor mental health,Flag indicating tracts greater than 0.6666 percentile rank with not good mental health,pw_mean,0.621108
+EJI flagged,72,221855,F_DIABETES,DIA,HVM flag: diabetes,Flag indicating tracts greater than 0.6666 percentile rank with diabetes,pw_mean,0.374713
+EJI flagged,72,221855,density,density,residents per land km² (tract),,pw_median,86.9915
+EJI not flagged,329,1140504,RPL_SVM,SVM,Social Vulnerability Module,Percentile ranks of Social Vulnerability Module,pw_median,0.3555
+EJI not flagged,329,1140504,RPL_EBM,EBM,Environmental Burden Module,Percentile ranks of Environmental Burden Module,pw_median,0.1082
+EJI not flagged,329,1140504,RPL_HVM,HVM,Health Vulnerability Module (flags x 0.2),Normalized (0-1) flag score for HVM tertile flags,pw_median,0.4
+EJI not flagged,329,1140504,RPL_SVM_DOM1,SVM,SVM: racial/ethnic minority status,"Percentile rank of domain consisting of the percentage of persons who identify as Hispanic or Latino (of any race); Black and African American, Not Hispanic or Latino; American Indian and Alaska Native, Not Hispanic or Latino; Asian, Not Hispanic or Latino; Native Hawaiian and Other Pacific Islander, Not Hispanic or Latino; Two or More Races, Not Hispanic or Latino; Other Races, Not Hispanic or Latino",pw_median,0.0951
+EJI not flagged,329,1140504,RPL_SVM_DOM2,SVM,SVM: socioeconomic status,"Percentile rank of the domain consisting of persons below 200% of the federal poverty level, with no high school diploma, unemployed, renters, high housing cost, no health insurance, and no internet",pw_median,0.3359
+EJI not flagged,329,1140504,RPL_SVM_DOM3,SVM,SVM: household characteristics,"Percentile rank of the domain consisting of English language proficiency, aged 65 or older, aged 17 or younger, and civilian with a disability",pw_median,0.3459
+EJI not flagged,329,1140504,RPL_SVM_DOM4,SVM,SVM: housing type,Percentile rank of the domain consisting of mobile homes and housing with group quarters,pw_median,0.7597
+EJI not flagged,329,1140504,RPL_EBM_DOM1,EBM,EBM: air pollution,"Percentile rank of domain consisting of ozone, PM2.5, air toxics cancer risk, and diesel particulate matter.",pw_median,0.0217
+EJI not flagged,329,1140504,RPL_EBM_DOM2,EBM,EBM: potentially hazardous and toxic sites,"Percentile rank of the domain consisting of proximity to National Priority List sites, Toxic Release Inventory sites, Treatment, Storage, and Disposal sites, Risk Management Plan sites, coal mines, and lead mines",pw_median,0.4165
+EJI not flagged,329,1140504,RPL_EBM_DOM3,EBM,EBM: built environment,"Percentile rank of domain consisting of proximity to recreational parks, houses built pre- 1980 (lead exposure), and the NWI",pw_median,0.6997
+EJI not flagged,329,1140504,RPL_EBM_DOM4,EBM,EBM: transportation infrastructure,"Percentile rank of the domain consisting of proximity to high volume roads, railways, and airports",pw_median,0.3531
+EJI not flagged,329,1140504,RPL_EBM_DOM5,EBM,EBM: impaired surface water,Percentile rank of the domain consisting of impaired water bodies,pw_median,0.2139
+EJI not flagged,329,1140504,F_ASTHMA,AST,HVM flag: asthma,Flag indicating tracts greater than 0.6666 percentile rank with asthma,pw_mean,0.914851
+EJI not flagged,329,1140504,F_CANCER,CAN,HVM flag: cancer,Flag indicating tracts greater than 0.6666 percentile rank with cancer,pw_mean,0.682066
+EJI not flagged,329,1140504,F_CHD,CHD,HVM flag: coronary heart disease,Flag indicating tracts greater than 0.6666 percentile rank with coronary heart disease,pw_mean,0.499463
+EJI not flagged,329,1140504,F_MHLTH,MHL,HVM flag: poor mental health,Flag indicating tracts greater than 0.6666 percentile rank with not good mental health,pw_mean,0.0791317
+EJI not flagged,329,1140504,F_DIABETES,DIA,HVM flag: diabetes,Flag indicating tracts greater than 0.6666 percentile rank with diabetes,pw_mean,0.0234186
+EJI not flagged,329,1140504,density,density,residents per land km² (tract),,pw_median,60.695
+SER flagged,24,70252,RPL_SVM,SVM,Social Vulnerability Module,Percentile ranks of Social Vulnerability Module,pw_median,0.7401
+SER flagged,24,70252,RPL_EBM,EBM,Environmental Burden Module,Percentile ranks of Environmental Burden Module,pw_median,0.5675
+SER flagged,24,70252,RPL_HVM,HVM,Health Vulnerability Module (flags x 0.2),Normalized (0-1) flag score for HVM tertile flags,pw_median,0.4
+SER flagged,24,70252,RPL_SVM_DOM1,SVM,SVM: racial/ethnic minority status,"Percentile rank of domain consisting of the percentage of persons who identify as Hispanic or Latino (of any race); Black and African American, Not Hispanic or Latino; American Indian and Alaska Native, Not Hispanic or Latino; Asian, Not Hispanic or Latino; Native Hawaiian and Other Pacific Islander, Not Hispanic or Latino; Two or More Races, Not Hispanic or Latino; Other Races, Not Hispanic or Latino",pw_median,0.2455
+SER flagged,24,70252,RPL_SVM_DOM2,SVM,SVM: socioeconomic status,"Percentile rank of the domain consisting of persons below 200% of the federal poverty level, with no high school diploma, unemployed, renters, high housing cost, no health insurance, and no internet",pw_median,0.7251
+SER flagged,24,70252,RPL_SVM_DOM3,SVM,SVM: household characteristics,"Percentile rank of the domain consisting of English language proficiency, aged 65 or older, aged 17 or younger, and civilian with a disability",pw_median,0.5957
+SER flagged,24,70252,RPL_SVM_DOM4,SVM,SVM: housing type,Percentile rank of the domain consisting of mobile homes and housing with group quarters,pw_median,0.8049
+SER flagged,24,70252,RPL_EBM_DOM1,EBM,EBM: air pollution,"Percentile rank of domain consisting of ozone, PM2.5, air toxics cancer risk, and diesel particulate matter.",pw_median,0.0671
+SER flagged,24,70252,RPL_EBM_DOM2,EBM,EBM: potentially hazardous and toxic sites,"Percentile rank of the domain consisting of proximity to National Priority List sites, Toxic Release Inventory sites, Treatment, Storage, and Disposal sites, Risk Management Plan sites, coal mines, and lead mines",pw_median,0.8438
+SER flagged,24,70252,RPL_EBM_DOM3,EBM,EBM: built environment,"Percentile rank of domain consisting of proximity to recreational parks, houses built pre- 1980 (lead exposure), and the NWI",pw_median,0.6817
+SER flagged,24,70252,RPL_EBM_DOM4,EBM,EBM: transportation infrastructure,"Percentile rank of the domain consisting of proximity to high volume roads, railways, and airports",pw_median,0.7208
+SER flagged,24,70252,RPL_EBM_DOM5,EBM,EBM: impaired surface water,Percentile rank of the domain consisting of impaired water bodies,pw_median,0.479
+SER flagged,24,70252,F_ASTHMA,AST,HVM flag: asthma,Flag indicating tracts greater than 0.6666 percentile rank with asthma,pw_mean,1
+SER flagged,24,70252,F_CANCER,CAN,HVM flag: cancer,Flag indicating tracts greater than 0.6666 percentile rank with cancer,pw_mean,0.244904
+SER flagged,24,70252,F_CHD,CHD,HVM flag: coronary heart disease,Flag indicating tracts greater than 0.6666 percentile rank with coronary heart disease,pw_mean,0.409013
+SER flagged,24,70252,F_MHLTH,MHL,HVM flag: poor mental health,Flag indicating tracts greater than 0.6666 percentile rank with not good mental health,pw_mean,0.568425
+SER flagged,24,70252,F_DIABETES,DIA,HVM flag: diabetes,Flag indicating tracts greater than 0.6666 percentile rank with diabetes,pw_mean,0.216577
+SER flagged,24,70252,density,density,residents per land km² (tract),,pw_median,1660.25
+SER not flagged,377,1292107,RPL_SVM,SVM,Social Vulnerability Module,Percentile ranks of Social Vulnerability Module,pw_median,0.4028
+SER not flagged,377,1292107,RPL_EBM,EBM,Environmental Burden Module,Percentile ranks of Environmental Burden Module,pw_median,0.1222
+SER not flagged,377,1292107,RPL_HVM,HVM,Health Vulnerability Module (flags x 0.2),Normalized (0-1) flag score for HVM tertile flags,pw_median,0.6
+SER not flagged,377,1292107,RPL_SVM_DOM1,SVM,SVM: racial/ethnic minority status,"Percentile rank of domain consisting of the percentage of persons who identify as Hispanic or Latino (of any race); Black and African American, Not Hispanic or Latino; American Indian and Alaska Native, Not Hispanic or Latino; Asian, Not Hispanic or Latino; Native Hawaiian and Other Pacific Islander, Not Hispanic or Latino; Two or More Races, Not Hispanic or Latino; Other Races, Not Hispanic or Latino",pw_median,0.0951
+SER not flagged,377,1292107,RPL_SVM_DOM2,SVM,SVM: socioeconomic status,"Percentile rank of the domain consisting of persons below 200% of the federal poverty level, with no high school diploma, unemployed, renters, high housing cost, no health insurance, and no internet",pw_median,0.3788
+SER not flagged,377,1292107,RPL_SVM_DOM3,SVM,SVM: household characteristics,"Percentile rank of the domain consisting of English language proficiency, aged 65 or older, aged 17 or younger, and civilian with a disability",pw_median,0.3845
+SER not flagged,377,1292107,RPL_SVM_DOM4,SVM,SVM: housing type,Percentile rank of the domain consisting of mobile homes and housing with group quarters,pw_median,0.78
+SER not flagged,377,1292107,RPL_EBM_DOM1,EBM,EBM: air pollution,"Percentile rank of domain consisting of ozone, PM2.5, air toxics cancer risk, and diesel particulate matter.",pw_median,0.0201
+SER not flagged,377,1292107,RPL_EBM_DOM2,EBM,EBM: potentially hazardous and toxic sites,"Percentile rank of the domain consisting of proximity to National Priority List sites, Toxic Release Inventory sites, Treatment, Storage, and Disposal sites, Risk Management Plan sites, coal mines, and lead mines",pw_median,0.4215
+SER not flagged,377,1292107,RPL_EBM_DOM3,EBM,EBM: built environment,"Percentile rank of domain consisting of proximity to recreational parks, houses built pre- 1980 (lead exposure), and the NWI",pw_median,0.7202
+SER not flagged,377,1292107,RPL_EBM_DOM4,EBM,EBM: transportation infrastructure,"Percentile rank of the domain consisting of proximity to high volume roads, railways, and airports",pw_median,0.3694
+SER not flagged,377,1292107,RPL_EBM_DOM5,EBM,EBM: impaired surface water,Percentile rank of the domain consisting of impaired water bodies,pw_median,0.2139
+SER not flagged,377,1292107,F_ASTHMA,AST,HVM flag: asthma,Flag indicating tracts greater than 0.6666 percentile rank with asthma,pw_mean,0.924841
+SER not flagged,377,1292107,F_CANCER,CAN,HVM flag: cancer,Flag indicating tracts greater than 0.6666 percentile rank with cancer,pw_mean,0.697642
+SER not flagged,377,1292107,F_CHD,CHD,HVM flag: coronary heart disease,Flag indicating tracts greater than 0.6666 percentile rank with coronary heart disease,pw_mean,0.568341
+SER not flagged,377,1292107,F_MHLTH,MHL,HVM flag: poor mental health,Flag indicating tracts greater than 0.6666 percentile rank with not good mental health,pw_mean,0.145586
+SER not flagged,377,1292107,F_DIABETES,DIA,HVM flag: diabetes,Flag indicating tracts greater than 0.6666 percentile rank with diabetes,pw_mean,0.0732339
+SER not flagged,377,1292107,density,density,residents per land km² (tract),,pw_median,58.8941
+Q75 flagged,33,96905,RPL_SVM,SVM,Social Vulnerability Module,Percentile ranks of Social Vulnerability Module,pw_median,0.7401
+Q75 flagged,33,96905,RPL_EBM,EBM,Environmental Burden Module,Percentile ranks of Environmental Burden Module,pw_median,0.4296
+Q75 flagged,33,96905,RPL_HVM,HVM,Health Vulnerability Module (flags x 0.2),Normalized (0-1) flag score for HVM tertile flags,pw_median,0.8
+Q75 flagged,33,96905,RPL_SVM_DOM1,SVM,SVM: racial/ethnic minority status,"Percentile rank of domain consisting of the percentage of persons who identify as Hispanic or Latino (of any race); Black and African American, Not Hispanic or Latino; American Indian and Alaska Native, Not Hispanic or Latino; Asian, Not Hispanic or Latino; Native Hawaiian and Other Pacific Islander, Not Hispanic or Latino; Two or More Races, Not Hispanic or Latino; Other Races, Not Hispanic or Latino",pw_median,0.0721
+Q75 flagged,33,96905,RPL_SVM_DOM2,SVM,SVM: socioeconomic status,"Percentile rank of the domain consisting of persons below 200% of the federal poverty level, with no high school diploma, unemployed, renters, high housing cost, no health insurance, and no internet",pw_median,0.7304
+Q75 flagged,33,96905,RPL_SVM_DOM3,SVM,SVM: household characteristics,"Percentile rank of the domain consisting of English language proficiency, aged 65 or older, aged 17 or younger, and civilian with a disability",pw_median,0.6549
+Q75 flagged,33,96905,RPL_SVM_DOM4,SVM,SVM: housing type,Percentile rank of the domain consisting of mobile homes and housing with group quarters,pw_median,0.8428
+Q75 flagged,33,96905,RPL_EBM_DOM1,EBM,EBM: air pollution,"Percentile rank of domain consisting of ozone, PM2.5, air toxics cancer risk, and diesel particulate matter.",pw_median,0.0332
+Q75 flagged,33,96905,RPL_EBM_DOM2,EBM,EBM: potentially hazardous and toxic sites,"Percentile rank of the domain consisting of proximity to National Priority List sites, Toxic Release Inventory sites, Treatment, Storage, and Disposal sites, Risk Management Plan sites, coal mines, and lead mines",pw_median,0.6219
+Q75 flagged,33,96905,RPL_EBM_DOM3,EBM,EBM: built environment,"Percentile rank of domain consisting of proximity to recreational parks, houses built pre- 1980 (lead exposure), and the NWI",pw_median,0.8053
+Q75 flagged,33,96905,RPL_EBM_DOM4,EBM,EBM: transportation infrastructure,"Percentile rank of the domain consisting of proximity to high volume roads, railways, and airports",pw_median,0.7208
+Q75 flagged,33,96905,RPL_EBM_DOM5,EBM,EBM: impaired surface water,Percentile rank of the domain consisting of impaired water bodies,pw_median,0.3059
+Q75 flagged,33,96905,F_ASTHMA,AST,HVM flag: asthma,Flag indicating tracts greater than 0.6666 percentile rank with asthma,pw_mean,1
+Q75 flagged,33,96905,F_CANCER,CAN,HVM flag: cancer,Flag indicating tracts greater than 0.6666 percentile rank with cancer,pw_mean,0.680027
+Q75 flagged,33,96905,F_CHD,CHD,HVM flag: coronary heart disease,Flag indicating tracts greater than 0.6666 percentile rank with coronary heart disease,pw_mean,0.931871
+Q75 flagged,33,96905,F_MHLTH,MHL,HVM flag: poor mental health,Flag indicating tracts greater than 0.6666 percentile rank with not good mental health,pw_mean,0.752572
+Q75 flagged,33,96905,F_DIABETES,DIA,HVM flag: diabetes,Flag indicating tracts greater than 0.6666 percentile rank with diabetes,pw_mean,0.551561
+Q75 flagged,33,96905,density,density,residents per land km² (tract),,pw_median,129.39
+Q75 not flagged,368,1265454,RPL_SVM,SVM,Social Vulnerability Module,Percentile ranks of Social Vulnerability Module,pw_median,0.3956
+Q75 not flagged,368,1265454,RPL_EBM,EBM,Environmental Burden Module,Percentile ranks of Environmental Burden Module,pw_median,0.1222
+Q75 not flagged,368,1265454,RPL_HVM,HVM,Health Vulnerability Module (flags x 0.2),Normalized (0-1) flag score for HVM tertile flags,pw_median,0.4
+Q75 not flagged,368,1265454,RPL_SVM_DOM1,SVM,SVM: racial/ethnic minority status,"Percentile rank of domain consisting of the percentage of persons who identify as Hispanic or Latino (of any race); Black and African American, Not Hispanic or Latino; American Indian and Alaska Native, Not Hispanic or Latino; Asian, Not Hispanic or Latino; Native Hawaiian and Other Pacific Islander, Not Hispanic or Latino; Two or More Races, Not Hispanic or Latino; Other Races, Not Hispanic or Latino",pw_median,0.0993
+Q75 not flagged,368,1265454,RPL_SVM_DOM2,SVM,SVM: socioeconomic status,"Percentile rank of the domain consisting of persons below 200% of the federal poverty level, with no high school diploma, unemployed, renters, high housing cost, no health insurance, and no internet",pw_median,0.3717
+Q75 not flagged,368,1265454,RPL_SVM_DOM3,SVM,SVM: household characteristics,"Percentile rank of the domain consisting of English language proficiency, aged 65 or older, aged 17 or younger, and civilian with a disability",pw_median,0.3773
+Q75 not flagged,368,1265454,RPL_SVM_DOM4,SVM,SVM: housing type,Percentile rank of the domain consisting of mobile homes and housing with group quarters,pw_median,0.7716
+Q75 not flagged,368,1265454,RPL_EBM_DOM1,EBM,EBM: air pollution,"Percentile rank of domain consisting of ozone, PM2.5, air toxics cancer risk, and diesel particulate matter.",pw_median,0.0215
+Q75 not flagged,368,1265454,RPL_EBM_DOM2,EBM,EBM: potentially hazardous and toxic sites,"Percentile rank of the domain consisting of proximity to National Priority List sites, Toxic Release Inventory sites, Treatment, Storage, and Disposal sites, Risk Management Plan sites, coal mines, and lead mines",pw_median,0.4225
+Q75 not flagged,368,1265454,RPL_EBM_DOM3,EBM,EBM: built environment,"Percentile rank of domain consisting of proximity to recreational parks, houses built pre- 1980 (lead exposure), and the NWI",pw_median,0.7096
+Q75 not flagged,368,1265454,RPL_EBM_DOM4,EBM,EBM: transportation infrastructure,"Percentile rank of the domain consisting of proximity to high volume roads, railways, and airports",pw_median,0.3692
+Q75 not flagged,368,1265454,RPL_EBM_DOM5,EBM,EBM: impaired surface water,Percentile rank of the domain consisting of impaired water bodies,pw_median,0.219
+Q75 not flagged,368,1265454,F_ASTHMA,AST,HVM flag: asthma,Flag indicating tracts greater than 0.6666 percentile rank with asthma,pw_mean,0.923258
+Q75 not flagged,368,1265454,F_CANCER,CAN,HVM flag: cancer,Flag indicating tracts greater than 0.6666 percentile rank with cancer,pw_mean,0.673857
+Q75 not flagged,368,1265454,F_CHD,CHD,HVM flag: coronary heart disease,Flag indicating tracts greater than 0.6666 percentile rank with coronary heart disease,pw_mean,0.531657
+Q75 not flagged,368,1265454,F_MHLTH,MHL,HVM flag: poor mental health,Flag indicating tracts greater than 0.6666 percentile rank with not good mental health,pw_mean,0.122579
+Q75 not flagged,368,1265454,F_DIABETES,DIA,HVM flag: diabetes,Flag indicating tracts greater than 0.6666 percentile rank with diabetes,pw_mean,0.0445627
+Q75 not flagged,368,1265454,density,density,residents per land km² (tract),,pw_median,60.695
+EJI only (not SER),52,164717,RPL_SVM,SVM,Social Vulnerability Module,Percentile ranks of Social Vulnerability Module,pw_median,0.6898
+EJI only (not SER),52,164717,RPL_EBM,EBM,Environmental Burden Module,Percentile ranks of Environmental Burden Module,pw_median,0.3268
+EJI only (not SER),52,164717,RPL_HVM,HVM,Health Vulnerability Module (flags x 0.2),Normalized (0-1) flag score for HVM tertile flags,pw_median,0.8
+EJI only (not SER),52,164717,RPL_SVM_DOM1,SVM,SVM: racial/ethnic minority status,"Percentile rank of domain consisting of the percentage of persons who identify as Hispanic or Latino (of any race); Black and African American, Not Hispanic or Latino; American Indian and Alaska Native, Not Hispanic or Latino; Asian, Not Hispanic or Latino; Native Hawaiian and Other Pacific Islander, Not Hispanic or Latino; Two or More Races, Not Hispanic or Latino; Other Races, Not Hispanic or Latino",pw_median,0.093
+EJI only (not SER),52,164717,RPL_SVM_DOM2,SVM,SVM: socioeconomic status,"Percentile rank of the domain consisting of persons below 200% of the federal poverty level, with no high school diploma, unemployed, renters, high housing cost, no health insurance, and no internet",pw_median,0.6617
+EJI only (not SER),52,164717,RPL_SVM_DOM3,SVM,SVM: household characteristics,"Percentile rank of the domain consisting of English language proficiency, aged 65 or older, aged 17 or younger, and civilian with a disability",pw_median,0.6887
+EJI only (not SER),52,164717,RPL_SVM_DOM4,SVM,SVM: housing type,Percentile rank of the domain consisting of mobile homes and housing with group quarters,pw_median,0.8846
+EJI only (not SER),52,164717,RPL_EBM_DOM1,EBM,EBM: air pollution,"Percentile rank of domain consisting of ozone, PM2.5, air toxics cancer risk, and diesel particulate matter.",pw_median,0.0056
+EJI only (not SER),52,164717,RPL_EBM_DOM2,EBM,EBM: potentially hazardous and toxic sites,"Percentile rank of the domain consisting of proximity to National Priority List sites, Toxic Release Inventory sites, Treatment, Storage, and Disposal sites, Risk Management Plan sites, coal mines, and lead mines",pw_median,0.5177
+EJI only (not SER),52,164717,RPL_EBM_DOM3,EBM,EBM: built environment,"Percentile rank of domain consisting of proximity to recreational parks, houses built pre- 1980 (lead exposure), and the NWI",pw_median,0.8597
+EJI only (not SER),52,164717,RPL_EBM_DOM4,EBM,EBM: transportation infrastructure,"Percentile rank of the domain consisting of proximity to high volume roads, railways, and airports",pw_median,0.6499
+EJI only (not SER),52,164717,RPL_EBM_DOM5,EBM,EBM: impaired surface water,Percentile rank of the domain consisting of impaired water bodies,pw_median,0.2844
+EJI only (not SER),52,164717,F_ASTHMA,AST,HVM flag: asthma,Flag indicating tracts greater than 0.6666 percentile rank with asthma,pw_mean,1
+EJI only (not SER),52,164717,F_CANCER,CAN,HVM flag: cancer,Flag indicating tracts greater than 0.6666 percentile rank with cancer,pw_mean,0.749947
+EJI only (not SER),52,164717,F_CHD,CHD,HVM flag: coronary heart disease,Flag indicating tracts greater than 0.6666 percentile rank with coronary heart disease,pw_mean,1
+EJI only (not SER),52,164717,F_MHLTH,MHL,HVM flag: poor mental health,Flag indicating tracts greater than 0.6666 percentile rank with not good mental health,pw_mean,0.594128
+EJI only (not SER),52,164717,F_DIABETES,DIA,HVM flag: diabetes,Flag indicating tracts greater than 0.6666 percentile rank with diabetes,pw_mean,0.412325
+EJI only (not SER),52,164717,density,density,residents per land km² (tract),,pw_median,43.5209
+SER only (not EJI),4,13114,RPL_SVM,SVM,Social Vulnerability Module,Percentile ranks of Social Vulnerability Module,pw_median,0.5648
+SER only (not EJI),4,13114,RPL_EBM,EBM,Environmental Burden Module,Percentile ranks of Environmental Burden Module,pw_median,0.7866
+SER only (not EJI),4,13114,RPL_HVM,HVM,Health Vulnerability Module (flags x 0.2),Normalized (0-1) flag score for HVM tertile flags,pw_median,0.2
+SER only (not EJI),4,13114,RPL_SVM_DOM1,SVM,SVM: racial/ethnic minority status,"Percentile rank of domain consisting of the percentage of persons who identify as Hispanic or Latino (of any race); Black and African American, Not Hispanic or Latino; American Indian and Alaska Native, Not Hispanic or Latino; Asian, Not Hispanic or Latino; Native Hawaiian and Other Pacific Islander, Not Hispanic or Latino; Two or More Races, Not Hispanic or Latino; Other Races, Not Hispanic or Latino",pw_median,0.1801
+SER only (not EJI),4,13114,RPL_SVM_DOM2,SVM,SVM: socioeconomic status,"Percentile rank of the domain consisting of persons below 200% of the federal poverty level, with no high school diploma, unemployed, renters, high housing cost, no health insurance, and no internet",pw_median,0.5564
+SER only (not EJI),4,13114,RPL_SVM_DOM3,SVM,SVM: household characteristics,"Percentile rank of the domain consisting of English language proficiency, aged 65 or older, aged 17 or younger, and civilian with a disability",pw_median,0.4404
+SER only (not EJI),4,13114,RPL_SVM_DOM4,SVM,SVM: housing type,Percentile rank of the domain consisting of mobile homes and housing with group quarters,pw_median,0.8146
+SER only (not EJI),4,13114,RPL_EBM_DOM1,EBM,EBM: air pollution,"Percentile rank of domain consisting of ozone, PM2.5, air toxics cancer risk, and diesel particulate matter.",pw_median,0.0687
+SER only (not EJI),4,13114,RPL_EBM_DOM2,EBM,EBM: potentially hazardous and toxic sites,"Percentile rank of the domain consisting of proximity to National Priority List sites, Toxic Release Inventory sites, Treatment, Storage, and Disposal sites, Risk Management Plan sites, coal mines, and lead mines",pw_median,0.9015
+SER only (not EJI),4,13114,RPL_EBM_DOM3,EBM,EBM: built environment,"Percentile rank of domain consisting of proximity to recreational parks, houses built pre- 1980 (lead exposure), and the NWI",pw_median,0.6599
+SER only (not EJI),4,13114,RPL_EBM_DOM4,EBM,EBM: transportation infrastructure,"Percentile rank of the domain consisting of proximity to high volume roads, railways, and airports",pw_median,0.9884
+SER only (not EJI),4,13114,RPL_EBM_DOM5,EBM,EBM: impaired surface water,Percentile rank of the domain consisting of impaired water bodies,pw_median,0.4762
+SER only (not EJI),4,13114,F_ASTHMA,AST,HVM flag: asthma,Flag indicating tracts greater than 0.6666 percentile rank with asthma,pw_mean,1
+SER only (not EJI),4,13114,F_CANCER,CAN,HVM flag: cancer,Flag indicating tracts greater than 0.6666 percentile rank with cancer,pw_mean,0
+SER only (not EJI),4,13114,F_CHD,CHD,HVM flag: coronary heart disease,Flag indicating tracts greater than 0.6666 percentile rank with coronary heart disease,pw_mean,0
+SER only (not EJI),4,13114,F_MHLTH,MHL,HVM flag: poor mental health,Flag indicating tracts greater than 0.6666 percentile rank with not good mental health,pw_mean,0
+SER only (not EJI),4,13114,F_DIABETES,DIA,HVM flag: diabetes,Flag indicating tracts greater than 0.6666 percentile rank with diabetes,pw_mean,0
+SER only (not EJI),4,13114,density,density,residents per land km² (tract),,pw_median,1660.25
+EJI and SER,20,57138,RPL_SVM,SVM,Social Vulnerability Module,Percentile ranks of Social Vulnerability Module,pw_median,0.7749
+EJI and SER,20,57138,RPL_EBM,EBM,Environmental Burden Module,Percentile ranks of Environmental Burden Module,pw_median,0.5355
+EJI and SER,20,57138,RPL_HVM,HVM,Health Vulnerability Module (flags x 0.2),Normalized (0-1) flag score for HVM tertile flags,pw_median,0.6
+EJI and SER,20,57138,RPL_SVM_DOM1,SVM,SVM: racial/ethnic minority status,"Percentile rank of domain consisting of the percentage of persons who identify as Hispanic or Latino (of any race); Black and African American, Not Hispanic or Latino; American Indian and Alaska Native, Not Hispanic or Latino; Asian, Not Hispanic or Latino; Native Hawaiian and Other Pacific Islander, Not Hispanic or Latino; Two or More Races, Not Hispanic or Latino; Other Races, Not Hispanic or Latino",pw_median,0.2455
+EJI and SER,20,57138,RPL_SVM_DOM2,SVM,SVM: socioeconomic status,"Percentile rank of the domain consisting of persons below 200% of the federal poverty level, with no high school diploma, unemployed, renters, high housing cost, no health insurance, and no internet",pw_median,0.7754
+EJI and SER,20,57138,RPL_SVM_DOM3,SVM,SVM: household characteristics,"Percentile rank of the domain consisting of English language proficiency, aged 65 or older, aged 17 or younger, and civilian with a disability",pw_median,0.5957
+EJI and SER,20,57138,RPL_SVM_DOM4,SVM,SVM: housing type,Percentile rank of the domain consisting of mobile homes and housing with group quarters,pw_median,0.7906
+EJI and SER,20,57138,RPL_EBM_DOM1,EBM,EBM: air pollution,"Percentile rank of domain consisting of ozone, PM2.5, air toxics cancer risk, and diesel particulate matter.",pw_median,0.067
+EJI and SER,20,57138,RPL_EBM_DOM2,EBM,EBM: potentially hazardous and toxic sites,"Percentile rank of the domain consisting of proximity to National Priority List sites, Toxic Release Inventory sites, Treatment, Storage, and Disposal sites, Risk Management Plan sites, coal mines, and lead mines",pw_median,0.8349
+EJI and SER,20,57138,RPL_EBM_DOM3,EBM,EBM: built environment,"Percentile rank of domain consisting of proximity to recreational parks, houses built pre- 1980 (lead exposure), and the NWI",pw_median,0.7009
+EJI and SER,20,57138,RPL_EBM_DOM4,EBM,EBM: transportation infrastructure,"Percentile rank of the domain consisting of proximity to high volume roads, railways, and airports",pw_median,0.7208
+EJI and SER,20,57138,RPL_EBM_DOM5,EBM,EBM: impaired surface water,Percentile rank of the domain consisting of impaired water bodies,pw_median,0.479
+EJI and SER,20,57138,F_ASTHMA,AST,HVM flag: asthma,Flag indicating tracts greater than 0.6666 percentile rank with asthma,pw_mean,1
+EJI and SER,20,57138,F_CANCER,CAN,HVM flag: cancer,Flag indicating tracts greater than 0.6666 percentile rank with cancer,pw_mean,0.301113
+EJI and SER,20,57138,F_CHD,CHD,HVM flag: coronary heart disease,Flag indicating tracts greater than 0.6666 percentile rank with coronary heart disease,pw_mean,0.502888
+EJI and SER,20,57138,F_MHLTH,MHL,HVM flag: poor mental health,Flag indicating tracts greater than 0.6666 percentile rank with not good mental health,pw_mean,0.698887
+EJI and SER,20,57138,F_DIABETES,DIA,HVM flag: diabetes,Flag indicating tracts greater than 0.6666 percentile rank with diabetes,pw_mean,0.266285
+EJI and SER,20,57138,density,density,residents per land km² (tract),,pw_median,1278.51
+no EJI rule,325,1127390,RPL_SVM,SVM,Social Vulnerability Module,Percentile ranks of Social Vulnerability Module,pw_median,0.3536
+no EJI rule,325,1127390,RPL_EBM,EBM,Environmental Burden Module,Percentile ranks of Environmental Burden Module,pw_median,0.1051
+no EJI rule,325,1127390,RPL_HVM,HVM,Health Vulnerability Module (flags x 0.2),Normalized (0-1) flag score for HVM tertile flags,pw_median,0.4
+no EJI rule,325,1127390,RPL_SVM_DOM1,SVM,SVM: racial/ethnic minority status,"Percentile rank of domain consisting of the percentage of persons who identify as Hispanic or Latino (of any race); Black and African American, Not Hispanic or Latino; American Indian and Alaska Native, Not Hispanic or Latino; Asian, Not Hispanic or Latino; Native Hawaiian and Other Pacific Islander, Not Hispanic or Latino; Two or More Races, Not Hispanic or Latino; Other Races, Not Hispanic or Latino",pw_median,0.0951
+no EJI rule,325,1127390,RPL_SVM_DOM2,SVM,SVM: socioeconomic status,"Percentile rank of the domain consisting of persons below 200% of the federal poverty level, with no high school diploma, unemployed, renters, high housing cost, no health insurance, and no internet",pw_median,0.3325
+no EJI rule,325,1127390,RPL_SVM_DOM3,SVM,SVM: household characteristics,"Percentile rank of the domain consisting of English language proficiency, aged 65 or older, aged 17 or younger, and civilian with a disability",pw_median,0.3459
+no EJI rule,325,1127390,RPL_SVM_DOM4,SVM,SVM: housing type,Percentile rank of the domain consisting of mobile homes and housing with group quarters,pw_median,0.7597
+no EJI rule,325,1127390,RPL_EBM_DOM1,EBM,EBM: air pollution,"Percentile rank of domain consisting of ozone, PM2.5, air toxics cancer risk, and diesel particulate matter.",pw_median,0.0215
+no EJI rule,325,1127390,RPL_EBM_DOM2,EBM,EBM: potentially hazardous and toxic sites,"Percentile rank of the domain consisting of proximity to National Priority List sites, Toxic Release Inventory sites, Treatment, Storage, and Disposal sites, Risk Management Plan sites, coal mines, and lead mines",pw_median,0.4151
+no EJI rule,325,1127390,RPL_EBM_DOM3,EBM,EBM: built environment,"Percentile rank of domain consisting of proximity to recreational parks, houses built pre- 1980 (lead exposure), and the NWI",pw_median,0.6997
+no EJI rule,325,1127390,RPL_EBM_DOM4,EBM,EBM: transportation infrastructure,"Percentile rank of the domain consisting of proximity to high volume roads, railways, and airports",pw_median,0.3474
+no EJI rule,325,1127390,RPL_EBM_DOM5,EBM,EBM: impaired surface water,Percentile rank of the domain consisting of impaired water bodies,pw_median,0.2126
+no EJI rule,325,1127390,F_ASTHMA,AST,HVM flag: asthma,Flag indicating tracts greater than 0.6666 percentile rank with asthma,pw_mean,0.91386
+no EJI rule,325,1127390,F_CANCER,CAN,HVM flag: cancer,Flag indicating tracts greater than 0.6666 percentile rank with cancer,pw_mean,0.69
+no EJI rule,325,1127390,F_CHD,CHD,HVM flag: coronary heart disease,Flag indicating tracts greater than 0.6666 percentile rank with coronary heart disease,pw_mean,0.505273
+no EJI rule,325,1127390,F_MHLTH,MHL,HVM flag: poor mental health,Flag indicating tracts greater than 0.6666 percentile rank with not good mental health,pw_mean,0.0800522
+no EJI rule,325,1127390,F_DIABETES,DIA,HVM flag: diabetes,Flag indicating tracts greater than 0.6666 percentile rank with diabetes,pw_mean,0.023691
+no EJI rule,325,1127390,density,density,residents per land km² (tract),,pw_median,59.214

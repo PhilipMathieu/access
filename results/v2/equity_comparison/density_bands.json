@@ -1,0 +1,25 @@
+{
+  "bands": {
+    "rural": 0.0,
+    "town": 50.0,
+    "urban": 500.0
+  },
+  "unit": "2020 tract residents per land km\u00b2 (P1_001N and ALAND20 summed over its blocks)",
+  "eji_tracts_by_band": [
+    {
+      "band": "rural",
+      "tracts": 186,
+      "residents": 565792
+    },
+    {
+      "band": "town",
+      "tracts": 151,
+      "residents": 589648
+    },
+    {
+      "band": "urban",
+      "tracts": 64,
+      "residents": 206919
+    }
+  ]
+}
