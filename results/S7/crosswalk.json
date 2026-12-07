@@ -1,0 +1,35 @@
+{
+  "input": {
+    "path": "data/raw/tiger2020/2026-12-06/tl_2020_23_tabblock20.zip",
+    "sha256": "0570b36a68b14f08ba23eb69d44f48b03c2c7e40e7cb6c3a0df0bdc5b3dc5d05"
+  },
+  "h3_version": "4.5.1",
+  "resolutions": {
+    "8": {
+      "path": "data/blocks/tl_2020_23_tabblock20_h3_8.parquet",
+      "sha256": "f2ad9bd5ba9d6fac3338b4f0b6720b316c3ffe78c815099d9c0830713c45a6d2",
+      "runtime_s": 15.2,
+      "max_raw_deviation": 5.1615271390303974e-08,
+      "max_raw_deviation_overlap": 0.3277423889901243,
+      "n_blocks_repaired": 4,
+      "n_slivers_dropped": 11,
+      "n_blocks": 47138,
+      "n_pairs": 315465,
+      "n_cells": 116755,
+      "max_abs_sum_error_after_normalizing": 4.440892098500626e-16
+    },
+    "9": {
+      "path": "data/blocks/tl_2020_23_tabblock20_h3_9.parquet",
+      "sha256": "f894dc70094e8a390cd0cf26047357190412d85f9a0ed7b995021dd2945171ab",
+      "runtime_s": 37.4,
+      "max_raw_deviation": 5.652989187865387e-11,
+      "max_raw_deviation_overlap": 0.2189132954547348,
+      "n_blocks_repaired": 22,
+      "n_slivers_dropped": 94,
+      "n_blocks": 47138,
+      "n_pairs": 1273225,
+      "n_cells": 812316,
+      "max_abs_sum_error_after_normalizing": 4.440892098500626e-16
+    }
+  }
+}
