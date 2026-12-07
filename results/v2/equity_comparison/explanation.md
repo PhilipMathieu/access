@@ -33,16 +33,18 @@ The flag combinations make the same point (`overlap.csv`, `figures/access_rr_by_
 | CEJST 2.0 only | 235,012 | 1.422 | 31.1 min |
 | No layer flags (reference) | 892,378 | — | 19.9 min |
 
-**Shown** (`band_standardized.csv`): standardizing each flagged group to the band mix of unflagged residents moves the 10-minute RRs much closer together:
+**Shown.** Two density adjustments re-weight each flagged group to the density mix of the residents that layer does not flag. The first uses three tract bands (`band_standardized.csv`). The second uses each block's own density, residents per land km² from `ALAND20`, cut into population-weighted quintiles or deciles over all residents (`band_standardized_block.csv`). Blocks with no residents carry no weight. The 7 populated blocks with no land (24 residents) go in the densest bin.
 
-| Layer | Crude RR | Standardized RR |
-|---|---|---|
-| CEJST 2.0 | 1.339 | 1.258 |
-| EJI | 0.998 | 1.093 |
-| Q75 | 1.111 | 1.258 |
-| SER | 0.490 | 1.041 |
+| Layer | Crude 10 min | Tract bands | Block quintiles | Block deciles | Crude 60 min | Tract bands | Block quintiles | Block deciles |
+|---|---|---|---|---|---|---|---|---|
+| CEJST 2.0 | 1.339 | 1.258 | 1.486 | 1.518 | 1.219 | 1.113 | 1.204 | 1.198 |
+| EJI | 0.998 | 1.093 | 1.344 | 1.338 | 1.111 | 1.133 | 1.205 | 1.195 |
+| Q75 | 1.111 | 1.258 | 1.532 | 1.510 | 1.155 | 1.224 | 1.298 | 1.292 |
+| SER | 0.490 | 1.041 | 0.882 | 0.908 | 0.895 | 1.082 | 1.155 | 1.136 |
 
-Within a band, flagged residents usually have less access than others, though not everywhere: urban CEJST and urban SER residents do better. The SER standardized figure rests on only 5,393 rural SER residents, so treat it as fragile.
+Both adjustments pull SER up from 0.49, so density explains most of its apparent advantage. The block-level adjustment widens the gap for CEJST and both EJI rules: within the same block density, their residents reach conserved land less often than others. Quintiles and deciles agree to within 0.03.
+
+**The conclusion that every layer is at or above about 1 after adjustment holds at 60 minutes, but not at 10 minutes.** At 60 minutes, every layer is between 1.13 and 1.30 under both block cuts. At 10 minutes, SER is 0.88 (quintiles) or 0.91 (deciles). SER residents in the two densest quintiles have more access than others there: 55% against 36%, and 35% against 29% (`block_density_bins.csv`). That figure is fragile too. The sparsest quintile holds only 1,214 SER residents (225 in the sparsest decile), and only 1.6% of them have access, yet that quintile gets a fifth of the weight. The tract-band SER figure, 1.04, rests on 5,393 rural residents in 2 tracts.
 
 ## What this does and does not show
 
@@ -50,4 +52,4 @@ Within a band, flagged residents usually have less access than others, though no
 - The opposite signs mostly come from construction choices meeting Maine's geography. HVM rewards rural chronic-disease burden. Without HVM, the remaining burden signal in Maine is urban, and urban Maine sits close to small conserved parcels.
 - CEJST's income gate and its energy, health and climate burdens pull it toward rural Maine.
 - None of the layers is "wrong". They measure different things. The EJI documentation itself advises against using `RPL_EJI` when health is the outcome (pp. 14, 108).
-- The band standardization is coarse: three bands and tract-level density. It shows that place is the main confounder. It does not show that no gap remains.
+- The tract-band adjustment is coarse: three bands and tract-level density. The block-level adjustment is finer. Both show that place is the main confounder for SER. Neither shows that no gap remains: after the block adjustment, the gap grows for CEJST and EJI.

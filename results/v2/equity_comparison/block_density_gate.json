@@ -1,0 +1,91 @@
+{
+  "inputs": {
+    "ejblocks": {
+      "path": "data/ejblocks/2026-12-06/ejblocks.parquet",
+      "sha256": "14a4f4ea6c8b5fe418cb8642debf984f50ae27e4d7e2f8aa0bc4492474307cf7"
+    },
+    "grid": {
+      "path": "results/v2/grid.csv",
+      "sha256": "c81d13d9bca55970c69d11ff98cfa721631261920c38174edf1f2f0b51d07aa7"
+    },
+    "eji2024_maine_csv": {
+      "path": "data/raw/eji2024/2026-12-06/EJI_2024_Maine_CSV.zip",
+      "sha256": "f6e4410fc564359ea2cd23a91f293305b220e7353b0224567292caac54310947"
+    },
+    "cejst2_usa": {
+      "path": "data/raw/cejst2/2026-12-06/2.0-shapefile-codebook.zip",
+      "sha256": "96bbdc0ce8efc66aaedb0903f703f5b6f15c92bb4167be987959fc8524a4e0aa"
+    },
+    "block_relationship_2010_2020": {
+      "path": "data/raw/census-rel/2026-12-06/TAB2010_TAB2020_ST23.zip",
+      "sha256": "4f99824f0026d9a32e5995073a924ddce9e6b90cb79bb3f8d343791697016d0e"
+    }
+  },
+  "reconciliation": {
+    "quantiles": {
+      "5": {
+        "layers": {
+          "CEJST2": {
+            "residents": 1362359,
+            "flagged": 406799,
+            "grid_disadv_total": 406799,
+            "pass": true
+          },
+          "EJI": {
+            "residents": 1362359,
+            "flagged": 221855,
+            "grid_disadv_total": 221855,
+            "pass": true
+          },
+          "SER": {
+            "residents": 1362359,
+            "flagged": 70252,
+            "grid_disadv_total": 70252,
+            "pass": true
+          },
+          "Q75": {
+            "residents": 1362359,
+            "flagged": 96905,
+            "grid_disadv_total": 96905,
+            "pass": true
+          }
+        }
+      },
+      "10": {
+        "layers": {
+          "CEJST2": {
+            "residents": 1362359,
+            "flagged": 406799,
+            "grid_disadv_total": 406799,
+            "pass": true
+          },
+          "EJI": {
+            "residents": 1362359,
+            "flagged": 221855,
+            "grid_disadv_total": 221855,
+            "pass": true
+          },
+          "SER": {
+            "residents": 1362359,
+            "flagged": 70252,
+            "grid_disadv_total": 70252,
+            "pass": true
+          },
+          "Q75": {
+            "residents": 1362359,
+            "flagged": 96905,
+            "grid_disadv_total": 96905,
+            "pass": true
+          }
+        }
+      }
+    },
+    "blocks_no_residents": 16590,
+    "populated_blocks_no_land": {
+      "blocks": 7,
+      "residents": 24,
+      "rule": "density = inf: in the densest bin"
+    },
+    "passed": true
+  }
+}

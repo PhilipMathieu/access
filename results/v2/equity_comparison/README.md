@@ -24,14 +24,17 @@ Read these first:
 | `cejst_categories.csv` | For each CEJST category: tracts and residents meeting it, and meeting its burden alone; the routes into `SN_C` (category, `ADJ_ET`, `SN_GRAND`) |
 | `cejst2_tracts.csv` | One row per CEJST 2010 tract in Maine: category flags, `SN_C`, residents |
 | `place.csv` | For each layer, density band and flagged/unflagged group: residents, access at 10 and 60 minutes, median walk minutes, acres within 10 minutes |
-| `band_standardized.csv` | Crude and density-band-standardized RR for each layer |
+| `band_standardized.csv` | Crude and density-band-standardized RR for each layer (tract bands) |
+| `band_standardized_block.csv` | S7d: the block-level density adjustment. For each layer and for quintiles and deciles of block density: crude RR, tract-band RR and block-standardized RR at 10 and 60 minutes, and the smallest flagged bin |
+| `block_density_bins.csv` | S7d: per quantile bin (cut points, density range), layer and flagged group: blocks, residents, share of the group and access shares |
+| `block_density_gate.json` | S7d: the block bins hold all 1,362,359 residents and each layer's flagged total from `grid.csv`, for both quantile choices; counts of unpopulated blocks and of populated blocks with no land |
 | `density_bands.json` | Band definitions, and EJI tract counts by band and combination |
 
 ## Figures (`figures/`, each as PNG at 200 dpi and SVG)
 
 | File | Shows |
 |---|---|
-| `maps_flags_by_layer` | Flagged tracts for each layer: state view plus Portland and Lewiston–Auburn insets. Since S7c, tracts are dissolved from land-clipped blocks, water (TIGER 2020 area water) is drawn on every panel, town boundaries (TIGER 2020 county subdivisions) on the insets, and the insets are framed on the towns (as in `results/v2/figures/`) |
+| `maps_flags_by_layer` | Flagged tracts for each layer: state view plus Portland and Lewiston–Auburn insets. Since S7c, tracts are dissolved from land-clipped blocks, water (TIGER 2020 area water) is drawn on every panel, town boundaries (TIGER 2020 county subdivisions) on the insets, and the insets are framed on the towns (as in `results/v2/figures/`). Since S7d, the state panels draw no sea (the coast is the edge; see `results/v2/figures/README.md`), the first column labels more towns, skipping any that collide (Portland: Portland, South Portland, Westbrook, Falmouth, Cape Elizabeth, Long Island, Chebeague Island; Lewiston–Auburn: Lewiston, Auburn, Poland, Minot, Turner, Greene, Sabattus, Lisbon), and the note carries the footnote on the 7 populated blocks with no land |
 | `scatter_eji_modules` | Left: `RPL_SVM` against `RPL_EBM`, with the SER cut. Right: `SVM + EBM` against `RPL_HVM`, with the SER and EJI cuts. Point size shows residents, colour the EJI/SER class, a black edge Q75, and a square more than 50% CEJST-flagged |
 | `access_rr_by_combination` | Share of residents with access at 10 and 60 minutes, and RR (95% CI), for each combination with at least 1,000 residents |
 | `access_by_density_band` | Share with access at 10 and 60 minutes, flagged against not flagged, by density band, for each layer |
