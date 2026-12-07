@@ -1,0 +1,17 @@
+area,source,source_label,polygons_added,acres_added,polygons_allowed,acres_allowed,polygons_none,acres_none,polygons_unknown,acres_unknown,top15_allowed
+South Portland,nepos,NE POS v1.2,7,198.7,7,198.7,0,0.0,0,0.0,7.0
+Portland,nepos,NE POS v1.2,9,303.0,3,88.2,0,0.0,6,214.8,3.0
+Lewiston,nepos,NE POS v1.2,33,92.6,33,92.6,0,0.0,0,0.0,15.0
+Auburn,nepos,NE POS v1.2,13,79.3,12,79.1,0,0.0,1,0.2,12.0
+Bangor,nepos,NE POS v1.2,4,487.8,0,0.0,1,278.0,3,209.7,0.0
+Augusta,nepos,NE POS v1.2,4,14.1,1,1.9,0,0.0,3,12.2,1.0
+Biddeford,nepos,NE POS v1.2,5,9.2,2,5.5,0,0.0,3,3.8,2.0
+Maine,nepos,NE POS v1.2,813,92203.5,314,13055.8,61,4833.9,438,74366.9,
+South Portland,padus,PAD-US 4.1 (Fee),7,199.3,7,199.3,0,0.0,0,0.0,7.0
+Portland,padus,PAD-US 4.1 (Fee),79,876.9,74,614.7,0,0.0,5,262.4,10.0
+Lewiston,padus,PAD-US 4.1 (Fee),33,92.6,33,92.6,0,0.0,0,0.0,15.0
+Auburn,padus,PAD-US 4.1 (Fee),13,81.1,13,81.1,0,0.0,0,0.0,13.0
+Bangor,padus,PAD-US 4.1 (Fee),2,4.6,0,0.0,0,0.0,2,4.6,0.0
+Augusta,padus,PAD-US 4.1 (Fee),14,79.0,1,1.9,0,0.0,13,77.1,1.0
+Biddeford,padus,PAD-US 4.1 (Fee),3,13.1,2,5.5,0,0.0,1,7.6,2.0
+Maine,padus,PAD-US 4.1 (Fee),493,42242.2,269,3556.1,32,3389.1,192,35756.9,
