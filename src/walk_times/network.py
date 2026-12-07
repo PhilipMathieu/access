@@ -212,6 +212,7 @@ def build_walk_graph(
     xml_path: str | Path,
     polygon: Polygon | MultiPolygon | None = None,
     polygon_buffered: Polygon | MultiPolygon | None = None,
+    retain_all: bool = False,
 ) -> nx.MultiDiGraph:
     """Load walk-filtered OSM XML the way ``graph_from_polygon`` builds its graph.
 
@@ -219,11 +220,16 @@ def build_walk_graph(
     weakly connected component, simplified. With a polygon (WGS84) the
     buffered/truncate/simplify/truncate sequence of ``graph_from_polygon`` is
     applied; ``polygon_buffered`` defaults to the polygon buffered by 500 m.
+
+    ``retain_all=True`` keeps every weakly connected component (islands and
+    other disconnected pieces), as OSMnx's own ``retain_all`` does: the
+    largest-component steps are skipped and nothing else changes.
     """
     G = ox.graph_from_xml(xml_path, bidirectional=True, simplify=False, retain_all=True)
     logger.info("raw graph: %s nodes, %s edges", len(G), G.number_of_edges())
     if polygon is None:
-        G = ox.truncate.largest_component(G, strongly=False)
+        if not retain_all:
+            G = ox.truncate.largest_component(G, strongly=False)
         G = ox.simplify_graph(G)
         spn = ox.stats.count_streets_per_node(G)
         nx.set_node_attributes(G, values=spn, name="street_count")
@@ -232,10 +238,12 @@ def build_walk_graph(
         polygon_buffered = buffer_polygon(polygon)
     G_buff = ox.truncate.truncate_graph_polygon(G, polygon_buffered)
     del G
-    G_buff = ox.truncate.largest_component(G_buff, strongly=False)
+    if not retain_all:
+        G_buff = ox.truncate.largest_component(G_buff, strongly=False)
     G_buff = ox.simplify_graph(G_buff)
     G_out = ox.truncate.truncate_graph_polygon(G_buff, polygon)
-    G_out = ox.truncate.largest_component(G_out, strongly=False)
+    if not retain_all:
+        G_out = ox.truncate.largest_component(G_out, strongly=False)
     spn = ox.stats.count_streets_per_node(G_buff, nodes=G_out.nodes)
     nx.set_node_attributes(G_out, values=spn, name="street_count")
     return G_out

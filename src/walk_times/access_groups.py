@@ -13,6 +13,12 @@ variants directly. It routes to *groups*:
   "Restricted: access restricted to certain geographic areas" values form
   ``amb_geographic_areas``.
 
+After the user's 2026-12-06 review, "Contact landowner for additional
+information" (all spellings, including the "Do not promote/publish" variant)
+counts as allowed. Those values sat in S4's ``unknown`` group next to null,
+blank and "Unknown", so they get a group of their own, ``contact_landowner``
+(:data:`SPLIT_GROUPS`); the rest of ``unknown`` keeps its name.
+
 Per block, the walk time to the nearest parcel of each group is computed once.
 Any variant, under any review outcome, is then the elementwise minimum over
 its member groups (:func:`variant_min`), with no rerouting.
@@ -36,6 +42,12 @@ AMBIGUOUS_MERGES: tuple[tuple[str, str], ...] = (
     (r"\brestricted to certain geographic areas\b", "amb_geographic_areas"),
 )
 
+# Non-ambiguous values that get their own group whatever their access class:
+# (pattern on the normalized value, group). Checked before the class rule.
+SPLIT_GROUPS: tuple[tuple[str, str], ...] = (
+    (r"^contact landowner for additional information\b", "contact_landowner"),
+)
+
 
 def normalize(value: str) -> str:
     """Lowercase, collapse whitespace and punctuation runs to single spaces."""
@@ -48,9 +60,12 @@ def slug(value: str) -> str:
 
 def group_for(pub_access: str, access_class: str, ambiguous: bool) -> str:
     """Group name for one mapping row."""
-    if not ambiguous:
-        return access_class
     norm = normalize(pub_access)
+    if not ambiguous:
+        for pattern, group in SPLIT_GROUPS:
+            if re.search(pattern, norm):
+                return group
+        return access_class
     for pattern, group in AMBIGUOUS_MERGES:
         if re.search(pattern, norm):
             return group
@@ -104,10 +119,42 @@ def variant_groups(definitions: pd.DataFrame, variant: str) -> list[str]:
 
 
 def group_order(definitions: pd.DataFrame) -> list[str]:
-    """Groups in a stable order: the four classes first, then ambiguous groups."""
-    classes = ["allowed", "restricted", "none", "unknown"]
+    """Groups in a stable order: the four classes, split groups, then ambiguous groups."""
+    first = ["allowed", "restricted", "none", "unknown", *(g for _, g in SPLIT_GROUPS)]
     groups = set(definitions["group"])
-    return [c for c in classes if c in groups] + sorted(groups - set(classes))
+    return [c for c in first if c in groups] + sorted(groups - set(first))
+
+
+def group_values(definitions: pd.DataFrame) -> dict[str, frozenset[str]]:
+    """The exact PUB_ACCESS values in each group."""
+    return {
+        g: frozenset(v) for g, v in definitions.groupby("group")["pub_access"].agg(list).items()
+    }
+
+
+def reusable_groups(old: pd.DataFrame, new: pd.DataFrame) -> list[str]:
+    """Groups of ``new`` holding exactly the same values as the same-named group of ``old``.
+
+    Their walk times (same graph, same snapped parcels) can be reused; every
+    other group of ``new`` must be routed again.
+    """
+    old_v, new_v = group_values(old), group_values(new)
+    return [g for g in group_order(new) if old_v.get(g) == new_v[g]]
+
+
+def split_groups(old: pd.DataFrame, new: pd.DataFrame) -> dict[str, list[str]]:
+    """Old groups whose values now fall into more than one new group.
+
+    Returns ``{old group: [new groups]}``; empty when ``new`` only renames or
+    keeps the old groups.
+    """
+    lookup = new.set_index("pub_access")["group"]
+    out = {}
+    for g, values in group_values(old).items():
+        targets = sorted({lookup[v] for v in values if v in lookup.index})
+        if len(targets) > 1:
+            out[g] = targets
+    return out
 
 
 def variant_min(times: pd.DataFrame, groups: list[str]) -> pd.Series:
@@ -143,7 +190,10 @@ __all__ = [
     "build_group_definitions",
     "group_for",
     "group_order",
+    "group_values",
     "normalize",
+    "reusable_groups",
+    "split_groups",
     "trip_time_bin",
     "variant_groups",
     "variant_min",

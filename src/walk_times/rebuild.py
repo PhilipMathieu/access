@@ -8,6 +8,20 @@ Run isolated, one stage at a time (each stage reads the previous one's files)::
     uv run python -I -m walk_times.rebuild snap      # blocks and parcels -> nodes
     uv run python -I -m walk_times.rebuild times     # per-group walk times
     uv run python -I -m walk_times.rebuild sanity    # compare with v1-tiles
+    uv run python -I -m walk_times.rebuild acres     # acres reachable per trip time (S5)
+
+Refresh S5 options (before the stage name):
+
+* ``--retain-all``: keep every connected component of the walk network
+  (islands included) instead of the largest one. Writes to
+  ``data/graphs/<date>-allcomponents/``, ``data/walk_times/<date>-allcomponents/``
+  and ``results/S5/allcomponents/``; the Maine polygon is S4's.
+* ``--graph-dir``/``--nodes-dir``/``--out-dir``/``--results-dir`` override
+  where the graph and the snapped nodes are read and where outputs go.
+* ``times --reuse DIR``: copy a group's walk-time column from ``DIR``'s
+  ``block_walk_times.parquet`` when ``DIR``'s ``group_definitions.csv`` gives
+  that group exactly the same PUB_ACCESS values (same graph and snapped nodes
+  required); route only the other groups.
 
 Inputs come from ``data/manifest.toml``. Outputs (gitignored, under ``data/``):
 
@@ -55,19 +69,56 @@ from config.inputs import (
 logger = logging.getLogger("walk_times.rebuild")
 
 RUN_DATE = "2026-12-06"
+ALL_COMPONENTS_TAG = "allcomponents"
 GRAPH_DIR = REPO / "data" / "graphs" / RUN_DATE
 OUT_DIR = REPO / "data" / "walk_times" / RUN_DATE
 WORK_DIR = REPO / "data" / "work" / "s4"
 RESULTS = REPO / "results" / "S4"
 CUTOFF_MIN = 60.0
 WGS84 = "EPSG:4326"
+RETAIN_ALL = False
 
 GRAPH_PATH = GRAPH_DIR / "maine_walk.graphml"
-POLYGON_PATH = GRAPH_DIR / "maine_polygon.parquet"
+POLYGON_PATH = GRAPH_DIR / "maine_polygon.parquet"  # always S4's
 BLOCK_NODES = OUT_DIR / "block_nodes.parquet"
 PARCEL_NODES = OUT_DIR / "parcel_nodes.parquet"
 WALK_TIMES = OUT_DIR / "block_walk_times.parquet"
 GROUP_DEFS = OUT_DIR / "group_definitions.csv"
+BLOCK_ACRES = OUT_DIR / "block_acres.parquet"
+
+
+def configure(
+    retain_all: bool = False,
+    graph_dir: Path | None = None,
+    nodes_dir: Path | None = None,
+    out_dir: Path | None = None,
+    results_dir: Path | None = None,
+) -> None:
+    """Point the stages at another graph / node / output / summary directory.
+
+    ``retain_all`` switches the defaults to the all-components run
+    (``<date>-allcomponents`` directories, ``results/S5/allcomponents``).
+    Snapped nodes are read from ``nodes_dir`` (default: the output directory).
+    """
+    global RETAIN_ALL, GRAPH_DIR, OUT_DIR, RESULTS, WORK_DIR
+    global GRAPH_PATH, BLOCK_NODES, PARCEL_NODES, WALK_TIMES, GROUP_DEFS, BLOCK_ACRES
+    RETAIN_ALL = retain_all
+    tag = f"{RUN_DATE}-{ALL_COMPONENTS_TAG}" if retain_all else RUN_DATE
+    GRAPH_DIR = Path(graph_dir).resolve() if graph_dir else REPO / "data" / "graphs" / tag
+    OUT_DIR = Path(out_dir).resolve() if out_dir else REPO / "data" / "walk_times" / tag
+    nodes = Path(nodes_dir).resolve() if nodes_dir else OUT_DIR
+    if results_dir:
+        RESULTS = Path(results_dir).resolve()
+    elif retain_all:
+        RESULTS = REPO / "results" / "S5" / ALL_COMPONENTS_TAG
+    if retain_all:
+        WORK_DIR = REPO / "data" / "work" / "s5"
+    GRAPH_PATH = GRAPH_DIR / "maine_walk.graphml"
+    BLOCK_NODES = nodes / "block_nodes.parquet"
+    PARCEL_NODES = nodes / "parcel_nodes.parquet"
+    WALK_TIMES = OUT_DIR / "block_walk_times.parquet"
+    GROUP_DEFS = OUT_DIR / "group_definitions.csv"
+    BLOCK_ACRES = OUT_DIR / "block_acres.parquet"
 
 
 # ------------------------------------------------------------------ helpers
@@ -189,7 +240,9 @@ def stage_graph(_args: argparse.Namespace) -> None:
         walk_xml = WORK_DIR / "maine_walk.osm"
         filt = filter_walk_ways(hw_xml, walk_xml, WORK_DIR, source=hw_pbf)
     with rt.step("graph_from_xml + graph_from_polygon steps"):
-        G = build_walk_graph(walk_xml, polygon=poly, polygon_buffered=poly_buff)
+        G = build_walk_graph(
+            walk_xml, polygon=poly, polygon_buffered=poly_buff, retain_all=RETAIN_ALL
+        )
     with rt.step("summary"):
         summary = graph_summary(G)
     with rt.step("save graphml"):
@@ -201,7 +254,8 @@ def stage_graph(_args: argparse.Namespace) -> None:
         "osm_timestamp": entry.get("osm_timestamp"),
         "osmnx": ox.__version__,
         "network_type": "walk (osmnx._overpass._network_filter_matches, bidirectional)",
-        "retain_all": False,
+        "retain_all": RETAIN_ALL,
+        "components": component_summary(G),
         "simplify": True,
         "xml_bytes": {
             "highways": hw_xml.stat().st_size,
@@ -216,6 +270,24 @@ def stage_graph(_args: argparse.Namespace) -> None:
     rt.extra["graph"] = summary
     rt.save()
     logger.info("graph: %s", summary)
+
+
+def component_summary(G: Any) -> dict[str, Any]:
+    """Weakly connected components: count, largest share, size distribution."""
+    import networkx as nx
+
+    sizes = sorted((len(c) for c in nx.weakly_connected_components(G)), reverse=True)
+    arr = np.asarray(sizes)
+    return {
+        "count": len(sizes),
+        "largest_nodes": int(arr[0]),
+        "largest_share": round(float(arr[0] / arr.sum()), 4),
+        "top10_nodes": [int(x) for x in arr[:10]],
+        "components_with_2_nodes": int((arr == 2).sum()),
+        "components_le_10_nodes": int((arr <= 10).sum()),
+        "components_ge_100_nodes": int((arr >= 100).sum()),
+        "components_ge_1000_nodes": int((arr >= 1000).sum()),
+    }
 
 
 def town_polygon(pbf: Path, town: str, admin_level: str = "8") -> Any:
@@ -331,6 +403,7 @@ def stage_snap(_args: argparse.Namespace) -> None:
     with rt.step("load graph nodes"):
         G = ox.load_graphml(GRAPH_PATH)
         nodes = ox.graph_to_gdfs(G, edges=False)[["geometry"]].to_crs(SNAP_CRS)
+        comp = node_components(G)
         del G
     with rt.step("blocks"):
         blocks = read_blocks().to_crs(SNAP_CRS)
@@ -347,6 +420,7 @@ def stage_snap(_args: argparse.Namespace) -> None:
                 "y": pts.y.to_numpy(),
             }
         )
+        bdf["component"] = bdf["block_node"].map(comp).astype("int64")
     with rt.step("parcels"):
         parcels = read_parcels().to_crs(SNAP_CRS)
         has_geom = parcels.geometry.notna() & ~parcels.geometry.is_empty
@@ -366,6 +440,7 @@ def stage_snap(_args: argparse.Namespace) -> None:
         pdf["land_node"] = pd.Series(snap_p["node"], index=pg.index).astype("Int64")
         pdf["snap_m"] = pd.Series(snap_p["snap_m"], index=pg.index)
         pdf["centroid_inside"] = pd.Series(cent.within(pg.geometry), index=pg.index)
+        pdf["component"] = pdf["land_node"].map(comp).astype("Int64")
         pdf = pdf.reset_index(drop=True)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     bdf.to_parquet(BLOCK_NODES, index=False)
@@ -382,6 +457,9 @@ def stage_snap(_args: argparse.Namespace) -> None:
             "snap_m": snap_distance_summary(bdf.snap_m),
             "population_snapped_over_500m": int(bdf.loc[bdf.snap_m > 500, "POP20"].sum()),
             "population_snapped_over_1000m": int(bdf.loc[bdf.snap_m > 1000, "POP20"].sum()),
+            "components_with_blocks": int(bdf.component.nunique()),
+            "blocks_off_largest_component": int((bdf.component != 0).sum()),
+            "population_off_largest_component": int(bdf.loc[bdf.component != 0, "POP20"].sum()),
         },
         "parcels": {
             "total": len(pdf),
@@ -394,6 +472,8 @@ def stage_snap(_args: argparse.Namespace) -> None:
             "centroid_outside_parcel": int((~p_ok.centroid_inside.astype(bool)).sum()),
             "distinct_nodes": int(p_ok.land_node.nunique()),
             "snap_m": snap_distance_summary(p_ok.snap_m),
+            "components_with_parcels": int(p_ok.component.nunique()),
+            "parcels_off_largest_component": int((p_ok.component != 0).sum()),
         },
         "outputs": {
             str(BLOCK_NODES.relative_to(REPO)): sha256(BLOCK_NODES),
@@ -405,7 +485,15 @@ def stage_snap(_args: argparse.Namespace) -> None:
     print(json.dumps(result, indent=2))
 
 
-def stage_times(_args: argparse.Namespace) -> None:
+def node_components(G: Any) -> dict[int, int]:
+    """Node id -> weakly connected component number (0 = largest)."""
+    import networkx as nx
+
+    comps = sorted(nx.weakly_connected_components(G), key=len, reverse=True)
+    return {int(n): i for i, c in enumerate(comps) for n in c}
+
+
+def stage_times(args: argparse.Namespace) -> None:
     import osmnx as ox
 
     from merging.pub_access import VARIANTS, load_pub_access_mapping
@@ -413,6 +501,8 @@ def stage_times(_args: argparse.Namespace) -> None:
         assign_groups,
         build_group_definitions,
         group_order,
+        reusable_groups,
+        split_groups,
         trip_time_bin,
         variant_groups,
         variant_min,
@@ -425,12 +515,33 @@ def stage_times(_args: argparse.Namespace) -> None:
         parcels = pd.read_parquet(PARCEL_NODES)
         parcels["group"] = assign_groups(parcels["PUB_ACCESS"], defs)
         groups = group_order(defs)
+    reuse: dict[str, pd.Series] = {}
+    reuse_info: dict[str, Any] | None = None
+    if args.reuse:
+        rdir = Path(args.reuse).resolve()
+        old_defs = pd.read_csv(rdir / "group_definitions.csv", keep_default_na=False, na_values=[])
+        old_times = pd.read_parquet(rdir / "block_walk_times.parquet")
+        reusable = reusable_groups(old_defs, defs)
+        reuse_info = {
+            "from": str(rdir.relative_to(REPO)),
+            "walk_times_sha256": sha256(rdir / "block_walk_times.parquet"),
+            "reused_groups": reusable,
+            "rerouted_groups": [g for g in groups if g not in reusable],
+            "split_groups": split_groups(old_defs, defs),
+        }
+        logger.info("reuse: %s", reuse_info)
     with rt.step("load graph + reverse time graph"):
         G = ox.load_graphml(GRAPH_PATH)
         rg = ReverseTimeGraph(G, DEFAULT_TRAVEL_SPEED)
         n_nodes, n_edges = G.number_of_nodes(), G.number_of_edges()
         del G
     blocks = pd.read_parquet(BLOCK_NODES)
+    if args.reuse:
+        if not old_times["GEOID20"].equals(blocks["GEOID20"]) or not old_times["block_node"].equals(
+            blocks["block_node"]
+        ):
+            raise SystemExit("--reuse: blocks or block nodes differ from the reused run")
+        reuse = {g: old_times[g] for g in reuse_info["reused_groups"]}
     block_pos = blocks["block_node"].map(rg.index).to_numpy()
     if np.isnan(block_pos.astype(float)).any():
         raise SystemExit("some block nodes are not in the graph")
@@ -444,9 +555,12 @@ def stage_times(_args: argparse.Namespace) -> None:
     group_stats = {}
     for g in groups:
         src = parcels.loc[(parcels.group == g) & parcels.land_node.notna(), "land_node"]
-        with rt.step(f"dijkstra {g}"):
-            node_min = rg.nearest_source_minutes(src.astype("int64"), CUTOFF_MIN)
-        out[g] = node_min[block_pos]
+        if g in reuse:
+            out[g] = reuse[g].to_numpy()
+        else:
+            with rt.step(f"dijkstra {g}"):
+                node_min = rg.nearest_source_minutes(src.astype("int64"), CUTOFF_MIN)
+            out[g] = node_min[block_pos]
         group_stats[g] = {"parcels": int(len(src)), "source_nodes": int(src.nunique())}
     for v in VARIANTS:
         out[v] = variant_min(out, variant_groups(defs, v))
@@ -454,6 +568,7 @@ def stage_times(_args: argparse.Namespace) -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     out.to_parquet(WALK_TIMES, index=False)
     defs.to_csv(GROUP_DEFS, index=False)
+    RESULTS.mkdir(parents=True, exist_ok=True)
     defs.to_csv(RESULTS / "group_definitions.csv", index=False)
 
     pop = blocks["POP20"].to_numpy(dtype=float)
@@ -486,12 +601,88 @@ def stage_times(_args: argparse.Namespace) -> None:
             for g in groups
         },
         "variants": {v: {"groups": variant_groups(defs, v), **shares(v)} for v in VARIANTS},
+        "graph_path": str(GRAPH_PATH.relative_to(REPO)),
+        "nodes_from": str(BLOCK_NODES.parent.relative_to(REPO)),
+        "reuse": reuse_info,
         "outputs": {
             str(WALK_TIMES.relative_to(REPO)): sha256(WALK_TIMES),
             str(GROUP_DEFS.relative_to(REPO)): sha256(GROUP_DEFS),
         },
     }
     write_json(RESULTS / "walk_times.json", result)
+    rt.save()
+    print(json.dumps(result, indent=2))
+
+
+def stage_acres(args: argparse.Namespace) -> None:
+    """Acres reachable within each trip time (v1's ``AC_t``), per variant.
+
+    Reads the graph, the snapped nodes and this run's ``group_definitions.csv``
+    and ``block_walk_times.parquet``; writes ``block_acres.parquet`` with
+    ``AC_<t>_<variant>`` per block. Checks that ``AC_t > 0`` agrees with the
+    nearest-parcel time ``<= t`` for every block, variant and trip time.
+    """
+    import osmnx as ox
+
+    from merging.pub_access import VARIANTS
+    from walk_times.access_groups import assign_groups, variant_groups
+    from walk_times.acres import reachable_acres
+    from walk_times.multisource import ReverseTimeGraph
+
+    rt = Runtime("acres")
+    defs = pd.read_csv(GROUP_DEFS, keep_default_na=False, na_values=[])
+    for v in VARIANTS:
+        defs[v] = defs[v].astype(str).str.lower().eq("true")
+    parcels = pd.read_parquet(PARCEL_NODES)
+    parcels["group"] = assign_groups(parcels["PUB_ACCESS"], defs)
+    groups = sorted(set(defs["group"]))
+    weights = pd.DataFrame(
+        {g: parcels["CALC_AC"].where(parcels["group"] == g, 0.0) for g in groups}
+    ).fillna(0.0)
+    with rt.step("load graph + reverse time graph"):
+        G = ox.load_graphml(GRAPH_PATH)
+        rg = ReverseTimeGraph(G, DEFAULT_TRAVEL_SPEED)
+        del G
+    blocks = pd.read_parquet(BLOCK_NODES)
+    targets = np.unique(blocks["block_node"].to_numpy(dtype=np.int64))
+    with rt.step("bounded dijkstra from parcel nodes"):
+        per_t = reachable_acres(
+            rg, parcels["land_node"], weights, targets, DEFAULT_TRIP_TIMES, chunk=args.chunk
+        )
+    out = pd.DataFrame({"GEOID20": blocks["GEOID20"], "block_node": blocks["block_node"]})
+    for v in VARIANTS:
+        members = variant_groups(defs, v)
+        for t in DEFAULT_TRIP_TIMES:
+            node_ac = per_t[t][members].sum(axis=1)
+            out[f"AC_{t}_{v}"] = blocks["block_node"].map(node_ac).to_numpy()
+    times = pd.read_parquet(WALK_TIMES)
+    if not times["GEOID20"].equals(out["GEOID20"]):
+        raise SystemExit("walk times and blocks are not aligned")
+    pop = blocks["POP20"].to_numpy(dtype=float)
+    agree: dict[str, Any] = {}
+    for v in VARIANTS:
+        for t in DEFAULT_TRIP_TIMES:
+            a = out[f"AC_{t}_{v}"].to_numpy() > 0
+            b = times[v].to_numpy(dtype=float) <= t
+            # a parcel of 0 acres (or no CALC_AC) reaches a block with no acres
+            agree[f"{v}_{t}"] = {
+                "blocks_disagree": int((a != b).sum()),
+                "pop_disagree": int(pop[a != b].sum()),
+            }
+    out.to_parquet(BLOCK_ACRES, index=False)
+    result = {
+        "graph_path": str(GRAPH_PATH.relative_to(REPO)),
+        "nodes_from": str(BLOCK_NODES.parent.relative_to(REPO)),
+        "method": "sum of CALC_AC over parcels whose node is within t minutes (v1 AC_t); "
+        "scipy.sparse.csgraph.dijkstra with limit=60 from each distinct parcel node "
+        "on the reversed graph",
+        "parcel_source_nodes": int(parcels["land_node"].dropna().nunique()),
+        "target_block_nodes": int(len(targets)),
+        "agreement_with_nearest_times": agree,
+        "all_agree": all(x["blocks_disagree"] == 0 for x in agree.values()),
+        "outputs": {str(BLOCK_ACRES.relative_to(REPO)): sha256(BLOCK_ACRES)},
+    }
+    write_json(RESULTS / "acres.json", result)
     rt.save()
     print(json.dumps(result, indent=2))
 
@@ -543,6 +734,15 @@ def main(argv: list[str] | None = None) -> None:
         level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
     )
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument(
+        "--retain-all",
+        action="store_true",
+        help="keep every connected component (S5 v2); defaults to the -allcomponents dirs",
+    )
+    parser.add_argument("--graph-dir", type=Path)
+    parser.add_argument("--nodes-dir", type=Path)
+    parser.add_argument("--out-dir", type=Path)
+    parser.add_argument("--results-dir", type=Path)
     sub = parser.add_subparsers(dest="stage", required=True)
     sub.add_parser("polygon").set_defaults(func=stage_polygon)
     sub.add_parser("graph").set_defaults(func=stage_graph)
@@ -551,11 +751,17 @@ def main(argv: list[str] | None = None) -> None:
     g.add_argument("--skip-statewide", action="store_true")
     g.set_defaults(func=stage_gate)
     sub.add_parser("snap").set_defaults(func=stage_snap)
-    sub.add_parser("times").set_defaults(func=stage_times)
+    tm = sub.add_parser("times")
+    tm.add_argument("--reuse", type=Path, help="reuse unchanged group columns from this run dir")
+    tm.set_defaults(func=stage_times)
+    ac = sub.add_parser("acres")
+    ac.add_argument("--chunk", type=int, default=64)
+    ac.set_defaults(func=stage_acres)
     s = sub.add_parser("sanity")
     s.add_argument("--zoom", type=int, default=11)  # as baseline_from_tiles
     s.set_defaults(func=stage_sanity)
     args = parser.parse_args(argv)
+    configure(args.retain_all, args.graph_dir, args.nodes_dir, args.out_dir, args.results_dir)
     args.func(args)
 
 

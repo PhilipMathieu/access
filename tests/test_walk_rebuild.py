@@ -16,6 +16,8 @@ from walk_times.access_groups import (
     build_group_definitions,
     group_for,
     group_order,
+    reusable_groups,
+    split_groups,
     trip_time_bin,
     variant_groups,
     variant_min,
@@ -135,6 +137,27 @@ class TestGroups:
         )
         assert group_for("Easement ROW", "unknown", True) == "amb_easement_row"
         assert group_for("Private", "none", True) == "amb_private"
+        for v in (
+            "Contact landowner for additional information",
+            "Contact Landowner for additional information",
+            "Contact landowner for additional information: Do not promote/publish without "
+            "permission",
+        ):
+            assert group_for(v, "allowed", False) == "contact_landowner"
+            assert group_for(v, "unknown", False) == "contact_landowner"
+
+    def test_split_and_reuse_against_s4(self):
+        s4 = pd.read_csv(
+            Path(__file__).resolve().parent.parent / "results" / "S4" / "group_definitions.csv",
+            keep_default_na=False,
+            na_values=[],
+        )
+        new = build_group_definitions(load_pub_access_mapping(MAPPING_PATH))
+        # the decisions split only S4's "unknown" group, as planned
+        assert split_groups(s4, new) == {"unknown": ["contact_landowner", "unknown"]}
+        reuse = reusable_groups(s4, new)
+        assert "unknown" not in reuse and "contact_landowner" not in reuse
+        assert set(reuse) == set(new.group) - {"unknown", "contact_landowner"}
 
     def test_build_and_assign(self):
         defs = build_group_definitions(
@@ -193,7 +216,14 @@ class TestGroups:
             "restricted",
             "none",
             "unknown",
+            "contact_landowner",
         }
+        # decided 2026-12-06: contact landowner -> allowed, permission required -> none
+        assert defs.loc[defs.group == "contact_landowner", "pub_access"].size == 3
+        assert (defs.loc[defs.group == "contact_landowner", "access_class"] == "allowed").all()
+        assert (defs.loc[defs.group == "amb_landowner_permission", "access_class"] == "none").all()
+        assert "contact_landowner" in variant_groups(defs, "allowed_only")
+        assert "amb_landowner_permission" not in variant_groups(defs, "excl_no_access")
         # every variant is a union of whole groups and the union reproduces the mapping
         for v in ("all_land", "excl_no_access", "allowed_only"):
             members = set(variant_groups(defs, v))
@@ -288,3 +318,98 @@ class TestSnapping:
             snap_to_nodes(pts.to_crs("EPSG:4326"), nodes)
         s = snap_distance_summary(out.snap_m)
         assert s["n"] == 3 and s["n_over_500m"] == 0 and s["max_m"] == pytest.approx(300.0)
+
+
+# ------------------------------------------------------------------ S5: acres, retain_all
+
+
+class TestReachableAcres:
+    def _graph(self):
+        G = nx.MultiDiGraph()
+        for u, v, length in [(1, 2, 300.0), (2, 3, 300.0), (3, 4, 300.0), (4, 5, 6000.0)]:
+            G.add_edge(u, v, length=length)
+            G.add_edge(v, u, length=length)
+        G.add_edge(1, 2, length=600.0)  # slower parallel edge is ignored
+        return G
+
+    def test_acres_by_group_and_trip_time(self):
+        from walk_times.acres import reachable_acres
+
+        rg = ReverseTimeGraph(self._graph(), travel_speed=4.5)  # 75 m/min, 4 min per hop
+        parcels = pd.Series([1, 4, 4, None, 2], dtype="Int64")
+        weights = pd.DataFrame(
+            {
+                "a": [10.0, 0.0, 2.0, 99.0, np.nan],  # NaN acres count as 0
+                "b": [0.0, 5.0, 0.0, 0.0, 0.0],
+            }
+        )
+        out = reachable_acres(rg, parcels, weights, np.array([1, 2, 3, 5]), [5, 10, 15], chunk=1)
+        assert out[5].loc[2].tolist() == [10.0, 0.0]  # parcel at 1 is 4 min away
+        assert out[10].loc[2].tolist() == [12.0, 5.0]  # node 4 is 8 min away
+        assert out[5].loc[3].tolist() == [2.0, 5.0]
+        assert out[15].loc[1].tolist() == [12.0, 5.0]
+        assert out[15].loc[5].tolist() == [0.0, 0.0]  # 80 min away
+        # parcel without a node (index 3) is skipped
+        assert out[15].loc[3, "a"] == 12.0
+
+    def test_agrees_with_nearest_source(self):
+        from walk_times.acres import reachable_acres
+
+        rg = ReverseTimeGraph(self._graph(), travel_speed=4.5)
+        parcels = pd.Series([3], dtype="Int64")
+        out = reachable_acres(
+            rg, parcels, pd.DataFrame({"g": [1.0]}), rg.node_ids, [5, 10, 60], chunk=4
+        )
+        near = rg.nearest_source_minutes([3], 60.0)
+        for t in (5, 10, 60):
+            assert ((out[t]["g"].to_numpy() > 0) == (near <= t)).all()
+
+    def test_unknown_nodes_raise(self):
+        from walk_times.acres import reachable_acres
+
+        rg = ReverseTimeGraph(self._graph(), travel_speed=4.5)
+        with pytest.raises(ValueError, match="parcel nodes"):
+            reachable_acres(
+                rg, pd.Series([99], dtype="Int64"), pd.DataFrame({"g": [1.0]}), [1], [5]
+            )
+        with pytest.raises(ValueError, match="target nodes"):
+            reachable_acres(
+                rg, pd.Series([1], dtype="Int64"), pd.DataFrame({"g": [1.0]}), [99], [5]
+            )
+
+
+TWO_COMPONENTS = """<?xml version="1.0" encoding="UTF-8"?>
+<osm version="0.6" generator="S5 test fixture">
+  <node id="1" version="1" lat="43.9000" lon="-69.9700"/>
+  <node id="2" version="1" lat="43.9010" lon="-69.9700"/>
+  <node id="3" version="1" lat="43.9020" lon="-69.9700"/>
+  <node id="11" version="1" lat="43.9500" lon="-69.9000"/>
+  <node id="12" version="1" lat="43.9505" lon="-69.9000"/>
+  <way id="200" version="1">
+    <nd ref="1"/><nd ref="2"/><nd ref="3"/>
+    <tag k="highway" v="residential"/>
+  </way>
+  <way id="201" version="1">
+    <nd ref="11"/><nd ref="12"/>
+    <tag k="highway" v="footway"/>
+  </way>
+</osm>
+"""
+
+
+class TestRetainAll:
+    def test_retain_all_keeps_islands(self, tmp_path):
+        xml = tmp_path / "two.osm"
+        xml.write_text(TWO_COMPONENTS)
+        largest = build_walk_graph(xml)
+        assert set(largest.nodes) == {1, 3}  # simplified; island dropped
+        both = build_walk_graph(xml, retain_all=True)
+        assert set(both.nodes) == {1, 3, 11, 12}
+        assert nx.number_weakly_connected_components(both) == 2
+
+    def test_retain_all_with_polygon(self, tmp_path):
+        xml = tmp_path / "two.osm"
+        xml.write_text(TWO_COMPONENTS)
+        poly = box(-69.98, 43.89, -69.89, 43.96)
+        assert set(build_walk_graph(xml, polygon=poly).nodes) == {1, 3}
+        assert set(build_walk_graph(xml, polygon=poly, retain_all=True).nodes) == {1, 3, 11, 12}
