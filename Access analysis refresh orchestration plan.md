@@ -126,6 +126,11 @@ Strike any you disagree with before approving.
    - **The 7 populated blocks with no land (24 residents):** leave them as they are and add a footnote.
    - **History rewrite:** the 229 MB S7b SVG was removed from the unpushed history with `filter-branch`. The tree is identical, and the old tip is kept as `backup/pre-svg-rewrite`.
 
+15. **Decided by you on Dec 6: municipal parks.**
+   - **The gap:** the conserved-lands layer misses most municipal parks in some towns. In OSM, South Portland has 34 of 36 parks missing and Lewiston 27 of 27; statewide, 899 of 1,394 OSM parks are missing.
+   - **Candidate sources:** TPL ParkServe, New England Protected Open Space v1.2 (Harvard Forest), and the latest PAD-US, with OSM as the yardstick.
+   - **Approach:** you approved downloading all three, but start with a small head-to-head of coverage only (S7e). No walk-time run and no change to the headline until you have seen the comparison.
+
 ## What I won't do without asking
 
 - Push the branch, open a PR, merge, or touch `main` or `gh-pages`.
@@ -152,6 +157,7 @@ Dependencies: S1 → S1b → S2 → S3 → S4 → S5 → S7 → S8. S6 runs in p
 | S7b | Compare the equity layers | general-purpose | S7 | Why `RPL_SER`, `RPL_EJI` (>0.6666 and >=0.75) and CEJST 2.0 `SN_C` disagree: method table, overlap of flagged populations with access and RR per combination, module and domain drivers (SVM, EBM, HVM), density, figures, written explanation | Population totals reconcile with the grid; every number traces to pinned inputs |
 | S7c | Town and water boundaries on the maps | general-purpose | S7b | Blocks clipped to land before the crosswalk; town and water outlines on the statewide maps and insets; insets framed by towns; a reusable reference-layer hook for roads later | The hex 2x2 is still exact; hex population sums still match; you review the figures |
 | S7d | Map polish and block-level density | general-purpose | S7c | More inset town labels; drop the sea polygons from the statewide maps; footnote the 7 blocks with no land; block-level density adjustment in the S7b module next to the tract bands | The hex gate still passes; S7b reconciliation still passes; tests pass; you review the figures |
+| S7e | Park sources head to head | general-purpose | S7d | Pin ParkServe, NE POS v1.2 and the latest PAD-US (Maine). Measure each one's coverage of OSM parks and of conserved lands in South Portland, Portland, Lewiston, Bangor and statewide; review their terms of use and public-access fields. No walk times | Every input pinned; the numbers trace to the inputs; you choose a source |
 | S8 | Publish on the branch | general-purpose | All of the above | Regenerated block, tract and conserved-lands PMTiles plus `hexes.pmtiles`; `map.js` hex layers, zoom switch, popups and `SN_C` filter; README and DATA_DICTIONARY aligned; `results/v2/NOTE.md` | `docs/serve.sh` serves the map and a headless screenshot shows the layers; tests green; final report |
 
 ## Subagent prompt template
