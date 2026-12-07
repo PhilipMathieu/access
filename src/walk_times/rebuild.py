@@ -18,6 +18,12 @@ Refresh S5 options (before the stage name):
   and ``results/S5/allcomponents/``; the Maine polygon is S4's.
 * ``--graph-dir``/``--nodes-dir``/``--out-dir``/``--results-dir`` override
   where the graph and the snapped nodes are read and where outputs go.
+* ``--min-component-nodes N`` (refresh S5b, the v2 headline with ``N = 100``):
+  route on the all-components graph, but snap blocks and parcels only to
+  nodes in weakly connected components of at least ``N`` nodes, so real
+  islands keep their own network and small fragments are ignored. Applies to
+  ``snap``, ``times`` and ``acres``; reads ``data/graphs/<date>-allcomponents/``
+  and writes ``data/walk_times/<date>-min<N>/`` and ``results/S5b/min<N>/``.
 * ``times --reuse DIR``: copy a group's walk-time column from ``DIR``'s
   ``block_walk_times.parquet`` when ``DIR``'s ``group_definitions.csv`` gives
   that group exactly the same PUB_ACCESS values (same graph and snapped nodes
@@ -77,6 +83,7 @@ RESULTS = REPO / "results" / "S4"
 CUTOFF_MIN = 60.0
 WGS84 = "EPSG:4326"
 RETAIN_ALL = False
+MIN_COMPONENT_NODES: int | None = None
 
 GRAPH_PATH = GRAPH_DIR / "maine_walk.graphml"
 POLYGON_PATH = GRAPH_DIR / "maine_polygon.parquet"  # always S4's
@@ -93,25 +100,38 @@ def configure(
     nodes_dir: Path | None = None,
     out_dir: Path | None = None,
     results_dir: Path | None = None,
+    min_component_nodes: int | None = None,
 ) -> None:
     """Point the stages at another graph / node / output / summary directory.
 
     ``retain_all`` switches the defaults to the all-components run
     (``<date>-allcomponents`` directories, ``results/S5/allcomponents``).
+    ``min_component_nodes`` reads the all-components graph and switches the
+    outputs to ``<date>-min<N>`` and ``results/S5b/min<N>``; ``snap`` then
+    snaps only to components of at least that many nodes.
     Snapped nodes are read from ``nodes_dir`` (default: the output directory).
     """
-    global RETAIN_ALL, GRAPH_DIR, OUT_DIR, RESULTS, WORK_DIR
+    global RETAIN_ALL, MIN_COMPONENT_NODES, GRAPH_DIR, OUT_DIR, RESULTS, WORK_DIR
     global GRAPH_PATH, BLOCK_NODES, PARCEL_NODES, WALK_TIMES, GROUP_DEFS, BLOCK_ACRES
+    if min_component_nodes is not None and min_component_nodes < 1:
+        raise ValueError(f"min_component_nodes must be >= 1, got {min_component_nodes}")
     RETAIN_ALL = retain_all
-    tag = f"{RUN_DATE}-{ALL_COMPONENTS_TAG}" if retain_all else RUN_DATE
-    GRAPH_DIR = Path(graph_dir).resolve() if graph_dir else REPO / "data" / "graphs" / tag
-    OUT_DIR = Path(out_dir).resolve() if out_dir else REPO / "data" / "walk_times" / tag
+    MIN_COMPONENT_NODES = min_component_nodes
+    all_tag = f"{RUN_DATE}-{ALL_COMPONENTS_TAG}"
+    graph_tag = all_tag if retain_all or min_component_nodes else RUN_DATE
+    out_tag = f"{RUN_DATE}-min{min_component_nodes}" if min_component_nodes else graph_tag
+    GRAPH_DIR = Path(graph_dir).resolve() if graph_dir else REPO / "data" / "graphs" / graph_tag
+    OUT_DIR = Path(out_dir).resolve() if out_dir else REPO / "data" / "walk_times" / out_tag
     nodes = Path(nodes_dir).resolve() if nodes_dir else OUT_DIR
     if results_dir:
         RESULTS = Path(results_dir).resolve()
+    elif min_component_nodes:
+        RESULTS = REPO / "results" / "S5b" / f"min{min_component_nodes}"
     elif retain_all:
         RESULTS = REPO / "results" / "S5" / ALL_COMPONENTS_TAG
-    if retain_all:
+    if min_component_nodes:
+        WORK_DIR = REPO / "data" / "work" / "s5b"
+    elif retain_all:
         WORK_DIR = REPO / "data" / "work" / "s5"
     GRAPH_PATH = GRAPH_DIR / "maine_walk.graphml"
     BLOCK_NODES = nodes / "block_nodes.parquet"
@@ -397,14 +417,24 @@ def stage_gate(args: argparse.Namespace) -> None:
 def stage_snap(_args: argparse.Namespace) -> None:
     import osmnx as ox
 
-    from walk_times.snapping import SNAP_CRS, block_points, snap_distance_summary, snap_to_nodes
+    from walk_times.snapping import (
+        SNAP_CRS,
+        block_points,
+        component_sizes,
+        snap_distance_summary,
+        snap_targets,
+        snap_to_nodes,
+    )
 
     rt = Runtime("snap")
     with rt.step("load graph nodes"):
         G = ox.load_graphml(GRAPH_PATH)
-        nodes = ox.graph_to_gdfs(G, edges=False)[["geometry"]].to_crs(SNAP_CRS)
+        all_nodes = ox.graph_to_gdfs(G, edges=False)[["geometry"]].to_crs(SNAP_CRS)
         comp = node_components(G)
         del G
+        comp_s = pd.Series(comp)
+        csize = component_sizes(comp_s)
+        nodes = snap_targets(all_nodes, comp_s, MIN_COMPONENT_NODES)
     with rt.step("blocks"):
         blocks = read_blocks().to_crs(SNAP_CRS)
         pts, method = block_points(blocks.geometry)
@@ -421,6 +451,7 @@ def stage_snap(_args: argparse.Namespace) -> None:
             }
         )
         bdf["component"] = bdf["block_node"].map(comp).astype("int64")
+        bdf["component_nodes"] = bdf["block_node"].map(csize).astype("int64")
     with rt.step("parcels"):
         parcels = read_parcels().to_crs(SNAP_CRS)
         has_geom = parcels.geometry.notna() & ~parcels.geometry.is_empty
@@ -441,6 +472,7 @@ def stage_snap(_args: argparse.Namespace) -> None:
         pdf["snap_m"] = pd.Series(snap_p["snap_m"], index=pg.index)
         pdf["centroid_inside"] = pd.Series(cent.within(pg.geometry), index=pg.index)
         pdf["component"] = pdf["land_node"].map(comp).astype("Int64")
+        pdf["component_nodes"] = pdf["land_node"].map(csize).astype("Int64")
         pdf = pdf.reset_index(drop=True)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     bdf.to_parquet(BLOCK_NODES, index=False)
@@ -448,7 +480,12 @@ def stage_snap(_args: argparse.Namespace) -> None:
     p_ok = pdf[pdf.has_geometry]
     result = {
         "snap_crs": SNAP_CRS,
-        "graph_nodes": len(nodes),
+        "graph_path": str(GRAPH_PATH.relative_to(REPO)),
+        "graph_nodes": len(all_nodes),
+        "graph_components": int(comp_s.nunique()),
+        "min_component_nodes": MIN_COMPONENT_NODES,
+        "snap_target_nodes": len(nodes),
+        "snap_target_components": int(comp_s.loc[nodes.index].nunique()),
         "blocks": {
             "total": len(bdf),
             "snapped": int(bdf.block_node.notna().sum()),
@@ -460,6 +497,7 @@ def stage_snap(_args: argparse.Namespace) -> None:
             "components_with_blocks": int(bdf.component.nunique()),
             "blocks_off_largest_component": int((bdf.component != 0).sum()),
             "population_off_largest_component": int(bdf.loc[bdf.component != 0, "POP20"].sum()),
+            "min_component_nodes_snapped_to": int(bdf.component_nodes.min()),
         },
         "parcels": {
             "total": len(pdf),
@@ -743,6 +781,12 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--nodes-dir", type=Path)
     parser.add_argument("--out-dir", type=Path)
     parser.add_argument("--results-dir", type=Path)
+    parser.add_argument(
+        "--min-component-nodes",
+        type=int,
+        help="snap only to components with at least this many nodes (S5b v2: 100); "
+        "reads the all-components graph, writes the -min<N> dirs",
+    )
     sub = parser.add_subparsers(dest="stage", required=True)
     sub.add_parser("polygon").set_defaults(func=stage_polygon)
     sub.add_parser("graph").set_defaults(func=stage_graph)
@@ -761,7 +805,16 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--zoom", type=int, default=11)  # as baseline_from_tiles
     s.set_defaults(func=stage_sanity)
     args = parser.parse_args(argv)
-    configure(args.retain_all, args.graph_dir, args.nodes_dir, args.out_dir, args.results_dir)
+    if args.min_component_nodes is not None and args.stage in ("polygon", "graph", "gate"):
+        parser.error("--min-component-nodes applies to snap, times, acres and sanity only")
+    configure(
+        args.retain_all,
+        args.graph_dir,
+        args.nodes_dir,
+        args.out_dir,
+        args.results_dir,
+        args.min_component_nodes,
+    )
     args.func(args)
 
 

@@ -413,3 +413,91 @@ class TestRetainAll:
         poly = box(-69.98, 43.89, -69.89, 43.96)
         assert set(build_walk_graph(xml, polygon=poly).nodes) == {1, 3}
         assert set(build_walk_graph(xml, polygon=poly, retain_all=True).nodes) == {1, 3, 11, 12}
+
+
+# ------------------------------------------------------------------ S5b: min component size
+
+
+class TestMinComponentSnapping:
+    def _nodes(self):
+        # component 0: nodes 1-4 (a "mainland" of 4 nodes); component 1: 10-12
+        # (an "island" of 3); component 2: 20-21 (a 2-node fragment)
+        xy = {1: (0, 0), 2: (100, 0), 3: (200, 0), 4: (300, 0)}
+        xy |= {10: (0, 1000), 11: (50, 1000), 12: (100, 1000), 20: (500, 0), 21: (520, 0)}
+        nodes = gpd.GeoDataFrame(
+            geometry=[Point(*p) for p in xy.values()], index=list(xy), crs="EPSG:26919"
+        )
+        comp = pd.Series({1: 0, 2: 0, 3: 0, 4: 0, 10: 1, 11: 1, 12: 1, 20: 2, 21: 2})
+        return nodes, comp
+
+    def test_snap_targets_drop_small_components(self):
+        from walk_times.snapping import component_sizes, snap_targets
+
+        nodes, comp = self._nodes()
+        assert component_sizes(comp).loc[[1, 10, 20]].tolist() == [4, 3, 2]
+        assert snap_targets(nodes, comp, None) is nodes
+        assert set(snap_targets(nodes, comp, 3).index) == {1, 2, 3, 4, 10, 11, 12}
+        assert set(snap_targets(nodes, comp, 4).index) == {1, 2, 3, 4}
+        assert set(snap_targets(nodes, comp, 1).index) == set(nodes.index)
+
+    def test_points_skip_fragments_but_keep_islands(self):
+        from walk_times.snapping import snap_targets
+
+        nodes, comp = self._nodes()
+        pts = gpd.GeoSeries([Point(505, 0), Point(40, 990), Point(90, 10)], crs="EPSG:26919")
+        every = snap_to_nodes(pts, nodes)
+        assert every["node"].tolist() == [20, 11, 2]
+        big = snap_to_nodes(pts, snap_targets(nodes, comp, 3))
+        # the fragment is skipped (nearest mainland node instead); the island stays
+        assert big["node"].tolist() == [4, 11, 2]
+        assert big["snap_m"].iloc[0] == pytest.approx(205.0)
+
+    def test_snap_targets_validation(self):
+        from walk_times.snapping import snap_targets
+
+        nodes, comp = self._nodes()
+        with pytest.raises(ValueError, match="no component"):
+            snap_targets(nodes, comp, 10)
+        with pytest.raises(ValueError, match=">= 1"):
+            snap_targets(nodes, comp, 0)
+        with pytest.raises(ValueError, match="have no component"):
+            snap_targets(nodes, comp.drop(21), 2)
+
+    def test_configure_min_component_dirs(self, monkeypatch):
+        from walk_times import rebuild
+
+        for name in (
+            "RETAIN_ALL",
+            "MIN_COMPONENT_NODES",
+            "GRAPH_DIR",
+            "OUT_DIR",
+            "RESULTS",
+            "WORK_DIR",
+            "GRAPH_PATH",
+            "BLOCK_NODES",
+            "PARCEL_NODES",
+            "WALK_TIMES",
+            "GROUP_DEFS",
+            "BLOCK_ACRES",
+        ):
+            monkeypatch.setattr(rebuild, name, getattr(rebuild, name))
+        rebuild.configure(min_component_nodes=100)
+        d = rebuild.RUN_DATE
+        assert rebuild.MIN_COMPONENT_NODES == 100
+        graph_dir = rebuild.REPO / "data/graphs" / f"{d}-allcomponents"
+        assert rebuild.GRAPH_PATH.parent == graph_dir
+        assert rebuild.WALK_TIMES.parent == rebuild.REPO / "data/walk_times" / f"{d}-min100"
+        assert rebuild.BLOCK_NODES.parent == rebuild.WALK_TIMES.parent
+        assert rebuild.RESULTS == rebuild.REPO / "results/S5b/min100"
+        assert not rebuild.RETAIN_ALL
+        with pytest.raises(ValueError, match=">= 1"):
+            rebuild.configure(min_component_nodes=0)
+        rebuild.configure()
+        assert rebuild.MIN_COMPONENT_NODES is None
+        assert rebuild.WALK_TIMES.parent == rebuild.REPO / "data/walk_times" / d
+
+    def test_cli_rejects_option_for_graph_stage(self):
+        from walk_times import rebuild
+
+        with pytest.raises(SystemExit):
+            rebuild.main(["--min-component-nodes", "100", "graph"])

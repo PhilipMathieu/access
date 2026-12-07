@@ -71,3 +71,32 @@ def snap_distance_summary(snap_m: pd.Series, far_m: float = 500.0) -> dict[str, 
         f"n_over_{int(far_m)}m": int((snap_m > far_m).sum()),
         "n_over_1000m": int((snap_m > 1000).sum()),
     }
+
+
+def component_sizes(component: pd.Series) -> pd.Series:
+    """Nodes in each node's component (``component``: node id -> component id)."""
+    return component.map(component.value_counts()).astype("int64")
+
+
+def snap_targets(
+    nodes: gpd.GeoDataFrame, component: pd.Series, min_nodes: int | None
+) -> gpd.GeoDataFrame:
+    """The nodes that blocks and parcels may snap to (refresh S5b).
+
+    With ``min_nodes``, only nodes in weakly connected components of at least
+    ``min_nodes`` nodes: real islands keep their own network, small fragments
+    are ignored. ``component`` maps node id -> component id for every node in
+    ``nodes``. ``None`` keeps every node.
+    """
+    if min_nodes is None:
+        return nodes
+    if min_nodes < 1:
+        raise ValueError(f"min_nodes must be >= 1, got {min_nodes}")
+    missing = nodes.index.difference(component.index)
+    if len(missing):
+        raise ValueError(f"{len(missing)} nodes have no component")
+    size = component_sizes(component).reindex(nodes.index)
+    keep = nodes.loc[size.to_numpy() >= min_nodes]
+    if keep.empty:
+        raise ValueError(f"no component has {min_nodes} or more nodes")
+    return keep

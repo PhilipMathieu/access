@@ -2,6 +2,7 @@
 
 import hashlib
 import logging
+import operator
 import zipfile
 from pathlib import Path
 
@@ -216,6 +217,9 @@ def add_under18(df: pd.DataFrame) -> pd.DataFrame:
 
 
 EQUITY_FLAGS = ("TC", "SN_C")
+# EJI 2024 percentile ranks usable as flags, and how they may be compared
+EJI_FLAGS = ("RPL_EJI", "RPL_SER")
+COMPARISONS = {">": operator.gt, ">=": operator.ge}
 ASSIGNMENTS = ("ceil_weighted", "largest_overlap")
 DISADVANTAGED_COL = "DISADV"
 
@@ -242,25 +246,32 @@ RELATIONSHIP_CONVERTERS = {
 
 
 def tract_disadvantaged(
-    tracts: pd.DataFrame, flag: str = "TC", threshold: float = EJI_HIGH_THRESHOLD
+    tracts: pd.DataFrame,
+    flag: str = "TC",
+    threshold: float = EJI_HIGH_THRESHOLD,
+    comparison: str = ">",
 ) -> pd.Series:
     """Return the tract-level disadvantaged flag as booleans.
 
     ``flag="TC"``: ``TC > 0`` (the v1 method, count of thresholds exceeded).
     ``flag="SN_C"``: ``SN_C == 1`` (CEJST's own "identified as disadvantaged").
-    ``flag="RPL_EJI"``: ``RPL_EJI > threshold`` (EJI 2024 overall percentile
-    rank; default threshold is the top tertile, 0.6666). EJI's ``-999``
-    ("no data") is not disadvantaged.
+    ``flag="RPL_EJI"`` / ``"RPL_SER"``: the EJI 2024 percentile rank (overall,
+    or the social-environmental ranking) compared with ``threshold`` by
+    ``comparison`` (``">"`` or ``">="``); the default is ``> 0.6666``, the
+    top tertile. EJI's ``-999`` ("no data") is not disadvantaged.
+    ``threshold`` and ``comparison`` apply only to the EJI flags.
     Missing values are not disadvantaged.
     """
     if flag == "TC":
         return (tracts["TC"] > 0).fillna(False).astype(bool)
     if flag == "SN_C":
         return (tracts["SN_C"] == 1).fillna(False).astype(bool)
-    if flag == "RPL_EJI":
-        rank = tracts["RPL_EJI"].where(tracts["RPL_EJI"] != -999)
-        return (rank > threshold).fillna(False).astype(bool)
-    raise ValueError(f"flag must be one of {EQUITY_FLAGS + ('RPL_EJI',)}, got {flag!r}")
+    if flag in EJI_FLAGS:
+        if comparison not in COMPARISONS:
+            raise ValueError(f"comparison must be one of {tuple(COMPARISONS)}, got {comparison!r}")
+        rank = tracts[flag].where(tracts[flag] != -999)
+        return COMPARISONS[comparison](rank, threshold).fillna(False).astype(bool)
+    raise ValueError(f"flag must be one of {EQUITY_FLAGS + EJI_FLAGS}, got {flag!r}")
 
 
 def cejst_to_blocks(
@@ -415,6 +426,7 @@ def tracts2020_to_blocks(
     tract_col: str = "GEOID",
     columns: tuple[str, ...] = (),
     threshold: float = EJI_HIGH_THRESHOLD,
+    comparison: str = ">",
 ) -> pd.DataFrame:
     """Assign 2020-tract values to 2020 blocks by ``GEOID20[:11]``.
 
@@ -429,7 +441,8 @@ def tracts2020_to_blocks(
         flag: Flag passed to :func:`tract_disadvantaged`.
         tract_col: Tract GEOID column.
         columns: Source-specific columns to carry to blocks.
-        threshold: Threshold for ``flag="RPL_EJI"``.
+        threshold: Threshold for the EJI flags (``RPL_EJI``, ``RPL_SER``).
+        comparison: ``">"`` or ``">="``, for the EJI flags.
 
     Returns:
         DataFrame indexed by ``GEOID20`` with ``columns`` and boolean ``DISADV``.
@@ -440,7 +453,7 @@ def tracts2020_to_blocks(
         raise ValueError(f"{tract_col} must be 11-character tract GEOIDs")
     if tracts[tract_col].duplicated().any():
         raise ValueError(f"duplicate tracts in {tract_col}")
-    tracts["_FLAG"] = tract_disadvantaged(tracts, flag, threshold)
+    tracts["_FLAG"] = tract_disadvantaged(tracts, flag, threshold, comparison)
     keep = [tract_col, *columns, "_FLAG"]
 
     blocks = pd.DataFrame({"GEOID20": pd.Index(block_geoids).astype(str)})
@@ -491,6 +504,7 @@ def equity_to_blocks(
     assignment: str = "ceil_weighted",
     state_fips: str | int = "23",
     threshold: float = EJI_HIGH_THRESHOLD,
+    comparison: str = ">",
 ) -> pd.DataFrame:
     """Map any configured equity source to 2020 blocks.
 
@@ -498,11 +512,13 @@ def equity_to_blocks(
     relationship file with :func:`cejst_to_blocks` (``flag`` and
     ``assignment`` as there); ``cejst1`` uses :func:`process_cejst_data`
     unchanged. 2020-tract sources (EJI 2024) join on ``GEOID20[:11]`` with
-    :func:`tracts2020_to_blocks`.
+    :func:`tracts2020_to_blocks` (``threshold`` and ``comparison`` as in
+    :func:`tract_disadvantaged`).
 
     Returns:
         DataFrame indexed by ``GEOID20`` with boolean ``DISADV`` plus the
-        source's own columns (``TC``/``CC`` for CEJST, ``RPL_EJI`` for EJI).
+        source's own columns (``TC``/``CC`` for CEJST, ``RPL_EJI`` for EJI,
+        plus the flag column when it is another rank such as ``RPL_SER``).
     """
     src = equity_source(source)
     flag = flag or src.default_flag
@@ -528,8 +544,9 @@ def equity_to_blocks(
         block_geoids,
         flag,
         tract_col=src.tract_col,
-        columns=src.columns,
+        columns=src.columns + ((flag,) if flag not in src.columns else ()),
         threshold=threshold,
+        comparison=comparison,
     )
 
 

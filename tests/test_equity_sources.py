@@ -153,3 +153,51 @@ class TestUnder18:
         path.write_text(json.dumps([["GEO_ID", "P1_001N", "P3_001N"], row, row]))
         with pytest.raises(ValueError, match="duplicate"):
             load_pl_blocks(path)
+
+
+class TestEjiSensitivityFlags:
+    """S5b: RPL_SER and a configurable comparison for the EJI flags."""
+
+    def test_rpl_ser_flag(self):
+        tracts = pd.DataFrame({"RPL_SER": [0.9, 0.6666, -999.0, None]})
+        assert tract_disadvantaged(tracts, "RPL_SER").tolist() == [True, False, False, False]
+
+    def test_comparison_and_threshold(self):
+        tracts = pd.DataFrame({"RPL_EJI": [0.75, 0.7499, 0.9, -999.0]})
+        assert tract_disadvantaged(tracts, "RPL_EJI", 0.75, ">=").tolist() == [
+            True,
+            False,
+            True,
+            False,
+        ]
+        assert tract_disadvantaged(tracts, "RPL_EJI", 0.75, ">").tolist() == [
+            False,
+            False,
+            True,
+            False,
+        ]
+        with pytest.raises(ValueError, match="comparison"):
+            tract_disadvantaged(tracts, "RPL_EJI", 0.75, "<")
+
+    def test_rpl_ser_through_dispatcher(self, tmp_path, block_ids):
+        path = tmp_path / "eji.zip"
+        df = pd.DataFrame(
+            {
+                "GEOID": [T1, T2, T3],
+                "GEOID_2020": [T1, T2, T3],
+                "RPL_EJI": [0.1, 0.9, 0.5],
+                "RPL_SER": [0.8, 0.2, -999.0],
+            }
+        )
+        with zipfile.ZipFile(path, "w") as zf:
+            zf.writestr(EQUITY_SOURCES["eji2024"].member, df.to_csv(index=False))
+        out = equity_to_blocks("eji2024", path, block_geoids=block_ids, flag="RPL_SER")
+        assert list(out.columns) == ["RPL_EJI", "RPL_SER", DISADVANTAGED_COL]
+        flags = dict(zip(out.index.str.slice(0, 11), out[DISADVANTAGED_COL], strict=True))
+        assert flags[T1] and not flags[T2] and not flags[T3]
+        ge = equity_to_blocks(
+            "eji2024", path, block_geoids=block_ids, threshold=0.9, comparison=">="
+        )
+        assert list(ge.columns) == ["RPL_EJI", DISADVANTAGED_COL]
+        flags = dict(zip(ge.index.str.slice(0, 11), ge[DISADVANTAGED_COL], strict=True))
+        assert flags[T2] and not flags[T1] and not flags[T3]
