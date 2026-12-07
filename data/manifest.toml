@@ -8,8 +8,9 @@
 # Entries with refetchable = false cannot be downloaded again (the source is
 # gone or changes in place): keep the local file and stage it for upload.
 # `kind` says how `fetch` gets the file: "http" (plain GET of `url`),
-# "census_api" (GET of `url` plus the CENSUS_API_KEY from .env), or "snapshot"
-# (made by a subcommand of fetch_inputs.py; not refetchable).
+# "census_api" (GET of `url` plus the CENSUS_API_KEY from .env), "snapshot"
+# (made by a subcommand of fetch_inputs.py; not refetchable), or "manual"
+# (download by hand in a browser; `fetch` prints instructions).
 #
 # This file is written by src/fetch_inputs.py; edits by hand are fine but keep
 # the layout (comments other than this header are not kept).
@@ -383,3 +384,28 @@ notes = "PAD-US 4.1 Fee layer (published 2025-03-31), rows where State_Nm='ME', 
 crs = "EPSG:26919"
 live_count = 6609
 record_count = 6609
+
+[[input]]
+name = "parkserve_2026_05"
+path = "data/raw/parkserve/2026-12-06/ParkServe_shapefiles_05152026.zip"
+url = "https://parkserve.tpl.org/downloads/ParkServe_shapefiles_05152026.zip"
+sha256 = "8f17df5c44fb1e8e28b78e33cf4d62ab2f58a4414a0a77cedd831ac277fd89e9"
+size = 1796590657
+retrieved = "2026-12-06"
+licence = "(c) The Trust for Public Land. Terms of Use (May 2023, parkserve_terms_2023): personal, non-commercial use only; no modification, public display, transfer or redistribution without TPL's written consent; attribution 'produced using data, in whole or in part, provided by The Trust for Public Land' (Parks.shp.xml useLimit). Parks.shp.xml also says 'This version is not to be shared external to TPL'. Not for public tiles."
+refetchable = false
+kind = "manual"
+notes = "TPL ParkServe national shapefiles, May 2026 release (Parks.shp metadata modified 2026-05-18). Downloaded by hand at the user's request because tpl.org refuses automated clients (HTTP 403); tracking query parameters stripped from the URL. S7e reads Shapefiles/Parks.shp straight from the zip with Park_State = 'Maine' (540 parks). Used only for the S7e park-source comparison."
+page = "https://www.tpl.org/park-data-downloads"
+
+[[input]]
+name = "parkserve_terms_2023"
+path = "data/raw/parkserve_terms/2026-12-06/ParkServe_Terms_of_Use_May_2023.pdf"
+url = "https://parkserve.tpl.org/downloads/ParkServe_Terms_of_Use_May_2023.pdf"
+sha256 = "8a3328c7982527551d1685bf2f36a1589b29915e55a34cd8f19d04dac05bf6ae"
+size = 84436
+retrieved = "2026-12-06"
+licence = "(c) 2023 The Trust for Public Land; the terms document itself"
+refetchable = true
+kind = "http"
+notes = "TPL 'Legal Disclosure & Terms of Use' (May 2023), linked from the useLimit of AllServiceAreas.shp.xml in the ParkServe 2026-05 download. Personal, non-commercial use; no modification, public display or redistribution without TPL's written consent; OSM content under ODbL. The live tpl.org terms page is blocked to automated clients and was not read."

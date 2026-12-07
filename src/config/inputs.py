@@ -37,9 +37,13 @@ NEPOS_LAYER = "POSv1_2_March2022"
 NEPOS_METADATA_INPUT = "nepos_v1_2_metadata"
 PADUS_INPUT = "padus41_maine_fee"  # PAD-US 4.1 Fee, Maine rows, from the USGS MapServer
 PADUS_METADATA_INPUT = "padus41_metadata_fgdc"
-# TPL ParkServe: not pinned. tpl.org (downloads and Terms of Use) refuses automated
-# clients (HTTP 403), so S7e could not read its terms or fetch it.
-PARKSERVE_INPUT: str | None = None
+# TPL ParkServe (May 2026 national shapefiles), downloaded by hand: tpl.org refuses
+# automated clients. Its Terms of Use (May 2023) allow personal, non-commercial use
+# only and forbid public display or redistribution without TPL's written consent.
+PARKSERVE_INPUT = "parkserve_2026_05"
+PARKSERVE_MEMBER = "Shapefiles/Parks.shp"  # park polygons (Parks_Statistics adds walk stats)
+PARKSERVE_STATE = "Maine"  # Park_State holds full state names
+PARKSERVE_TERMS_INPUT = "parkserve_terms_2023"
 
 # EJI 2024 "high" cumulative burden: top tertile of the national percentile
 # rank. The EJI 2024 Technical Documentation defines tertiles as the

@@ -23,9 +23,10 @@ functions). Maine conserved-lands text follows the committed pipeline mapping
 is ``none``, other "restricted" values are ``unknown``. PAD-US "Restricted"
 (permit, registration or variable hours) is ``unknown``.
 
-Candidate sources: NE Protected Open Space v1.2 and PAD-US 4.1 (Fee, Maine).
-TPL ParkServe could not be obtained (its site refuses automated clients), so it
-has an access mapping here but no data.
+Candidate sources: NE Protected Open Space v1.2, PAD-US 4.1 (Fee, Maine) and
+TPL ParkServe (May 2026 download, Maine rows; downloaded by hand because tpl.org
+refuses automated clients). ParkServe is also compared with CL + PAD-US, whose
+local parks are ParkServe's 2023 data share.
 
 Usage::
 
@@ -60,6 +61,9 @@ from config.inputs import (  # noqa: E402
     NEPOS_MEMBER,
     OSM_INPUT,
     PADUS_INPUT,
+    PARKSERVE_INPUT,
+    PARKSERVE_MEMBER,
+    PARKSERVE_STATE,
     input_path,
 )
 
@@ -81,12 +85,12 @@ OSM_FILTERS = (
     "wr/leisure=park,nature_reserve,common,recreation_ground,playground,dog_park,garden",
     "wr/boundary=protected_area",
 )
-SOURCES = ("nepos", "padus")
+SOURCES = ("nepos", "padus", "parkserve")
 SOURCE_LABELS = {
     "cl": "Conserved lands",
     "nepos": "NE POS v1.2",
     "padus": "PAD-US 4.1 (Fee)",
-    "parkserve": "TPL ParkServe",
+    "parkserve": "ParkServe 2026-05",
     "osm": "OSM parks",
 }
 
@@ -174,18 +178,27 @@ def nepos_access(row: dict | pd.Series) -> str:
     return "unknown"
 
 
-def parkserve_access(value) -> str:
-    """ParkServe ``Park_Access`` to an access group.
+# ParkServe_Fields.xlsx (in the 2026-05 download), "ParkServe Field Domains":
+# 1 No Access, 2 Unknown Access, 3 Open Access, 4 Restricted Access ("restricted
+# to the point it is not considered publicly accessible").
+_PARKSERVE_CODES = {"1": "none", "2": "unknown", "3": "allowed", "4": "none"}
 
-    ParkServe's documentation (May 2026) says only value 3 ("Open Access")
-    meets its public-park criteria and that analyses should exclude the rest,
-    so 3 -> allowed, any other value -> none, null -> unknown.
+
+def parkserve_access(value) -> str:
+    """ParkServe ``Park_Access`` code to an access group.
+
+    3 (Open Access) -> allowed; 1 (No Access) and 4 (Restricted, "not
+    considered publicly accessible") -> none; 2 (Unknown) and null -> unknown.
+    ParkServe's documentation says analyses should use only code 3.
     """
     s = _clean(value)
     if s is None:
         return "unknown"
-    code = s.split("-", 1)[0].strip()
-    return "allowed" if code == "3" else "none"
+    code = s.split("-", 1)[0].strip().removesuffix(".0")
+    try:
+        return _PARKSERVE_CODES[code]
+    except KeyError:
+        raise ValueError(f"unmapped ParkServe access value {value!r}") from None
 
 
 def osm_access(other_tags) -> str:
@@ -367,6 +380,29 @@ def load_padus() -> gpd.GeoDataFrame:
     return out[~out.geometry.is_empty].reset_index(drop=True)
 
 
+def load_parkserve() -> gpd.GeoDataFrame:
+    """ParkServe park polygons in Maine, read straight from the zip (no extraction)."""
+    import pyogrio
+
+    path = f"/vsizip/{input_path(PARKSERVE_INPUT)}/{PARKSERVE_MEMBER}"
+    d = pyogrio.read_dataframe(path, where=f"Park_State = '{PARKSERVE_STATE}'")
+    d = d.to_crs(CRS)
+    out = gpd.GeoDataFrame(
+        {
+            "name": d["Park_Name"],
+            "owner": d["Park_Local"],
+            "owner_type": d["Park_Owner"],
+            "designation": d["Park_Desig"],
+            "access": [parkserve_access(v) for v in d["Park_Acces"]],
+            "access_raw": d["Park_Acces"],
+            "place": d["Park_Place"],
+        },
+        geometry=polygonal(d.geometry),
+        crs=CRS,
+    )
+    return out[~out.geometry.is_empty].reset_index(drop=True)
+
+
 def osm_extract(refresh: bool = False) -> Path:
     """Park-like OSM features filtered from the pinned extract with osmium (cached)."""
     src = input_path(OSM_INPUT)
@@ -427,14 +463,23 @@ def assign_town(gdf: gpd.GeoDataFrame, towns: gpd.GeoDataFrame) -> pd.Series:
 # ---------------------------------------------------------------- measures
 
 
+# Unions compared besides each layer alone ("cl" is conserved lands).
+UNIONS = (
+    ("cl", "nepos"),
+    ("cl", "padus"),
+    ("cl", "parkserve"),
+    ("cl", "nepos", "padus"),
+    ("cl", "padus", "parkserve"),
+)
+
+
 def layer_sets(cl, sources: dict[str, gpd.GeoDataFrame]) -> dict[str, gpd.GeoDataFrame]:
-    """The layers compared: conserved lands, each source, and each "CL + source" union."""
-    sets = {"cl": cl}
-    for key, gdf in sources.items():
-        sets[key] = gdf
-        sets[f"cl+{key}"] = pd.concat([cl, gdf], ignore_index=True)
-    if len(sources) > 1:
-        sets["cl+" + "+".join(sources)] = pd.concat([cl, *sources.values()], ignore_index=True)
+    """The layers compared: conserved lands, each source, and the unions in :data:`UNIONS`."""
+    parts = {"cl": cl, **sources}
+    sets = dict(parts)
+    for combo in UNIONS:
+        if all(k in parts for k in combo):
+            sets["+".join(combo)] = pd.concat([parts[k] for k in combo], ignore_index=True)
     return sets
 
 
@@ -467,8 +512,14 @@ def coverage_table(osm, sets, areas: dict[str, np.ndarray]) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def additions(cl, sources, towns, areas_order) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """What each source adds beyond conserved lands: per-area totals and the largest additions."""
+def additions(
+    cl, sources, towns, areas_order, base_key: str = "cl"
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """What each source adds beyond a base layer: per-area totals and the largest additions.
+
+    ``cl`` is the base layer (conserved lands, or a union such as CL + PAD-US);
+    ``base_key`` names it in the output.
+    """
     cl_geoms = cl.geometry.to_numpy()
     summary, top = [], []
     for key, gdf in sources.items():
@@ -490,6 +541,7 @@ def additions(cl, sources, towns, areas_order) -> tuple[pd.DataFrame, pd.DataFra
             )
             row = {
                 "area": area,
+                "base": base_key,
                 "source": key,
                 "source_label": label(key),
                 "polygons_added": len(a),
@@ -511,6 +563,7 @@ def additions(cl, sources, towns, areas_order) -> tuple[pd.DataFrame, pd.DataFra
                     top.append(
                         {
                             "area": area,
+                            "base": base_key,
                             "source": key,
                             "rank": rank,
                             "name": r.name,
@@ -610,9 +663,7 @@ def figure(
         Line2D([], [], color=OSM_EDGE, linewidth=1, label="OSM park / playground outline")
     )
     fig.legend(handles=handles, loc="lower center", ncol=len(handles), fontsize=8, frameon=False)
-    fig.suptitle(
-        "Park sources in South Portland and Lewiston (TPL ParkServe not obtained)", fontsize=11
-    )
+    fig.suptitle("Park sources in South Portland and Lewiston", fontsize=11)
     fig.tight_layout(rect=(0, 0.05, 1, 0.97))
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path)
@@ -631,7 +682,7 @@ def run(out: Path, towns_wanted: Sequence[str] = TOWNS, refresh_osm: bool = Fals
     areas_order = [*towns_wanted, STATEWIDE]
 
     cl = load_conserved()
-    sources = {"nepos": load_nepos(), "padus": load_padus()}
+    sources = {"nepos": load_nepos(), "padus": load_padus(), "parkserve": load_parkserve()}
     osm = load_osm(refresh_osm)
     osm["town"] = assign_town(osm, named)
     osm = osm[assign_town(osm, towns).notna()].copy()  # inside Maine
@@ -643,6 +694,12 @@ def run(out: Path, towns_wanted: Sequence[str] = TOWNS, refresh_osm: bool = Fals
     sets = layer_sets(cl, sources)
     cov = coverage_table(osm, sets, osm_areas)
     add_sum, add_top = additions(cl, sources, named, areas_order)
+    # What ParkServe 2026 adds beyond CL + PAD-US 4.1 (whose local parks are ParkServe 2023).
+    s2, t2 = additions(
+        sets["cl+padus"], {"parkserve": sources["parkserve"]}, named, areas_order, "cl+padus"
+    )
+    add_sum = pd.concat([add_sum, s2], ignore_index=True)
+    add_top = pd.concat([add_top, t2], ignore_index=True)
 
     blocks = load_blocks()
     btown = assign_town(blocks, named)
@@ -672,6 +729,10 @@ def run(out: Path, towns_wanted: Sequence[str] = TOWNS, refresh_osm: bool = Fals
         "conserved_polygons": len(cl),
         "nepos_polygons_me": len(sources["nepos"]),
         "padus_polygons_me": len(sources["padus"]),
+        "parkserve_polygons_me": len(sources["parkserve"]),
+        "parkserve_access": sources["parkserve"]["access"].value_counts().to_dict(),
+        "parkserve_owner_type": sources["parkserve"]["owner_type"].value_counts().to_dict(),
+        "parkserve_designation": sources["parkserve"]["designation"].value_counts().to_dict(),
         "osm_parks": int(osm["kind"].isin(PARK_KINDS).sum()),
         "osm_playgrounds": int(osm["kind"].isin(PLAYGROUND_KINDS).sum()),
         "padus_src_date_top": sources["padus"]["src_date"].value_counts().head(5).to_dict(),

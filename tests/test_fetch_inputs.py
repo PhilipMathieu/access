@@ -254,6 +254,18 @@ class TestManifest:
         entries = [_entry("s", "s.parquet", b"x", refetchable=False, kind="snapshot")]
         assert fi.fetch(entries, root=tmp_path, session=NoNetwork()) == 1
 
+    def test_fetch_missing_manual_entry_prints_instructions(self, tmp_path, capsys):
+        class NoNetwork:
+            def get(self, *a, **k):
+                raise AssertionError("should not download")
+
+        e = _entry("m", "data/raw/m/1/m.zip", b"x", refetchable=False, kind="manual")
+        e["page"] = "https://example.test/downloads"
+        assert fi.fetch([e], root=tmp_path, session=NoNetwork()) == 1
+        out = capsys.readouterr().out
+        assert "by hand" in out and "https://example.test/downloads" in out
+        assert "data/raw/m/1/m.zip" in out and e["sha256"] in out
+
     def test_repo_manifest_parses(self):
         if not fi.MANIFEST_PATH.exists():
             pytest.skip("no data/manifest.toml")

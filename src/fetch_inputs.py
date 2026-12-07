@@ -82,8 +82,9 @@ MANIFEST_HEADER = """\
 # Entries with refetchable = false cannot be downloaded again (the source is
 # gone or changes in place): keep the local file and stage it for upload.
 # `kind` says how `fetch` gets the file: "http" (plain GET of `url`),
-# "census_api" (GET of `url` plus the CENSUS_API_KEY from .env), or "snapshot"
-# (made by a subcommand of fetch_inputs.py; not refetchable).
+# "census_api" (GET of `url` plus the CENSUS_API_KEY from .env), "snapshot"
+# (made by a subcommand of fetch_inputs.py; not refetchable), or "manual"
+# (download by hand in a browser; `fetch` prints instructions).
 #
 # This file is written by src/fetch_inputs.py; edits by hand are fine but keep
 # the layout (comments other than this header are not kept).
@@ -265,6 +266,18 @@ def download_to(
     tmp.replace(dest)
 
 
+def manual_instructions(entry: dict[str, Any]) -> str:
+    """How to get a ``kind = "manual"`` entry by hand (its host refuses automated clients)."""
+    return (
+        f"FAIL {entry['name']}: missing, and it must be downloaded by hand in a browser "
+        f"(the host refuses automated clients).\n"
+        f"     1. Open {entry.get('page') or entry.get('url')} and read the terms of use.\n"
+        f"     2. Download {entry.get('url')}\n"
+        f"     3. Save it as {entry['path']} (a new, empty folder).\n"
+        f"     4. Run `fetch_inputs.py verify`: size {entry['size']}, sha256 {entry['sha256']}."
+    )
+
+
 def census_api_key() -> str:
     """Read CENSUS_API_KEY from the environment or ``.env`` (never printed)."""
     key = os.environ.get("CENSUS_API_KEY")
@@ -300,6 +313,10 @@ def fetch(
         path = root / entry["path"]
         if not path.is_file():
             kind = entry.get("kind", "http")
+            if kind == "manual":
+                print(manual_instructions(entry))
+                failures += 1
+                continue
             if not entry["refetchable"] or not entry.get("url"):
                 print(f"FAIL {entry['name']}: missing and not refetchable: {entry['path']}")
                 failures += 1
@@ -688,9 +705,10 @@ PADUS_LICENCE = (
     "access and use constraints (padus41_metadata_fgdc)"
 )
 PADUS41_NAME = "padus41_maine_fee"
-# TPL ParkServe is not fetched: tpl.org (download page and Terms of Use) returns
-# HTTP 403 from Cloudflare to automated clients, so its terms could not be read
-# and no download link could be followed (refresh S7e).
+# TPL ParkServe (parkserve_2026_05) is kind = "manual": tpl.org returns HTTP 403
+# (Cloudflare) to automated clients, so the zip was downloaded by hand; `fetch`
+# prints instructions. Its Terms of Use PDF on parkserve.tpl.org is fetchable.
+PARKSERVE_PAGE = "https://www.tpl.org/park-data-downloads"
 
 
 @dataclass(frozen=True)
@@ -727,6 +745,18 @@ def park_source_specs() -> list[ParkFileSpec]:
             licence=NEPOS_LICENCE,
             notes="NE POS v1.2 metadata (field definitions, including public access). "
             "Zenodo md5 d0477819f444d77c120746796dbd230c.",
+        ),
+        ParkFileSpec(
+            name="parkserve_terms_2023",
+            url="https://parkserve.tpl.org/downloads/ParkServe_Terms_of_Use_May_2023.pdf",
+            subdir="parkserve_terms",
+            filename="ParkServe_Terms_of_Use_May_2023.pdf",
+            licence="(c) 2023 The Trust for Public Land; the terms document itself",
+            notes="TPL 'Legal Disclosure & Terms of Use' (May 2023), linked from the useLimit "
+            "of AllServiceAreas.shp.xml in the ParkServe 2026-05 download. Personal, "
+            "non-commercial use; no modification, public display or redistribution without "
+            "TPL's written consent; OSM content under ODbL. The live tpl.org terms page "
+            "is blocked to automated clients and was not read.",
         ),
         ParkFileSpec(
             name="padus41_metadata_fgdc",

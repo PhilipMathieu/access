@@ -141,14 +141,38 @@ def test_nepos_access_uses_first_informative_column():
     [
         (3, "allowed"),
         ("3", "allowed"),
+        (3.0, "allowed"),
         ("3 - Open Access", "allowed"),
         (1, "none"),
-        ("4 - Closed", "none"),
+        (4, "none"),
+        ("4 - Restricted Access", "none"),
+        (2, "unknown"),
         (None, "unknown"),
-    ],  # fmt: skip
+    ],
 )
 def test_parkserve_access(value, group):
     assert ps.parkserve_access(value) == group
+
+
+def test_parkserve_access_rejects_unmapped():
+    with pytest.raises(ValueError):
+        ps.parkserve_access(7)
+
+
+def test_layer_sets_builds_requested_unions():
+    import geopandas as gpd
+
+    def g(x):
+        return gpd.GeoDataFrame({"access": ["allowed"]}, geometry=[box(x, 0, x + 1, 1)])
+
+    sets = ps.layer_sets(g(0), {"nepos": g(2), "padus": g(4), "parkserve": g(6)})
+    assert set(sets) == {
+        "cl", "nepos", "padus", "parkserve", "cl+nepos", "cl+padus", "cl+parkserve",
+        "cl+nepos+padus", "cl+padus+parkserve",
+    }  # fmt: skip
+    assert len(sets["cl+padus+parkserve"]) == 3
+    # Unions needing a missing source are skipped.
+    assert "cl+parkserve" not in ps.layer_sets(g(0), {"padus": g(4)})
 
 
 @pytest.mark.parametrize(
