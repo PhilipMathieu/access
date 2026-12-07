@@ -93,6 +93,13 @@ TOWN_WATER_NOTE = (
     "Towns and water: TIGER/Line 2020 county subdivisions and area water. Residents are "
     "spread over each block's land only."
 )
+# Statewide maps leave the sea (TIGER MTFCC H2051/H2053) out, so the coast is the edge.
+STATE_SEA_NOTE = "Statewide maps: the sea is not drawn; lakes and rivers are."
+# Refresh S7d, decision 14: the land-clipping fallback blocks (results/S7c/REPORT.md).
+NO_LAND_NOTE = (
+    "7 populated census blocks (24 residents) have no land area; they are counted but "
+    "hidden under water."
+)
 
 
 # ------------------------------------------------------------------ tables
@@ -569,18 +576,64 @@ SERIES = {10: "#1f5fa8", 60: "#c2410c"}  # blue / orange, CVD-safe pair
 
 # City insets framed on TIGER 2020 county subdivisions (refresh S7c): the frame is the
 # land of the named towns plus INSET_BUFFER_M, widened to the axes' aspect ratio.
-# key -> (title, towns that set the frame, towns labelled).
+# key -> (title, towns that set the frame, other towns labelled in priority order).
+# The frame towns are labelled first and larger; the others are labelled where they
+# fit (refresh S7d: inside the frame, no overlapping labels; see label_towns).
+# Peaks and Cushing islands are part of Portland, not county subdivisions, so they
+# have no TIGER 2020 name in the pinned inputs and are not labelled.
 INSETS = {
     "portland": (
         "Portland",
         ("Portland", "South Portland", "Westbrook"),
-        ("Portland", "South Portland", "Westbrook", "Falmouth", "Cape Elizabeth"),
+        (
+            "Falmouth",
+            "Cape Elizabeth",
+            "Scarborough",
+            "Gorham",
+            "Cumberland",
+            "Yarmouth",
+            "Long Island",
+            "Chebeague Island",
+        ),
     ),
-    "lewiston_auburn": ("Lewiston–Auburn", ("Lewiston", "Auburn"), ("Lewiston", "Auburn")),
-    "bangor": ("Bangor", ("Bangor", "Brewer"), ("Bangor", "Brewer", "Hampden", "Veazie")),
+    "lewiston_auburn": (
+        "Lewiston–Auburn",
+        ("Lewiston", "Auburn"),
+        ("Poland", "Minot", "Turner", "Greene", "Sabattus", "Lisbon", "Mechanic Falls"),
+    ),
+    "bangor": (
+        "Bangor",
+        ("Bangor", "Brewer"),
+        ("Hampden", "Hermon", "Veazie", "Orono", "Old Town", "Glenburn", "Holden", "Orrington"),
+    ),
 }
 INSET_BUFFER_M = 1000.0
 REFERENCE_LAYERS = ("towns", "water")  # add "roads" here once that layer exists
+# Statewide: the water layer has no sea there, and the sea mask hides the seaward
+# edges of coastal hexes (in the background colour), so the coast is the map edge.
+STATE_REFERENCE_LAYERS = (*REFERENCE_LAYERS, "sea_mask")
+
+
+def label_inset_towns(ax, key: str, bounds, sizes=(8.0, 7.0), avoid=()) -> list[str]:
+    """Label an inset's frame towns, then its other towns, skipping collisions.
+
+    ``avoid``: artists (legend, scale bar) that labels must not overlap.
+    """
+    from visualization.reference_layers import label_towns
+
+    renderer = ax.figure.canvas.get_renderer()
+    taken: list = [a.get_window_extent(renderer) for a in avoid if a is not None]
+    done = label_towns(ax, INSETS[key][1], fontsize=sizes[0], bounds=bounds, taken=taken)
+    done += label_towns(
+        ax,
+        INSETS[key][2],
+        fontsize=sizes[1],
+        bounds=bounds,
+        taken=taken,
+        margin=0.03,
+        min_visible_frac=0.002,
+    )
+    return done
 
 
 def inset_frame(key: str, aspect: float | None = None) -> tuple[float, float, float, float]:
@@ -606,6 +659,38 @@ def _style():
             "svg.fonttype": "none",
         }
     )
+
+
+COAST_OPENING_M = 40.0  # sliver removal for the statewide coast outline (metres)
+
+
+def state_coast_outline(outline: gpd.GeoSeries | None = None) -> gpd.GeoSeries:
+    """Maine land outline with the sea (see reference_layers.is_sea) removed: the coast is its edge.
+
+    ``state_outline`` unions blocks with land, and coastal blocks run out over
+    the sea; subtracting the ``sea_mask`` layer leaves the coastline (cached).
+    The two are simplified differently, so the difference leaves thin slivers
+    along the sea's outer edge; a morphological opening of ``COAST_OPENING_M``
+    (far below one pixel, about 200 m, on the statewide maps) removes them.
+    """
+    import shapely
+
+    from visualization import reference_layers as ref
+
+    sea_path = ref.cache_path("sea_mask", "state")
+    key = sea_path.stem.rsplit("_", 1)[-1]
+    cache = HEX_DIR / f"maine_coast_outline_open{COAST_OPENING_M:g}_{key}.parquet"
+    if cache.exists():
+        return gpd.read_parquet(cache).geometry
+    outline = state_outline() if outline is None else outline
+    sea = ref.load_layer("sea_mask", "state")
+    geom = shapely.difference(
+        shapely.make_valid(outline.union_all()), shapely.union_all(sea.geometry.to_numpy())
+    )
+    geom = shapely.buffer(shapely.buffer(geom, -COAST_OPENING_M), COAST_OPENING_M)
+    out = gpd.GeoSeries([geom], crs=MAP_CRS)
+    gpd.GeoDataFrame(geometry=out).to_parquet(cache)
+    return out
 
 
 def state_outline() -> gpd.GeoSeries:
@@ -780,10 +865,11 @@ def statewide_maps(hexes: gpd.GeoDataFrame, outline: gpd.GeoSeries) -> list[Path
             "neither",
         ),
     ]
+    coast = state_coast_outline(outline)
     paths = []
     for name, title, col, (vmin, vmax), label, fmt, flag, handles, extend in specs:
         fig, ax = plt.subplots(figsize=(7.2, 9.6))
-        outline.plot(ax=ax, color=LAND, linewidth=0, rasterized=True)
+        coast.plot(ax=ax, color=LAND, linewidth=0, rasterized=True)
         if col == "walk_min_mean":
             none = hx[(hx["P1_001N"] > 0) & hx[col].isna()]
             none.plot(
@@ -795,8 +881,8 @@ def statewide_maps(hexes: gpd.GeoDataFrame, outline: gpd.GeoSeries) -> list[Path
                 rasterized=True,
             )
         _, norm = _choropleth(ax, hx, col, vmin, vmax, outline_flag=flag, linewidth_outline=0.5)
-        ref_handles = ref.draw_reference_layers(ax, REFERENCE_LAYERS, scale="state")
-        outline.boundary.plot(ax=ax, color="#9a9a9a", linewidth=0.3, rasterized=True, zorder=5)
+        ref_handles = ref.draw_reference_layers(ax, STATE_REFERENCE_LAYERS, scale="state")
+        coast.boundary.plot(ax=ax, color="#9a9a9a", linewidth=0.3, rasterized=True, zorder=5)
         _map_axes(ax)
         ax.set_title(title, loc="left")
         ax.text(
@@ -816,15 +902,18 @@ def statewide_maps(hexes: gpd.GeoDataFrame, outline: gpd.GeoSeries) -> list[Path
                 f"{(hx.loc[hx.P1_001N > 0, 'no_access_60_share'] * hx.loc[hx.P1_001N > 0, 'P1_001N']).sum() / hx.P1_001N.sum():.1%} "
                 "of residents have no conserved land within 60 min and are not averaged in."
             )
-        _note(fig, f"{TOWN_WATER_NOTE} {extra}".strip(), y=_below(cb))
+        _note(
+            fig, f"{TOWN_WATER_NOTE} {STATE_SEA_NOTE} {NO_LAND_NOTE} {extra}".strip(), y=_below(cb)
+        )
         paths += _save(fig, name, svg=True)
     return paths
 
 
 INSET_ASPECT = 1.2  # width / height of the inset map frame
+INSET_LABELS: dict[str, list[str]] = {}  # towns labelled on each inset (filled by city_insets)
 
 
-def _scale_bar(ax, bounds: Sequence[float]) -> None:
+def _scale_bar(ax, bounds: Sequence[float]):
     """A 1, 2 or 5 km bar (about a sixth of the frame width), bottom left on a white box."""
     from matplotlib.patches import Rectangle
 
@@ -833,7 +922,7 @@ def _scale_bar(ax, bounds: Sequence[float]) -> None:
     length = km * 1000
     pad = 0.02 * (xmax - xmin)
     x0, y0 = xmin + 0.04 * (xmax - xmin), ymin + 0.05 * (ymax - ymin)
-    ax.add_patch(
+    box = ax.add_patch(
         Rectangle(
             (x0 - pad, y0 - pad),
             length + 2 * pad,
@@ -854,6 +943,7 @@ def _scale_bar(ax, bounds: Sequence[float]) -> None:
         fontsize=8,
         zorder=8,
     )
+    return box
 
 
 def city_insets(hexes9: gpd.GeoDataFrame, outline: gpd.GeoSeries) -> list[Path]:
@@ -867,7 +957,7 @@ def city_insets(hexes9: gpd.GeoDataFrame, outline: gpd.GeoSeries) -> list[Path]:
     _style()
     hx_all = hexes9.to_crs(MAP_CRS)
     paths = []
-    for key, (label, frame_towns, label_towns) in INSETS.items():
+    for key, (label, frame_towns, _others) in INSETS.items():
         bounds = inset_frame(key, aspect=INSET_ASPECT)
         xmin, ymin, xmax, ymax = bounds
         hx = hx_all.cx[xmin:xmax, ymin:ymax]
@@ -877,11 +967,10 @@ def city_insets(hexes9: gpd.GeoDataFrame, outline: gpd.GeoSeries) -> list[Path]:
             ax, hx, "access_10_share", 0, 1, outline_flag="disadvantaged_hex", linewidth_outline=1.0
         )
         ref_handles = ref.draw_reference_layers(ax, REFERENCE_LAYERS, scale="inset", bounds=bounds)
-        ref.label_towns(ax, label_towns, bounds=bounds)
         ax.set_xlim(xmin, xmax)
         ax.set_ylim(ymin, ymax)
         _map_axes(ax)
-        _scale_bar(ax, bounds)
+        bar = _scale_bar(ax, bounds)
         w_km, h_km = (xmax - xmin) / 1000, (ymax - ymin) / 1000
         ax.set_title(
             f"{label}: residents within a 10-minute walk of conserved land", loc="left", pad=30
@@ -907,7 +996,11 @@ def city_insets(hexes9: gpd.GeoDataFrame, outline: gpd.GeoSeries) -> list[Path]:
             ],
             framed=True,
         )
-        _note(fig, TOWN_WATER_NOTE, y=_below(cb))
+        _note(fig, f"{TOWN_WATER_NOTE} {NO_LAND_NOTE}", y=_below(cb))
+        # Label last: the collision check needs the final layout (colour bar, title).
+        labelled = label_inset_towns(ax, key, bounds, avoid=(ax.get_legend(), bar))
+        logger.info(f"{key}: labelled {', '.join(labelled)}")
+        INSET_LABELS[key] = labelled
         paths += _save(fig, f"hex_res9_access10_{key}", svg=True)
     return paths
 

@@ -706,6 +706,226 @@ def band_standardized(place: pd.DataFrame, minutes: Sequence[int] = MINUTES) -> 
     return pd.DataFrame(rows)
 
 
+# ------------------------------------------------------------------ block-level density (S7d)
+
+# Population-weighted quantiles of block density used for the block-level
+# standardization (decision 13): quintiles and deciles, as a sensitivity pair.
+DENSITY_QUANTILES = (5, 10)
+BLOCK_DENSITY_BASIS = "ALAND20"
+
+
+def block_density(pop, aland_m2) -> np.ndarray:
+    """Block residents per land km² (``ALAND20``, Census land area).
+
+    * Populated blocks with no land (``ALAND20 == 0``) are infinitely dense:
+      ``inf``, so they fall in the densest bin (as tracts do in
+      :func:`tract_density`).
+    * Blocks with no residents get NaN: they carry no weight and get no bin.
+    """
+    p = np.asarray(pop, dtype=float)
+    a = np.asarray(aland_m2, dtype=float) / 1e6
+    with np.errstate(divide="ignore", invalid="ignore"):
+        d = np.where(a > 0, p / a, np.inf)
+    return np.where(p > 0, d, np.nan)
+
+
+def weighted_quantile_bins(density, weights, q: int) -> tuple[np.ndarray, np.ndarray]:
+    """Population-weighted quantile bins of ``density``, computed over all residents.
+
+    Cut ``k`` (``k = 1 .. q-1``) is the density of the block at which the
+    cumulative resident share, in increasing density, first reaches ``k / q``.
+    A block's bin is ``1 + the number of cuts strictly below its density``, so a
+    block that straddles a cut stays whole in the lower bin and tied densities
+    share a bin. Blocks with NaN density or no weight get bin 0 (none).
+
+    Returns:
+        ``(bins, cuts)``: an int array (0 or 1..q) and the ``q - 1`` cuts.
+    """
+    d = np.asarray(density, dtype=float)
+    w = np.asarray(weights, dtype=float)
+    ok = ~np.isnan(d) & (w > 0)
+    if not ok.any():
+        raise ValueError("no weighted blocks to bin")
+    order = np.argsort(d[ok], kind="stable")
+    ds, cum = d[ok][order], np.cumsum(w[ok][order])
+    targets = np.arange(1, q) / q * cum[-1]
+    cuts = ds[np.minimum(np.searchsorted(cum, targets, side="left"), len(ds) - 1)]
+    bins = np.zeros(d.shape, dtype=int)
+    bins[ok] = 1 + np.searchsorted(cuts, d[ok], side="left")
+    return bins, cuts
+
+
+def density_standardized(
+    blocks: pd.DataFrame,
+    q: int,
+    names: Sequence[str] = tuple(FLAGS),
+    minutes: Sequence[int] = MINUTES,
+    density_col: str = "block_density",
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Crude vs block-density-standardized access shares and RR per layer.
+
+    Each block's density (``density_col``) is binned into ``q`` population-
+    weighted quantiles over all residents (:func:`weighted_quantile_bins`). For
+    each layer, the flagged residents' within-bin access shares are re-weighted
+    to the bin mix of the residents the layer does not flag (direct
+    standardization, as :func:`band_standardized` does with tract bands). The
+    standardized share is NaN when the flagged group has no residents in a bin
+    the others occupy.
+
+    Returns:
+        ``(summary, bins)``: one summary row per layer, and a long table per
+        bin, layer and flagged group (residents, mix and access shares).
+    """
+    bins, cuts = weighted_quantile_bins(blocks[density_col], blocks["P1_001N"], q)
+    b = blocks.assign(_bin=bins)
+    b = b[b["_bin"] > 0]
+    lo = np.concatenate([[b[density_col].min()], cuts])
+    edges = b.groupby("_bin")[density_col].agg(["min", "max"])
+    summary, detail = [], []
+    for n in names:
+        on_mask = b[n].astype(bool)
+        groups = {}
+        for flagged, sub in ((True, b[on_mask]), (False, b[~on_mask])):
+            g = pd.DataFrame(index=pd.RangeIndex(1, q + 1, name="bin"))
+            g["blocks"] = sub.groupby("_bin").size()
+            g["residents"] = sub.groupby("_bin")["P1_001N"].sum()
+            for t in minutes:
+                g[f"access_{t}"] = (sub["P1_001N"] * sub[f"access_{t}"]).groupby(sub["_bin"]).sum()
+            g = g.fillna(0)
+            groups[flagged] = g
+            tot = float(g["residents"].sum())
+            for k, r in g.iterrows():
+                row = {
+                    "quantiles": q,
+                    "bin": int(k),
+                    "density_cut_below": float(lo[k - 1]) if k > 1 else np.nan,
+                    "density_min": float(edges["min"].get(k, np.nan)),
+                    "density_max": float(edges["max"].get(k, np.nan)),
+                    "layer": n,
+                    "flagged": flagged,
+                    "blocks": int(r["blocks"]),
+                    "residents": int(round(r["residents"])),
+                    "share_of_group": r["residents"] / tot if tot else np.nan,
+                }
+                for t in minutes:
+                    row[f"share_access_{t}"] = (
+                        r[f"access_{t}"] / r["residents"] if r["residents"] else np.nan
+                    )
+                detail.append(row)
+        on, off = groups[True], groups[False]
+        mix_off = off["residents"] / off["residents"].sum()
+        need = mix_off > 0
+        row = {
+            "layer": n,
+            "quantiles": q,
+            "density_basis": BLOCK_DENSITY_BASIS,
+            "flagged_residents": int(round(on["residents"].sum())),
+            "other_residents": int(round(off["residents"].sum())),
+            "min_flagged_bin_residents": int(round(on.loc[need, "residents"].min())),
+            "flagged_bins_empty": int(((on["residents"] == 0) & need).sum()),
+        }
+        for t in minutes:
+            crude_on = on[f"access_{t}"].sum() / on["residents"].sum()
+            crude_off = off[f"access_{t}"].sum() / off["residents"].sum()
+            with np.errstate(divide="ignore", invalid="ignore"):
+                within = on[f"access_{t}"] / on["residents"]
+            std_on = (
+                float((within[need] * mix_off[need]).sum())
+                if within[need].notna().all()
+                else np.nan
+            )
+            row.update(
+                {
+                    f"flagged_crude_{t}": float(crude_on),
+                    f"other_{t}": float(crude_off),
+                    f"rr_crude_{t}": float(crude_off / crude_on) if crude_on else np.nan,
+                    f"flagged_standardized_{t}": std_on,
+                    f"rr_block_standardized_{t}": crude_off / std_on if std_on else np.nan,
+                }
+            )
+        summary.append(row)
+    return pd.DataFrame(summary), pd.DataFrame(detail)
+
+
+def block_density_tables(
+    blocks: pd.DataFrame,
+    tract_band: pd.DataFrame,
+    quantiles: Sequence[int] = DENSITY_QUANTILES,
+    minutes: Sequence[int] = MINUTES,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Block-density standardization for each ``q``, next to the tract-band RR.
+
+    ``tract_band`` is :func:`band_standardized`'s output; its
+    ``rr_standardized_{t}`` is carried over as ``rr_tract_band_{t}``.
+    """
+    sums, dets = [], []
+    for q in quantiles:
+        s, d = density_standardized(blocks, q, minutes=minutes)
+        sums.append(s)
+        dets.append(d)
+    summary = pd.concat(sums, ignore_index=True)
+    tb = tract_band.set_index("layer")
+    for t in minutes:
+        summary[f"rr_tract_band_{t}"] = summary["layer"].map(tb[f"rr_standardized_{t}"])
+    cols = ["layer", "quantiles", "density_basis", "flagged_residents", "other_residents"]
+    for t in minutes:
+        cols += [
+            f"flagged_crude_{t}",
+            f"other_{t}",
+            f"rr_crude_{t}",
+            f"rr_tract_band_{t}",
+            f"flagged_standardized_{t}",
+            f"rr_block_standardized_{t}",
+        ]
+    cols += ["min_flagged_bin_residents", "flagged_bins_empty"]
+    return summary[cols], pd.concat(dets, ignore_index=True)
+
+
+def reconcile_block_density(
+    blocks: pd.DataFrame,
+    bins: pd.DataFrame,
+    grid: pd.DataFrame,
+    total: int = TOTAL_POPULATION,
+    names: Sequence[str] = tuple(FLAGS),
+    minutes: Sequence[int] = MINUTES,
+) -> dict:
+    """The block-density bins must hold every resident, and each layer's grid 2x2."""
+    out: dict = {"quantiles": {}}
+    ok = True
+    pop = blocks["P1_001N"].astype(float)
+    out["blocks_no_residents"] = int((pop == 0).sum())
+    zero_land = (pop > 0) & (blocks["ALAND20"].astype(float) == 0)
+    out["populated_blocks_no_land"] = {
+        "blocks": int(zero_land.sum()),
+        "residents": int(pop[zero_land].sum()),
+        "rule": "density = inf: in the densest bin",
+    }
+    for q, d in bins.groupby("quantiles"):
+        qd: dict = {"layers": {}}
+        for n in names:
+            dl = d[d["layer"] == n]
+            res = int(dl["residents"].sum())
+            on = dl[dl["flagged"]]
+            row = grid[
+                (grid["layer"] == GRID_LAYERS[n])
+                & (grid["variant"] == VARIANT)
+                & (grid["population"] == "all")
+                & (grid["graph"] == GRAPH)
+                & (grid["minutes"] == minutes[0])
+            ].iloc[0]
+            lay = {
+                "residents": res,
+                "flagged": int(on["residents"].sum()),
+                "grid_disadv_total": int(row["disadv_total"]),
+            }
+            lay["pass"] = res == total and lay["flagged"] == lay["grid_disadv_total"]
+            ok &= lay["pass"]
+            qd["layers"][n] = lay
+        out["quantiles"][str(q)] = qd
+    out["passed"] = bool(ok)
+    return out
+
+
 # ------------------------------------------------------------------ stage: tables
 
 
@@ -735,6 +955,7 @@ def load_blocks() -> pd.DataFrame:
     dens = tract_density(b, "_tr")
     b["tract_density"] = b["_tr"].map(dens["density"])
     b["band"] = b["_tr"].map(dens["band"])
+    b["block_density"] = block_density(b["P1_001N"], b["ALAND20"])
     return b.drop(columns="_tr")
 
 
@@ -866,7 +1087,20 @@ def stage_tables(_args: argparse.Namespace) -> None:
     # 4. Place: access by density band.
     place = place_table(blocks)
     write_csv(place, "place.csv")
-    write_csv(band_standardized(place), "band_standardized.csv")
+    tract_band = band_standardized(place)
+    write_csv(tract_band, "band_standardized.csv")
+
+    # 5. Block-level density (S7d, decision 13): quintiles and deciles of block density.
+    block_std, block_bins = block_density_tables(blocks, tract_band)
+    block_gate = reconcile_block_density(blocks, block_bins, grid)
+    write_json(
+        {"inputs": inputs, "reconciliation": block_gate},
+        "block_density_gate.json",
+    )
+    if not block_gate["passed"]:
+        raise SystemExit("GATE FAILED: see results/v2/equity_comparison/block_density_gate.json")
+    write_csv(block_std, "band_standardized_block.csv")
+    write_csv(block_bins, "block_density_bins.csv")
     band_tracts = t.groupby("band").agg(tracts=("GEOID", "size"), residents=("residents", "sum"))
     write_json(
         {
@@ -947,6 +1181,7 @@ def tract_polygons():
 
 MAP_INSETS = ("portland", "lewiston_auburn")
 MAP_INSET_ASPECT = 1.4  # width / height of one inset panel
+MAP_INSET_LABELS: dict[str, list[str]] = {}  # towns labelled per inset (filled by fig_maps)
 
 
 def fig_maps(
@@ -956,7 +1191,16 @@ def fig_maps(
     from matplotlib.patches import Patch, Rectangle
 
     from visualization import reference_layers as ref
-    from visualization.hex_figures import INSETS, MUTED, REFERENCE_LAYERS, _style, inset_frame
+    from visualization.hex_figures import (
+        INSETS,
+        MUTED,
+        NO_LAND_NOTE,
+        REFERENCE_LAYERS,
+        STATE_SEA_NOTE,
+        _style,
+        inset_frame,
+        label_inset_towns,
+    )
 
     _style()
     panels = [("CEJST2", t10), ("EJI", t20), ("Q75", t20), ("SER", t20)]
@@ -1003,10 +1247,13 @@ def fig_maps(
                 ref_handles = ref.draw_reference_layers(
                     ax, REFERENCE_LAYERS, scale="inset", bounds=frames[k]
                 )
-                if j == 0:
-                    ref.label_towns(ax, INSETS[k][1], fontsize=6.5, bounds=frames[k])
                 ax.set_xlim(x0, x1)
                 ax.set_ylim(y0, y1)
+                if j == 0:
+                    MAP_INSET_LABELS[k] = label_inset_towns(ax, k, frames[k], sizes=(6.5, 5.5))
+                    logger.info(
+                        f"maps_flags_by_layer {k}: labelled {', '.join(MAP_INSET_LABELS[k])}"
+                    )
                 ax.add_patch(
                     Rectangle((x0, y0), x1 - x0, y1 - y0, fill=False, ec=MUTED, lw=0.6, zorder=6)
                 )
@@ -1054,7 +1301,11 @@ def fig_maps(
     )
     _note(
         fig,
-        DATA_NOTE + " Towns and water: TIGER/Line 2020 county subdivisions and area water.",
+        DATA_NOTE
+        + " Towns and water: TIGER/Line 2020 county subdivisions and area water. "
+        + STATE_SEA_NOTE.replace("Statewide maps", "State panels")
+        + " "
+        + NO_LAND_NOTE,
         y=0.04,
     )
     return _save(fig, "maps_flags_by_layer")

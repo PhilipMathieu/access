@@ -240,11 +240,101 @@ class TestInsetHelpers:
 
     def test_label_towns_skips_outside_frame(self):
         fig, ax = plt.subplots()
+        bounds = (X0, Y0, X0 + 1000, Y0 + 1000)
+        ax.set_xlim(bounds[0], bounds[2])
+        ax.set_ylim(bounds[1], bounds[3])
+        empty = gpd.GeoDataFrame(geometry=[], crs=CRS)
         done = ref.label_towns(
-            ax, ["Alpha", "Beta"], towns=_towns(), bounds=(X0, Y0, X0 + 1000, Y0 + 1000)
+            ax, ["Alpha", "Beta"], towns=_towns(), bounds=bounds, water=empty, fontsize=6
         )
         plt.close(fig)
         assert done == ["Alpha"]
+
+    def test_label_towns_uses_visible_part_of_town_partly_in_frame(self):
+        fig, ax = plt.subplots(figsize=(6, 3))
+        # Frame covers Alpha and the west 40% of Beta; Beta's own label point is outside.
+        bounds = (X0, Y0, X0 + 1400, Y0 + 1000)
+        ax.set_xlim(bounds[0], bounds[2])
+        ax.set_ylim(bounds[1], bounds[3])
+        empty = gpd.GeoDataFrame(geometry=[], crs=CRS)
+        done = ref.label_towns(
+            ax, ["Beta"], towns=_towns(), bounds=bounds, water=empty, fontsize=6, margin=0.0
+        )
+        x = ax.texts[0].get_position()[0]
+        plt.close(fig)
+        assert done == ["Beta"]
+        assert X0 + 1000 < x < X0 + 1400
+
+    def test_label_towns_skips_collisions_in_priority_order(self):
+        towns = _towns()
+        far = towns.iloc[[0]].assign(NAME="Gamma", GEOID="3", label_y=Y0 + 100)
+        near = towns.iloc[[0]].assign(NAME="Delta", GEOID="4", label_x=X0 + 520)
+        towns = pd.concat([towns, far, near], ignore_index=True)
+        fig, ax = plt.subplots(figsize=(6, 6))
+        ax.set_xlim(X0, X0 + 2000)
+        ax.set_ylim(Y0, Y0 + 1000)
+        taken: list = []
+        first = ref.label_towns(ax, ["Alpha"], towns=towns, fontsize=8, taken=taken)
+        rest = ref.label_towns(ax, ["Delta", "Gamma", "Beta"], towns=towns, fontsize=8, taken=taken)
+        n_texts = len(ax.texts)
+        plt.close(fig)
+        assert first == ["Alpha"]
+        # Delta's label sits 20 m from Alpha's: it collides and is skipped (and removed).
+        assert rest == ["Gamma", "Beta"]
+        assert n_texts == 3 and len(taken) == 3
+
+    def test_label_towns_skips_label_running_off_the_axes(self):
+        fig, ax = plt.subplots(figsize=(2, 2))
+        ax.set_xlim(X0 + 400, X0 + 600)  # Alpha's point is inside, its text is wider
+        ax.set_ylim(Y0 + 400, Y0 + 600)
+        done = ref.label_towns(ax, ["Alpha"], towns=_towns(), fontsize=60)
+        plt.close(fig)
+        assert done == []
+
+
+def _water_frame():
+    return gpd.GeoDataFrame(
+        {
+            "HYDROID": ["1", "2", "3", "4", ref.MISCODED_SEA_HYDROIDS[0]],
+            "MTFCC": ["H2030", "H3010", "H2051", "H2053", "H2030"],
+        },
+        geometry=[box(X0 + 10 * i, Y0, X0 + 10 * i + 5, Y0 + 5) for i in range(5)],
+        crs=CRS,
+    )
+
+
+class TestSeaFilter:
+    def test_state_drops_sea_inset_keeps_it(self):
+        w = _water_frame()
+        state = ref.select_water(w, "state")
+        inset = ref.select_water(w, "inset")
+        assert state["HYDROID"].tolist() == ["1", "2"]  # lake and river stay
+        assert inset["HYDROID"].tolist() == w["HYDROID"].tolist()
+        assert ref.SCALES["state"]["drop_sea"] and not ref.SCALES["inset"]["drop_sea"]
+
+    def test_sea_selection(self):
+        sea = ref.select_sea(_water_frame())
+        assert sea["MTFCC"].tolist() == ["H2051", "H2053", "H2030"]
+        assert set(ref.SEA_MTFCC) == {"H2051", "H2053"}
+
+    def test_land_clipping_still_subtracts_the_sea(self, tmp_path):
+        # read_area_water (used by land clipping) keeps every polygon, sea included.
+        from h3_utils.land import read_area_water
+
+        w = _water_frame()
+        path = tmp_path / "water.gpkg"
+        w.to_file(path)
+        assert len(read_area_water([path], crs=CRS)) == len(w)
+
+    def test_sea_mask_layer_registered_without_legend(self):
+        layer = ref.get_layer("sea_mask")
+        assert layer.legend is None
+        assert layer.zorder > ref.get_layer("water").zorder
+
+    def test_cache_key_changes_with_build_version(self, monkeypatch):
+        a = ref.cache_path("water", "state")
+        monkeypatch.setattr(ref, "BUILD_VERSION", ref.BUILD_VERSION + 1)
+        assert ref.cache_path("water", "state") != a
 
 
 class TestTigerSpecs:

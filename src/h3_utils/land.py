@@ -37,15 +37,25 @@ STATUS_CLIPPED = "clipped"  # water removed, land part kept
 STATUS_FALLBACK = "fallback"  # no land part at or above the tolerance: original geometry kept
 
 
-def read_area_water(
+def read_area_water_frame(
     paths: Iterable[str | Path], crs: str = DEFAULT_EQUAL_AREA_CRS
-) -> gpd.GeoSeries:
-    """Read TIGER AREAWATER shapefiles (zips) into one GeoSeries in ``crs``."""
+) -> gpd.GeoDataFrame:
+    """Read TIGER AREAWATER shapefiles (zips) into one GeoDataFrame (``HYDROID``, ``MTFCC``)."""
     frames = [gpd.read_file(str(p), columns=["HYDROID", "MTFCC"]) for p in paths]
     if not frames:
         raise ValueError("no AREAWATER files given")
     water = pd.concat(frames, ignore_index=True)
-    return gpd.GeoSeries(water.geometry, crs=frames[0].crs).to_crs(crs)
+    return gpd.GeoDataFrame(water, geometry="geometry", crs=frames[0].crs).to_crs(crs)
+
+
+def read_area_water(
+    paths: Iterable[str | Path], crs: str = DEFAULT_EQUAL_AREA_CRS
+) -> gpd.GeoSeries:
+    """Read TIGER AREAWATER shapefiles (zips) into one GeoSeries in ``crs``.
+
+    All water, sea included: land clipping always subtracts every AREAWATER polygon.
+    """
+    return read_area_water_frame(paths, crs).geometry
 
 
 def _polygon_parts(geom: shapely.Geometry) -> list[shapely.Polygon]:

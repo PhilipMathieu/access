@@ -10,18 +10,23 @@ from analysis.equity_comparison import (
     access_flags,
     all_combinations,
     band_standardized,
+    block_density,
+    block_density_tables,
     block_flags,
     combination_table,
     combo_label,
     density_band,
+    density_standardized,
     drivers_table,
     layer_2x2,
     place_table,
     reconcile,
+    reconcile_block_density,
     rr_vs_reference,
     sum_thresholds,
     tract_density,
     weighted_median,
+    weighted_quantile_bins,
 )
 from analysis.statistical import summarize_2x2
 
@@ -275,3 +280,116 @@ def test_drivers_table_weighted_medians():
     assert d.loc[("EJI flagged", "F_CANCER"), "value"] == pytest.approx(0.25)
     assert d.loc[("EJI only (not SER)", "density"), "value"] == pytest.approx(10.0)
     assert d.loc[("no EJI rule", "RPL_SVM"), "residents"] == 50
+
+
+# ---------------------------------------------------------------- block-level density (S7d)
+
+
+def _density_blocks():
+    """Hand-checkable fixture. Densities (residents per land km²) in brackets.
+
+    Sorted by density: C 200 (5), A 100 (10), D 100 (20), B 100 (1000),
+    E 100 (2000), G 20 (no land: inf); F has no residents. Total 620; the
+    median (310) falls in D, so the 2-quantile cut is 20: C, A, D in bin 1 and
+    B, E, G in bin 2.
+    """
+    rows = [  # name, pop, aland m², flagged, access_10
+        ("A", 100, 10e6, True, False),
+        ("B", 100, 0.1e6, True, True),
+        ("C", 200, 40e6, False, False),
+        ("D", 100, 5e6, False, True),
+        ("E", 100, 0.05e6, False, True),
+        ("F", 0, 1e6, False, False),
+        ("G", 20, 0.0, False, False),
+    ]
+    b = pd.DataFrame(rows, columns=["GEOID20", "P1_001N", "ALAND20", "CEJST2", "access_10"])
+    b["block_density"] = block_density(b["P1_001N"], b["ALAND20"])
+    return b
+
+
+def test_block_density_zero_land_and_zero_residents():
+    d = block_density([10, 5, 0, 0], [2e6, 0, 1e6, 0])
+    assert d[0] == pytest.approx(5.0)
+    assert np.isinf(d[1])  # populated, no land: densest
+    assert np.isnan(d[2]) and np.isnan(d[3])  # no residents: no weight, no bin
+
+
+def test_weighted_quantile_bins_population_weighted():
+    b = _density_blocks()
+    bins, cuts = weighted_quantile_bins(b["block_density"], b["P1_001N"], 2)
+    assert cuts.tolist() == [20.0]
+    assert dict(zip(b["GEOID20"], bins, strict=True)) == {
+        "A": 1,
+        "B": 2,
+        "C": 1,
+        "D": 1,
+        "E": 2,
+        "F": 0,
+        "G": 2,
+    }
+    # Ties stay together; every weighted block gets a bin in 1..q.
+    bins10, _ = weighted_quantile_bins([1, 1, 1, 2], [1, 1, 1, 1], 10)
+    assert bins10[:3].tolist() == [bins10[0]] * 3 and set(bins10) <= set(range(1, 11))
+
+
+def test_density_standardized_by_hand():
+    b = _density_blocks()
+    summary, bins = density_standardized(b, 2, names=("CEJST2",), minutes=(10,))
+    r = summary.iloc[0]
+    # Flagged: bin 1 is A (0% access), bin 2 is B (100%). Others: 300 in bin 1
+    # (C, D; 1/3 access) and 120 in bin 2 (E, G; 5/6 access), 200 of 420 overall.
+    assert r["flagged_residents"] == 200 and r["other_residents"] == 420
+    assert r["flagged_crude_10"] == pytest.approx(0.5)
+    assert r["other_10"] == pytest.approx(200 / 420)
+    assert r["rr_crude_10"] == pytest.approx((200 / 420) / 0.5)
+    assert r["flagged_standardized_10"] == pytest.approx(0 * 300 / 420 + 1 * 120 / 420)
+    assert r["rr_block_standardized_10"] == pytest.approx(5 / 3)
+    assert r["min_flagged_bin_residents"] == 100 and r["flagged_bins_empty"] == 0
+    # The bins hold every resident (F has none); G (no land) is in the top bin.
+    assert bins["residents"].sum() == 620
+    top_other = bins[(bins["bin"] == 2) & ~bins["flagged"]].iloc[0]
+    assert top_other["residents"] == 120 and top_other["blocks"] == 2
+
+
+def test_density_standardized_nan_when_flagged_bin_empty():
+    b = _density_blocks()
+    b.loc[b["GEOID20"] == "B", "CEJST2"] = False  # no flagged residents in bin 2
+    summary, _ = density_standardized(b, 2, names=("CEJST2",), minutes=(10,))
+    assert np.isnan(summary.iloc[0]["flagged_standardized_10"])
+    assert summary.iloc[0]["flagged_bins_empty"] == 1
+
+
+def test_block_density_tables_and_reconciliation():
+    b = _density_blocks()
+    for n in ("EJI", "SER", "Q75"):
+        b[n] = b["CEJST2"]
+    b["access_60"] = True
+    tract = pd.DataFrame(
+        {"layer": list(FLAGS), "rr_standardized_10": 1.1, "rr_standardized_60": 1.2}
+    )
+    summary, bins = block_density_tables(b, tract, quantiles=(2, 3))
+    assert summary["quantiles"].tolist() == [2] * 4 + [3] * 4
+    assert (summary["rr_tract_band_10"] == 1.1).all()
+    assert (summary["density_basis"] == "ALAND20").all()
+    grid = pd.DataFrame(
+        [
+            {
+                "layer": g,
+                "variant": "all_land",
+                "population": "all",
+                "graph": "min100",
+                "minutes": 10,
+                "disadv_total": 200,
+            }
+            for g in ("cejst2", "eji2024", "eji2024_ser", "eji2024_q75")
+        ]
+    )
+    rec = reconcile_block_density(b, bins, grid, total=620)
+    assert rec["passed"]
+    assert rec["populated_blocks_no_land"] == {
+        "blocks": 1,
+        "residents": 20,
+        "rule": "density = inf: in the densest bin",
+    }
+    assert rec["blocks_no_residents"] == 1
+    assert not reconcile_block_density(b, bins, grid, total=621)["passed"]

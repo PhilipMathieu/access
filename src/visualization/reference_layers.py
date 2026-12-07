@@ -49,11 +49,30 @@ from config.inputs import AREAWATER_INPUTS, COUSUB_INPUT, input_path, load_manif
 MAP_CRS = "EPSG:26919"
 CACHE_DIR = REPO / "data" / "reference_layers"
 
-# Simplification tolerance (metres) and smallest water body kept (km²) per scale.
+# Per scale: simplification tolerance (metres), smallest water body kept (km²), and
+# whether the sea is left out of the ``water`` layer (refresh S7d, decision 14: on the
+# statewide maps the coastline is the map edge; insets keep the sea).
 SCALES = {
-    "state": {"simplify": 60.0, "min_water_km2": 0.05},
-    "inset": {"simplify": 4.0, "min_water_km2": 0.0},
+    "state": {"simplify": 60.0, "min_water_km2": 0.05, "drop_sea": True},
+    "inset": {"simplify": 4.0, "min_water_km2": 0.0, "drop_sea": False},
 }
+# Bump when a build function changes, so cached layers are rebuilt (S7d: 2).
+BUILD_VERSION = 3
+# TIGER MTFCC codes for the sea: H2051 bay/estuary/gulf/sound, H2053 ocean/sea.
+SEA_MTFCC = ("H2051", "H2053")
+# TIGER 2020 codes five open-sea areas as H2030 (lake/pond). Without them the
+# statewide maps showed grey-blue blobs offshore once the sea was dropped (S7d).
+# Rule used to find them: MTFCC H2030, touches an H2051/H2053 polygon, at least
+# 5 km², and more than half of it outside the blocks with land. Neighbouring
+# towns in brackets. They are treated as sea for display only.
+MISCODED_SEA_HYDROIDS = (
+    "1101563613057",  # 130.7 km² (Cutler, Machiasport, Roque Bluffs, Jonesport)
+    "1102279877022",  # 54.0 km², West Penobscot Bay (Islesboro, Lincolnville, Northport)
+    "1104692393864",  # 28.9 km², "Higgins Crk" (Scarborough, Cape Elizabeth)
+    "110469404578",  # 16.1 km² (Owls Head, South Thomaston, St. George)
+    "110456032354",  # 5.6 km² (Harpswell)
+)
+SEA_FILL = "white"  # the figure background: the sea mask reads as "off the map"
 
 WATER_FILL = "#c5cdd3"  # desaturated grey-blue; see the module docstring
 WATER_EDGE = "#9aa6ae"
@@ -119,6 +138,7 @@ def cache_path(name: str, scale: str, manifest: Path | None = None) -> Path:
     for n in layer.inputs:
         digest.update(f"{n}:{entries[n]['sha256']};".encode())
     digest.update(repr(SCALES[scale]).encode())
+    digest.update(f"build:{BUILD_VERSION}".encode())
     return CACHE_DIR / f"{name}_{scale}_{digest.hexdigest()[:12]}.parquet"
 
 
@@ -192,7 +212,7 @@ def build_towns(paths: dict[str, Path], scale: str) -> gpd.GeoDataFrame:
     (towns run out to the state's sea boundary, so TIGER's own internal point
     can fall in the water).
     """
-    from h3_utils.land import clip_to_land, read_area_water
+    from h3_utils.land import clip_to_land, read_area_water_frame
 
     towns = _read_towns(paths[COUSUB_INPUT])
     geoms = shapely.make_valid(towns.geometry.to_numpy())
@@ -201,8 +221,14 @@ def build_towns(paths: dict[str, Path], scale: str) -> gpd.GeoDataFrame:
         simple = shapely.coverage_simplify(geoms, tol, simplify_boundary=True)
     except Exception:  # not a valid coverage: fall back to per-polygon simplification
         simple = shapely.simplify(geoms, tol, preserve_topology=True)
-    water = read_area_water([paths[n] for n in AREAWATER_INPUTS], crs=MAP_CRS)
+    water_frame = read_area_water_frame([paths[n] for n in AREAWATER_INPUTS], crs=MAP_CRS)
+    water = water_frame.geometry
     land = clip_to_land(towns, water, area_crs=MAP_CRS).geometry.to_numpy()
+    if SCALES[scale]["drop_sea"]:
+        # No sea on this scale's maps: cut the towns back to the coast, so their
+        # lines do not run out to the state's sea boundary.
+        sea = shapely.union_all(shapely.make_valid(select_sea(water_frame).geometry.to_numpy()))
+        simple = shapely.make_valid(shapely.difference(simple, sea))
     pts = []
     for g in land:
         parts = list(shapely.get_parts(g))
@@ -231,24 +257,67 @@ def towns_legend(scale: str):
 # ------------------------------------------------------------------ water
 
 
-def build_water(paths: dict[str, Path], scale: str) -> gpd.GeoDataFrame:
-    """TIGER AREAWATER for all 16 counties, dissolved and simplified.
+def select_water(water: gpd.GeoDataFrame, scale: str) -> gpd.GeoDataFrame:
+    """AREAWATER polygons drawn in the ``water`` layer at ``scale``.
 
-    At ``state`` scale, water bodies under ``min_water_km2`` are dropped (they
-    are below a pixel at 200 dpi).
+    At a scale with ``drop_sea`` (``state``), the sea (MTFCC H2051 and H2053) is
+    left out, so the coastline is the map edge; lakes, ponds and rivers stay.
+    Display only: land clipping of blocks (``h3_utils.land``) still subtracts all
+    water, sea included.
     """
-    from h3_utils.land import read_area_water
+    _check_scale(scale)
+    if not SCALES[scale]["drop_sea"]:
+        return water
+    return water[~is_sea(water)]
 
-    water = read_area_water([paths[n] for n in AREAWATER_INPUTS], crs=MAP_CRS)
-    merged = shapely.union_all(shapely.make_valid(water.to_numpy()))
+
+def is_sea(water: gpd.GeoDataFrame) -> pd.Series:
+    """Sea polygons: MTFCC H2051 or H2053, plus the H2030 polygons TIGER mis-codes."""
+    hydro = water["HYDROID"].astype(str) if "HYDROID" in water else pd.Series("", index=water.index)
+    return water["MTFCC"].isin(SEA_MTFCC) | hydro.isin(MISCODED_SEA_HYDROIDS)
+
+
+def select_sea(water: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
+    """The sea polygons (see :func:`is_sea`)."""
+    return water[is_sea(water)]
+
+
+def _dissolve_simplify(geoms: np.ndarray, scale: str, min_km2: float) -> gpd.GeoDataFrame:
+    merged = shapely.union_all(shapely.make_valid(geoms)) if len(geoms) else shapely.Polygon()
     parts = [p for p in shapely.get_parts(merged) if isinstance(p, shapely.Polygon)]
-    min_area = SCALES[scale]["min_water_km2"] * 1e6
-    parts = [p for p in parts if p.area >= min_area]
+    parts = [p for p in parts if p.area >= min_km2 * 1e6]
     simple = shapely.simplify(np.array(parts, dtype=object), SCALES[scale]["simplify"])
     simple = simple[~shapely.is_empty(simple)]
     return gpd.GeoDataFrame(
         {"area_km2": shapely.area(simple) / 1e6}, geometry=gpd.GeoSeries(simple, crs=MAP_CRS)
     )
+
+
+def build_water(paths: dict[str, Path], scale: str) -> gpd.GeoDataFrame:
+    """TIGER AREAWATER for all 16 counties, dissolved and simplified.
+
+    At ``state`` scale, the sea is left out (:func:`select_water`) and water
+    bodies under ``min_water_km2`` are dropped (they are below a pixel at 200 dpi).
+    """
+    from h3_utils.land import read_area_water_frame
+
+    water = read_area_water_frame([paths[n] for n in AREAWATER_INPUTS], crs=MAP_CRS)
+    water = select_water(water, scale)
+    return _dissolve_simplify(water.geometry.to_numpy(), scale, SCALES[scale]["min_water_km2"])
+
+
+def build_sea(paths: dict[str, Path], scale: str) -> gpd.GeoDataFrame:
+    """The sea (MTFCC H2051 and H2053), dissolved and simplified: a mask for coastal maps."""
+    from h3_utils.land import read_area_water_frame
+
+    water = read_area_water_frame([paths[n] for n in AREAWATER_INPUTS], crs=MAP_CRS)
+    return _dissolve_simplify(select_sea(water).geometry.to_numpy(), scale, 0.0)
+
+
+def draw_sea_mask(ax, gdf: gpd.GeoDataFrame, scale: str, zorder: float = 4.5) -> None:  # noqa: ARG001
+    """Paint the sea in the background colour, hiding the seaward edges of coastal hexes."""
+    if len(gdf):
+        gdf.plot(ax=ax, facecolor=SEA_FILL, edgecolor="none", linewidth=0, zorder=zorder)
 
 
 def draw_water(ax, gdf: gpd.GeoDataFrame, scale: str, zorder: float = 4.0) -> None:
@@ -281,13 +350,27 @@ register(
 )
 register(
     ReferenceLayer(
+        name="sea_mask",
+        inputs=AREAWATER_INPUTS,
+        build=build_sea,
+        draw=draw_sea_mask,
+        legend=None,
+        zorder=4.5,
+        description=(
+            "TIGER 2020 sea (MTFCC H2051/H2053) in the background colour: with the sea "
+            "left out of `water` at state scale, it hides the seaward edges of coastal hexes"
+        ),
+    )
+)
+register(
+    ReferenceLayer(
         name="water",
         inputs=AREAWATER_INPUTS,
         build=build_water,
         draw=draw_water,
         legend=water_legend,
         zorder=4.0,
-        description="TIGER 2020 area water: pale grey-blue fill",
+        description="TIGER 2020 area water: pale grey-blue fill (no sea at state scale)",
     )
 )
 
@@ -347,6 +430,35 @@ def town_frame(
     return (float(xmin), float(ymin), float(xmax), float(ymax))
 
 
+def _visible_label_point(
+    geom: shapely.Geometry,
+    frame: shapely.Geometry,
+    water: gpd.GeoDataFrame | None,
+    min_area_m2: float,
+) -> shapely.Point | None:
+    """A central point in the largest visible land piece of ``geom`` inside ``frame``."""
+    from shapely.ops import polylabel
+
+    vis = shapely.intersection(shapely.make_valid(geom), frame)
+    if water is not None and len(water) and not vis.is_empty:
+        w = water.geometry.to_numpy()
+        w = w[shapely.intersects(w, vis)]
+        if len(w):
+            vis = shapely.difference(vis, shapely.union_all(w))
+    parts = [p for p in shapely.get_parts(vis) if isinstance(p, shapely.Polygon)]
+    if not parts:
+        return None
+    biggest = max(parts, key=lambda p: p.area)
+    if biggest.area < min_area_m2:
+        return None
+    pt = polylabel(biggest, tolerance=max(biggest.length / 500, 1.0))
+    return pt if biggest.contains(pt) else shapely.point_on_surface(biggest)
+
+
+def _overlaps(a, b) -> bool:
+    return a.x0 < b.x1 and b.x0 < a.x1 and a.y0 < b.y1 and b.y0 < a.y1
+
+
 def label_towns(
     ax,
     names: Sequence[str],
@@ -354,41 +466,82 @@ def label_towns(
     fontsize: float = 8.0,
     bounds: Sequence[float] | None = None,
     margin: float = 0.06,
+    taken: list | None = None,
+    water: gpd.GeoDataFrame | None = None,
+    min_visible_frac: float = 0.004,
+    pad_px: float = 2.0,
+    fontweight: str = "bold",
 ) -> list[str]:
-    """Label the named towns inside their largest piece of land, with a white halo.
+    """Label towns in priority order, with a white halo, skipping collisions.
 
-    With ``bounds``, towns whose label point lies outside the frame (shrunk by
-    ``margin`` of its size on each side) are skipped. Returns the labelled names.
+    Each town is labelled at a point inside its largest piece of land. With
+    ``bounds``, a town whose label point lies outside the frame (shrunk by
+    ``margin`` of its size on each side) is labelled instead inside its largest
+    visible piece of land in that shrunk frame (``water`` is subtracted; default:
+    the ``inset`` water layer), if that piece covers at least
+    ``min_visible_frac`` of the frame; otherwise it is skipped.
+
+    Collision check: a label's text box (in display coordinates, padded by
+    ``pad_px`` for the halo) must lie inside the axes and must not overlap any
+    earlier label's box; otherwise the label is removed and skipped. ``names``
+    is the priority order. Pass the same ``taken`` list to several calls (e.g.
+    a large-font call for the main towns, then a smaller one) to share boxes.
+    Set the axes limits and aspect before calling.
+
+    Returns:
+        The labelled names, in order.
     """
     import matplotlib.patheffects as pe
+    from matplotlib.transforms import Bbox
 
     towns = load_layer("towns", "inset") if towns is None else towns
+    taken = [] if taken is None else taken
+    fig = ax.figure
+    renderer = fig.canvas.get_renderer()
+    ax.apply_aspect()
+    ax_box = ax.get_window_extent(renderer)
+    frame = shrunk = None
+    if bounds is not None:
+        xmin, ymin, xmax, ymax = bounds
+        dx, dy = margin * (xmax - xmin), margin * (ymax - ymin)
+        frame = shapely.box(xmin, ymin, xmax, ymax)
+        shrunk = shapely.box(xmin + dx, ymin + dy, xmax - dx, ymax - dy)
     done: list[str] = []
     for n in names:
         row = towns[towns["NAME"] == n]
         if len(row) != 1:
             raise ValueError(f"town {n!r} matches {len(row)} county subdivisions")
         r = row.iloc[0]
-        if bounds is not None:
-            xmin, ymin, xmax, ymax = bounds
-            dx, dy = margin * (xmax - xmin), margin * (ymax - ymin)
-            if not (
-                xmin + dx <= r["label_x"] <= xmax - dx and ymin + dy <= r["label_y"] <= ymax - dy
-            ):
+        x, y = float(r["label_x"]), float(r["label_y"])
+        if shrunk is not None and not shrunk.contains(shapely.Point(x, y)):
+            if water is None:
+                water = load_layer("water", "inset")
+            pt = _visible_label_point(r.geometry, shrunk, water, min_visible_frac * frame.area)
+            if pt is None:
                 continue
-        done.append(n)
-        ax.text(
-            r["label_x"],
-            r["label_y"],
+            x, y = pt.x, pt.y
+        txt = ax.text(
+            x,
+            y,
             n,
             fontsize=fontsize,
             color=TOWN_LABEL,
             ha="center",
             va="center",
-            fontweight="bold",
+            fontweight=fontweight,
             zorder=6,
             path_effects=[pe.withStroke(linewidth=2.2, foreground="white")],
         )
+        bb = txt.get_window_extent(renderer)
+        bb = Bbox.from_extents(bb.x0 - pad_px, bb.y0 - pad_px, bb.x1 + pad_px, bb.y1 + pad_px)
+        inside = (
+            bb.x0 >= ax_box.x0 and bb.x1 <= ax_box.x1 and bb.y0 >= ax_box.y0 and bb.y1 <= ax_box.y1
+        )
+        if not inside or any(_overlaps(bb, t) for t in taken):
+            txt.remove()
+            continue
+        taken.append(bb)
+        done.append(n)
     return done
 
 
