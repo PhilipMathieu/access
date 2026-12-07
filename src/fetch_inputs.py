@@ -12,6 +12,7 @@ Subcommands::
     uv run python -I src/fetch_inputs.py fetch [NAME ...]  # download missing entries
     uv run python -I src/fetch_inputs.py conserved-lands   # new FeatureServer snapshot
     uv run python -I src/fetch_inputs.py census            # 2020 PL block pull
+    uv run python -I src/fetch_inputs.py tiger-reference   # TIGER 2020 towns + area water
 
 ``verify`` and ``fetch`` exit non-zero if any entry is missing or its size or
 SHA-256 differs from the manifest. ``conserved-lands`` and ``census`` create a
@@ -541,8 +542,7 @@ def snapshot_census_pl(root: Path = REPO, day: str | None = None, state: str = "
     if out.exists():
         raise ManifestError(f"{out} already exists")
     url = (
-        f"{CENSUS_PL_URL}?get={','.join(CENSUS_PL_FIELDS)}"
-        f"&for=block:*&in=state:{state}%20county:*"
+        f"{CENSUS_PL_URL}?get={','.join(CENSUS_PL_FIELDS)}&for=block:*&in=state:{state}%20county:*"
     )
     key = census_api_key()
     download_to(_session(), url, out, params={"key": key}, redact=key)
@@ -568,6 +568,105 @@ def snapshot_census_pl(root: Path = REPO, day: str | None = None, state: str = "
     return entry
 
 
+# ----------------------------------------------------- TIGER reference layers
+
+TIGER2020_BASE = "https://www2.census.gov/geo/tiger/TIGER2020"
+TIGER_LICENCE = "Public domain (US Census Bureau TIGER/Line)"
+# Maine's 16 counties (FIPS 23001-23031, odd codes).
+MAINE_COUNTY_FIPS = tuple(f"{c:03d}" for c in range(1, 32, 2))
+
+
+@dataclass(frozen=True)
+class TigerSpec:
+    """One TIGER/Line 2020 file used as a map reference layer (refresh S7c)."""
+
+    name: str
+    url: str
+    subdir: str  # under data/raw/, before the date folder
+    notes: str
+
+
+def tiger_reference_specs(state: str = "23", coastline: bool = False) -> list[TigerSpec]:
+    """County subdivisions, per-county area water and (optionally) the coastline.
+
+    Each file gets its own new folder. Roads (``PRISECROADS``) would be one more
+    spec here; they are not fetched yet.
+    """
+    specs = [
+        TigerSpec(
+            name="tiger2020_cousub",
+            url=f"{TIGER2020_BASE}/COUSUB/tl_2020_{state}_cousub.zip",
+            subdir="tiger2020_cousub",
+            notes="TIGER/Line 2020 county subdivisions for Maine (towns, cities, plantations, "
+            "townships and unorganized territories). Same vintage as the blocks. Used for the "
+            "town outlines on the maps and to frame the city insets (refresh S7c).",
+        )
+    ]
+    for county in MAINE_COUNTY_FIPS:
+        specs.append(
+            TigerSpec(
+                name=f"tiger2020_areawater_{state}{county}",
+                url=f"{TIGER2020_BASE}/AREAWATER/tl_2020_{state}{county}_areawater.zip",
+                subdir=f"tiger2020_areawater/{state}{county}",
+                notes=f"TIGER/Line 2020 area hydrography for county {state}{county}. Used to "
+                "clip blocks to land before the hex crosswalk and to draw water on the maps "
+                "(refresh S7c).",
+            )
+        )
+    if coastline:
+        specs.append(
+            TigerSpec(
+                name="tiger2020_coastline",
+                url=f"{TIGER2020_BASE}/COASTLINE/tl_2020_us_coastline.zip",
+                subdir="tiger2020_coastline",
+                notes="TIGER/Line 2020 national coastline.",
+            )
+        )
+    return specs
+
+
+def snapshot_tiger_reference(
+    root: Path = REPO,
+    day: str | None = None,
+    coastline: bool = False,
+    session: requests.Session | None = None,
+) -> list[dict[str, Any]]:
+    """Download the TIGER reference layers, each into its own new folder, and pin them.
+
+    Entries already in the manifest whose file verifies are left alone. A
+    folder that exists for an unpinned file is an error (no overwriting).
+    """
+    day = day or date.today().isoformat()
+    manifest = root / "data" / "manifest.toml"
+    pinned = {e["name"]: e for e in load_manifest(manifest)} if manifest.exists() else {}
+    session = session or _session()
+    out = []
+    for spec in tiger_reference_specs(coastline=coastline):
+        if spec.name in pinned and verify_entry(pinned[spec.name], root)[0]:
+            out.append(pinned[spec.name])
+            continue
+        folder = root / "data" / "raw" / spec.subdir / day
+        if folder.exists() and any(folder.iterdir()):
+            raise ManifestError(f"{folder} already exists and is not empty")
+        dest = folder / spec.url.rsplit("/", 1)[1]
+        print(f"GET  {spec.name}: {spec.url}")
+        download_to(session, spec.url, dest)
+        entry = {
+            "name": spec.name,
+            "path": str(dest.relative_to(root)),
+            "url": spec.url,
+            **file_record(dest),
+            "retrieved": day,
+            "licence": TIGER_LICENCE,
+            "refetchable": True,
+            "kind": "http",
+            "notes": spec.notes,
+        }
+        upsert_entry(entry, manifest)
+        out.append(entry)
+    return out
+
+
 # ---------------------------------------------------------------------- CLI
 
 
@@ -582,6 +681,9 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--date", help="snapshot folder date (default today)")
     p = sub.add_parser("census", help="new 2020 PL block pull (needs CENSUS_API_KEY)")
     p.add_argument("--date", help="snapshot folder date (default today)")
+    t = sub.add_parser("tiger-reference", help="TIGER 2020 towns and area water for the maps")
+    t.add_argument("--date", help="download folder date (default today)")
+    t.add_argument("--coastline", action="store_true", help="also fetch the national coastline")
     args = parser.parse_args(argv)
 
     if args.cmd == "verify":
@@ -605,6 +707,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "census":
         entry = snapshot_census_pl(day=args.date)
         print(f"{entry['record_count']} blocks, sha256 {entry['sha256']}")
+        return 0
+    if args.cmd == "tiger-reference":
+        for e in snapshot_tiger_reference(day=args.date, coastline=args.coastline):
+            print(f"OK   {e['name']}: {e['size']} bytes, sha256 {e['sha256']}")
         return 0
     return 2
 

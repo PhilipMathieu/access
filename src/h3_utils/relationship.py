@@ -39,6 +39,18 @@ def cells_for_geometry(geom: shapely.Geometry, res: int) -> list[str]:
     """
     if geom is None or geom.is_empty:
         return []
+    if isinstance(geom, shapely.GeometryCollection) and not isinstance(geom, shapely.MultiPolygon):
+        # make_valid can return polygons mixed with lines (e.g. land-clipped blocks
+        # after reprojection); only the polygonal parts have area.
+        cells: set[str] = set()
+        for part in shapely.get_parts(geom):
+            if isinstance(
+                part, (shapely.Polygon, shapely.MultiPolygon, shapely.GeometryCollection)
+            ):
+                cells.update(cells_for_geometry(part, res))
+        return sorted(cells)
+    if not isinstance(geom, (shapely.Polygon, shapely.MultiPolygon)):
+        return []
     shape = h3.geo_to_h3shape(geom)
     return list(h3.h3shape_to_cells_experimental(shape, res, contain="overlap"))
 
@@ -201,18 +213,36 @@ def generate_h3_crosswalks(
     state_fips: str,
     resolutions: Iterable[int] = DEFAULT_H3_RESOLUTIONS_MAP,
     area_crs: str = DEFAULT_EQUAL_AREA_CRS,
-    diagnostics: dict[int, dict] | None = None,
+    diagnostics: dict | None = None,
+    water: gpd.GeoSeries | None = None,
 ) -> dict[int, Path]:
     """Build and write the block-to-hex crosswalk at each resolution (pipeline step 5).
 
     Writes ``{output_dir}/tl_2020_{state_fips}_tabblock20_h3_{res}.parquet``.
     When ``diagnostics`` is a dict, it is filled with ``{res: stats}``, where
-    ``stats`` holds each crosswalk's ``attrs`` plus ``n_pairs`` and ``n_cells``.
+    ``stats`` holds each crosswalk's ``attrs`` plus ``n_pairs`` and ``n_cells``,
+    and, when ``water`` is given, ``{"land_clip": stats}`` from
+    :func:`h3_utils.land.clip_to_land`.
+
+    Args:
+        water: Water polygons (TIGER AREAWATER). When given, blocks are clipped
+            to land first, so residents are spread over land only.
 
     Returns:
         Mapping of resolution to the parquet path written.
     """
-    blocks = read_blocks(blocks_path)[["GEOID20", "geometry"]]
+    raw = read_blocks(blocks_path)
+    keep = ["GEOID20", "geometry"] + (["POP20"] if "POP20" in raw.columns else [])
+    blocks = raw[keep]
+    if water is not None:
+        from .land import clip_to_land
+
+        blocks = clip_to_land(
+            blocks, water, area_crs=area_crs, pop_col="POP20" if "POP20" in keep else None
+        )
+        if diagnostics is not None:
+            diagnostics["land_clip"] = dict(blocks.attrs)
+    blocks = blocks[["GEOID20", "geometry"]]
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 

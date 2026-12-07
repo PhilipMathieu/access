@@ -919,14 +919,22 @@ def _note(fig, text: str = DATA_NOTE, y: float = 0.005) -> None:
 
 
 def tract_polygons():
-    """Land-only tract polygons in the map CRS: EJI 2020 tracts and CEJST 2010 tracts (by block assignment)."""
+    """Land-only tract polygons in the map CRS: EJI 2020 tracts and CEJST 2010 tracts (by block assignment).
+
+    Since S7c the shapes are dissolved from the land-clipped blocks
+    (``data/blocks/tl_2020_23_tabblock20_land.parquet``, TIGER AREAWATER removed;
+    built by ``hex_figures.py crosswalk``). Blocks with no land are left out.
+    """
     import geopandas as gpd
 
-    from visualization.hex_figures import MAP_CRS
+    from visualization.hex_figures import MAP_CRS, land_blocks_file
 
-    g = gpd.read_parquet(EJBLOCKS, columns=["GEOID20", "ALAND20", "geometry", *FLAGS.values()])
-    g = g[g["ALAND20"] > 0].to_crs(MAP_CRS)
-    g["GEOID20"] = g["GEOID20"].astype(str)
+    land = gpd.read_parquet(land_blocks_file(), columns=["GEOID20", "land_status", "geometry"])
+    land = land[land["land_status"] != "fallback"].to_crs(MAP_CRS)
+    land["GEOID20"] = land["GEOID20"].astype(str)
+    ej = pd.read_parquet(EJBLOCKS, columns=["GEOID20", *FLAGS.values()])
+    ej["GEOID20"] = ej["GEOID20"].astype(str)
+    g = land.drop(columns="land_status").merge(ej, on="GEOID20", how="left")
     g["tract20"] = g["GEOID20"].str.slice(0, 11)
     gx = pd.read_parquet(BLOCK_TRACTS)
     g = g.merge(gx, on="GEOID20", how="left")
@@ -937,27 +945,29 @@ def tract_polygons():
     return t20, t10
 
 
+MAP_INSETS = ("portland", "lewiston_auburn")
+MAP_INSET_ASPECT = 1.4  # width / height of one inset panel
+
+
 def fig_maps(
     t20, t10, overlap: pd.DataFrame, tract_counts: dict[str, tuple[int, int]]
 ) -> list[Path]:
-    import geopandas as gpd
     import matplotlib.pyplot as plt
     from matplotlib.patches import Patch, Rectangle
-    from shapely.geometry import box
 
-    from visualization.hex_figures import INSETS, MAP_CRS, MUTED, _style
+    from visualization import reference_layers as ref
+    from visualization.hex_figures import INSETS, MUTED, REFERENCE_LAYERS, _style, inset_frame
 
     _style()
     panels = [("CEJST2", t10), ("EJI", t20), ("Q75", t20), ("SER", t20)]
-    insets = [("portland", *INSETS["portland"]), ("lewiston_auburn", *INSETS["lewiston_auburn"])]
+    insets = [(k, INSETS[k][0]) for k in MAP_INSETS]
     fig = plt.figure(figsize=(12.5, 10.6))
     gs = fig.add_gridspec(
         3, 4, height_ratios=[2.0, 1, 1], hspace=0.06, wspace=0.04, top=0.9, bottom=0.07
     )
-    frames = {
-        k: gpd.GeoSeries([box(*bb)], crs="EPSG:4326").to_crs(MAP_CRS).total_bounds
-        for k, _, bb in insets
-    }
+    frames = {k: inset_frame(k, aspect=MAP_INSET_ASPECT) for k, _ in insets}
+    state_layers = {n: ref.load_layer(n, "state") for n in REFERENCE_LAYERS}
+    ref_handles: list = []
     for j, (flag, tr) in enumerate(panels):
         on = tr[tr[flag]]
         off = tr[~tr[flag]]
@@ -968,24 +978,38 @@ def fig_maps(
             on.plot(ax=ax, color=FLAG_FILL, edgecolor="white", linewidth=0.15 if i == 0 else 0.5)
             ax.set_axis_off()
             ax.set_aspect("equal")
+            # Rasterize tracts, water and town lines in the SVG (vector tracts from
+            # land-clipped blocks made it about 450 MB); frames and text stay vector.
+            ax.set_rasterization_zorder(5)
             if i == 0:
+                # Statewide panels are small: water only; town lines would hide the tracts.
+                ref.draw_reference_layers(ax, ["water"], scale="state", loaded=state_layers)
                 k_on, k_all = tract_counts[flag]
                 ax.set_title(
                     f"{FLAG_LABELS[flag]}\n{k_on} of {k_all} tracts\n{n_res:,} residents",
                     loc="left",
                     fontsize=9,
                 )
-                for k, _, _ in insets:
+                for k, _ in insets:
                     x0, y0, x1, y1 = frames[k]
                     ax.add_patch(
-                        Rectangle((x0, y0), x1 - x0, y1 - y0, fill=False, ec="#222222", lw=0.6)
+                        Rectangle(
+                            (x0, y0), x1 - x0, y1 - y0, fill=False, ec="#222222", lw=0.6, zorder=6
+                        )
                     )
             else:
-                k, label, _ = insets[i - 1]
+                k, label = insets[i - 1]
                 x0, y0, x1, y1 = frames[k]
+                ref_handles = ref.draw_reference_layers(
+                    ax, REFERENCE_LAYERS, scale="inset", bounds=frames[k]
+                )
+                if j == 0:
+                    ref.label_towns(ax, INSETS[k][1], fontsize=6.5, bounds=frames[k])
                 ax.set_xlim(x0, x1)
                 ax.set_ylim(y0, y1)
-                ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, fill=False, ec=MUTED, lw=0.6))
+                ax.add_patch(
+                    Rectangle((x0, y0), x1 - x0, y1 - y0, fill=False, ec=MUTED, lw=0.6, zorder=6)
+                )
                 if j == 0:
                     ax.text(
                         -0.02,
@@ -1002,24 +1026,37 @@ def fig_maps(
         handles=[
             Patch(facecolor=FLAG_FILL, label="Flagged tract"),
             Patch(facecolor=NOT_FILL, label="Not flagged"),
+            *ref_handles,
         ],
         loc="upper right",
         frameon=False,
-        ncol=2,
+        ncol=4,
         fontsize=8.5,
     )
     fig.suptitle(
         "Which tracts each equity layer flags", x=0.01, ha="left", fontweight="bold", y=0.995
     )
+    sizes = " and ".join(
+        f"{label} (about {(frames[k][2] - frames[k][0]) / 1000:.0f} × "
+        f"{(frames[k][3] - frames[k][1]) / 1000:.0f} km)"
+        for k, label in insets
+    )
     fig.text(
         0.01,
         0.97,
         "CEJST 2.0 uses 2010 tracts (drawn as the 2020 blocks each takes by largest land overlap); "
-        "EJI uses 2020 tracts. Land blocks only. Insets: Portland and Lewiston–Auburn (about 16 × 13 km).",
+        "EJI uses 2020 tracts. Tracts drawn on land only (blocks clipped to TIGER 2020 area water).\n"
+        f"Insets: {sizes}, framed on the towns from TIGER 2020 county subdivisions plus 1 km; "
+        "the first column labels them.",
         fontsize=8,
         color=MUTED,
+        va="top",
     )
-    _note(fig, y=0.04)
+    _note(
+        fig,
+        DATA_NOTE + " Towns and water: TIGER/Line 2020 county subdivisions and area water.",
+        y=0.04,
+    )
     return _save(fig, "maps_flags_by_layer")
 
 

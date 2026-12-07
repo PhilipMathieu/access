@@ -21,6 +21,14 @@ CONSERVED_LANDS_INPUT = "conserved_lands"
 TIGER_BLOCKS_INPUT = "tiger2020_blocks"
 OSM_INPUT = "osm_geofabrik_maine"
 
+# Map reference layers and land clipping (refresh S7c), TIGER/Line 2020 like the blocks.
+COUSUB_INPUT = "tiger2020_cousub"
+MAINE_COUNTY_FIPS = tuple(f"{c:03d}" for c in range(1, 32, 2))  # 23001..23031, 16 counties
+AREAWATER_INPUTS = tuple(f"tiger2020_areawater_23{c}" for c in MAINE_COUNTY_FIPS)
+# Not fetched: AREAWATER already covers the ocean inside the state's blocks
+# (its water area matches the blocks' AWATER20 to within 0.02%).
+COASTLINE_INPUT = "tiger2020_coastline"
+
 # EJI 2024 "high" cumulative burden: top tertile of the national percentile
 # rank. The EJI 2024 Technical Documentation defines tertiles as the
 # low/medium/high split (glossary, p. 6) and flags "high" as a percentile rank

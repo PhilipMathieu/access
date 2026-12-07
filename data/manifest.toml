@@ -128,3 +128,207 @@ kind = "snapshot"
 notes = "Geofabrik daily extract for Maine, OSM data as of 2026-12-05T21:22:02Z (PBF header osmosis_replication_timestamp; replication sequence 4994, maine/updates/state.txt). maine-latest.osm.pbf redirected (HTTP 307) to this dated file; Geofabrik MD5 7270b7aef52851ceef410287461c1171 matches. Geofabrik keeps only recent dailies, so this file cannot be fetched again later: stage it for upload. Geofabrik moved US states to north-america/us/<state>/; the old us/maine-latest.osm.pbf path returns 301. Used by S4 for the walk graph (walk_times.network)."
 osm_timestamp = "2026-12-05T21:22:02Z"
 replication_sequence = 4994
+
+[[input]]
+name = "tiger2020_cousub"
+path = "data/raw/tiger2020_cousub/2026-12-06/tl_2020_23_cousub.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/COUSUB/tl_2020_23_cousub.zip"
+sha256 = "757586fa95982e2396dbcb39fb08f0f7fc71e574cfc8e6ccef0487ebcc2f5c11"
+size = 3574941
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 county subdivisions for Maine (towns, cities, plantations, townships and unorganized territories). Same vintage as the blocks. Used for the town outlines on the maps and to frame the city insets (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23001"
+path = "data/raw/tiger2020_areawater/23001/2026-12-06/tl_2020_23001_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23001_areawater.zip"
+sha256 = "221cf973e3e453552861cefd7dd74b999fc51698b01e691dd64dc53181d43974"
+size = 675030
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23001. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23003"
+path = "data/raw/tiger2020_areawater/23003/2026-12-06/tl_2020_23003_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23003_areawater.zip"
+sha256 = "bce96bc2eafb3a305e18a1ac5d30e4dd8fe7e16399e2de0a752a9c1048471bd1"
+size = 432913
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23003. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23005"
+path = "data/raw/tiger2020_areawater/23005/2026-12-06/tl_2020_23005_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23005_areawater.zip"
+sha256 = "837c0e5d25a53ff729be5548e40743abb90d2e783598c6a75a0c5d855e883cdb"
+size = 572159
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23005. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23007"
+path = "data/raw/tiger2020_areawater/23007/2026-12-06/tl_2020_23007_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23007_areawater.zip"
+sha256 = "02ce95798275880612a4c8b54faf3782705a8391527b790c60619c711e9be7dc"
+size = 401226
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23007. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23009"
+path = "data/raw/tiger2020_areawater/23009/2026-12-06/tl_2020_23009_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23009_areawater.zip"
+sha256 = "9d69a947d44018d8e60be236188f095dae4f09c8b93d845a62227263e41fc1c2"
+size = 855255
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23009. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23011"
+path = "data/raw/tiger2020_areawater/23011/2026-12-06/tl_2020_23011_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23011_areawater.zip"
+sha256 = "7b740ec31a09040367801af8dab55b35621b1efdbaf088636e07d50d76f595e9"
+size = 309369
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23011. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23013"
+path = "data/raw/tiger2020_areawater/23013/2026-12-06/tl_2020_23013_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23013_areawater.zip"
+sha256 = "78316c44fda4bc6272818ad3e3765be127ecc37e8cab3212c2bb04e7d608eb5c"
+size = 740012
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23013. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23015"
+path = "data/raw/tiger2020_areawater/23015/2026-12-06/tl_2020_23015_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23015_areawater.zip"
+sha256 = "d164e11d3ac2188c899b3f5529772bb157b21f13002c9d5e7a3fb86d01bdfdae"
+size = 673583
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23015. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23017"
+path = "data/raw/tiger2020_areawater/23017/2026-12-06/tl_2020_23017_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23017_areawater.zip"
+sha256 = "ad0c7abe2641feacaeecb869cd22a6500f0eacf662922cb2edda84c3b876764a"
+size = 731892
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23017. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23019"
+path = "data/raw/tiger2020_areawater/23019/2026-12-06/tl_2020_23019_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23019_areawater.zip"
+sha256 = "76b04f4014e8092593ce1e84503b0086cdf7b9de42d89d94f800bae6118f3685"
+size = 1376207
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23019. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23021"
+path = "data/raw/tiger2020_areawater/23021/2026-12-06/tl_2020_23021_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23021_areawater.zip"
+sha256 = "d92c6b7779a133ba8057a3ed776abc7b710af38a78ef96785e1c26143bde1aea"
+size = 2028909
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23021. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23023"
+path = "data/raw/tiger2020_areawater/23023/2026-12-06/tl_2020_23023_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23023_areawater.zip"
+sha256 = "0854698f6e6166d797ca1db0c148e8bdd4c7d5b4c2d4b8e11423886b7ed8a2e5"
+size = 387711
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23023. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23025"
+path = "data/raw/tiger2020_areawater/23025/2026-12-06/tl_2020_23025_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23025_areawater.zip"
+sha256 = "317c0f301692335e55ab98dc520e338dbf4bae20e39e5e1a94ffa0390b684baf"
+size = 890247
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23025. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23027"
+path = "data/raw/tiger2020_areawater/23027/2026-12-06/tl_2020_23027_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23027_areawater.zip"
+sha256 = "d1ecad42064afee60b2175164b04ed5d389b8190aa0873757412418c5f59e073"
+size = 353922
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23027. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23029"
+path = "data/raw/tiger2020_areawater/23029/2026-12-06/tl_2020_23029_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23029_areawater.zip"
+sha256 = "775deb977abc7fcecbddded5cb683b1d02031d9cc04dd82615b17e4221fe1c36"
+size = 2195072
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23029. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "tiger2020_areawater_23031"
+path = "data/raw/tiger2020_areawater/23031/2026-12-06/tl_2020_23031_areawater.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2020/AREAWATER/tl_2020_23031_areawater.zip"
+sha256 = "e4d162ee0325179af29b2f76625bf6e14fce922ffb40d22be17fe02d1c10e9a1"
+size = 320132
+retrieved = "2026-12-06"
+licence = "Public domain (US Census Bureau TIGER/Line)"
+refetchable = true
+kind = "http"
+notes = "TIGER/Line 2020 area hydrography for county 23031. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."

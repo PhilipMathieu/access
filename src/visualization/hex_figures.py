@@ -11,10 +11,13 @@ Run isolated, one stage at a time::
 
     uv run python -I src/visualization/hex_figures.py crosswalk   # TIGER blocks -> data/blocks/
     uv run python -I src/visualization/hex_figures.py hexes       # data/hexes/<date>/ + gate
+    uv run python -I src/visualization/hex_figures.py compare     # before/after land clipping
     uv run python -I src/visualization/hex_figures.py figures     # results/v2/figures/
 
-Small summaries (committed) go to ``results/S7/``: ``crosswalk.json``,
-``hexes.json`` and ``gate.json``.
+Since S7c the crosswalk spreads residents over each block's land part only
+(TIGER AREAWATER removed, ``h3_utils.land``). Small summaries (committed) go
+to ``results/S7c/``: ``crosswalk.json``, ``hexes.json`` and ``gate.json``
+(S7's originals stay in ``results/S7/``).
 """
 
 from __future__ import annotations
@@ -48,13 +51,14 @@ CROSSWALK_DIR = REPO / "data" / "blocks"
 HEX_DIR = REPO / "data" / "hexes" / RUN_DATE
 RESULTS_V2 = REPO / "results" / "v2"
 FIG_DIR = RESULTS_V2 / "figures"
-S7_DIR = REPO / "results" / "S7"
+SUMMARY_DIR = REPO / "results" / "S7c"  # S7 wrote results/S7/; S7c re-ran on land-clipped blocks
 STATE_FIPS = "23"
 RESOLUTIONS = (8, 9)
 
 TRIP_TIMES = (5, 10, 15, 20, 30, 45, 60)
 REPORT_MINUTES = (10, 60)
 MAX_MINUTES = 60
+EXPECTED_RESIDENTS = 1_362_359  # 2020 Census, Maine
 HEX_THRESHOLD = 0.5  # decision 7: disadvantaged when > 50% of residents are
 
 HEADLINE_VARIANT = "all_land"
@@ -84,6 +88,10 @@ DATA_NOTE = (
     "Data: 2020 Census P.L. 94-171 blocks (TIGER 2020); Maine Conserved Lands, "
     "layer edited 2026-12-04; OSM walk network (Geofabrik) 2026-12-05; "
     "CEJST 2.0; walk speed 4.5 km/h. Headline v2: all conserved land."
+)
+TOWN_WATER_NOTE = (
+    "Towns and water: TIGER/Line 2020 county subdivisions and area water. Residents are "
+    "spread over each block's land only."
 )
 
 
@@ -301,21 +309,56 @@ def write_json(obj: dict, path: Path) -> None:
     logger.info(f"Wrote {path.relative_to(REPO)}")
 
 
+def land_blocks_file() -> Path:
+    return CROSSWALK_DIR / f"tl_2020_{STATE_FIPS}_tabblock20_land.parquet"
+
+
+def build_land_blocks() -> tuple[Path, dict]:
+    """Clip TIGER blocks to land (AREAWATER removed) and cache them as GeoParquet.
+
+    Written to ``data/blocks/tl_2020_23_tabblock20_land.parquet`` in EPSG:26919
+    with ``GEOID20``, ``ALAND20``, ``POP20`` and ``land_status``. Returns the
+    path and the clipping diagnostics.
+    """
+    from config.inputs import AREAWATER_INPUTS, input_path
+    from h3_utils.land import clip_to_land, read_area_water
+
+    water = read_area_water([input_path(n) for n in AREAWATER_INPUTS])
+    blocks = gpd.read_file(TIGER_BLOCKS, columns=["GEOID20", "ALAND20", "POP20"])
+    land = clip_to_land(blocks, water, pop_col="POP20")
+    diag = dict(land.attrs)
+    path = land_blocks_file()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    land.attrs = {}
+    land.to_parquet(path, index=False)
+    return path, diag
+
+
 def stage_crosswalk(_args: argparse.Namespace) -> None:
     from importlib.metadata import version
 
+    from config.inputs import AREAWATER_INPUTS, input_path
     from h3_utils.relationship import generate_h3_crosswalks
 
+    t0 = time.perf_counter()
+    land_path, clip = build_land_blocks()
+    clip["runtime_s"] = round(time.perf_counter() - t0, 1)
     out: dict = {
         "input": {"path": str(TIGER_BLOCKS.relative_to(REPO)), "sha256": sha256(TIGER_BLOCKS)},
+        "water": {
+            n: {"path": str(input_path(n).relative_to(REPO)), "sha256": sha256(input_path(n))}
+            for n in AREAWATER_INPUTS
+        },
+        "land_blocks": {"path": str(land_path.relative_to(REPO)), "sha256": sha256(land_path)},
+        "land_clip": clip,
         "h3_version": version("h3"),
         "resolutions": {},
     }
     for res in RESOLUTIONS:
-        diag: dict[int, dict] = {}
+        diag: dict = {}
         t0 = time.perf_counter()
         written = generate_h3_crosswalks(
-            TIGER_BLOCKS, CROSSWALK_DIR, STATE_FIPS, resolutions=[res], diagnostics=diag
+            land_path, CROSSWALK_DIR, STATE_FIPS, resolutions=[res], diagnostics=diag
         )
         elapsed = time.perf_counter() - t0
         path = written[res]
@@ -328,7 +371,7 @@ def stage_crosswalk(_args: argparse.Namespace) -> None:
             **diag[res],
             "max_abs_sum_error_after_normalizing": float(np.abs(sums - 1).max()),
         }
-    write_json(out, S7_DIR / "crosswalk.json")
+    write_json(out, SUMMARY_DIR / "crosswalk.json")
 
 
 def stage_hexes(_args: argparse.Namespace) -> None:
@@ -337,7 +380,9 @@ def stage_hexes(_args: argparse.Namespace) -> None:
     grid = pd.read_csv(RESULTS_V2 / "grid.csv")
     HEX_DIR.mkdir(parents=True, exist_ok=True)
     gate: dict = {
-        "rule": "hex counts rebuild the block population 2x2 within 1 person per cell",
+        "rule": "hex counts, rounded to whole residents, rebuild the block population 2x2 "
+        "exactly (difference 0) for every layer at 10 and 60 min; residents sum to "
+        f"{EXPECTED_RESIDENTS:,}",
         "threshold_hex": HEX_THRESHOLD,
         "inputs": {
             "ejblocks": {"path": str(EJBLOCKS.relative_to(REPO)), "sha256": sha256(EJBLOCKS)},
@@ -347,6 +392,7 @@ def stage_hexes(_args: argparse.Namespace) -> None:
             },
         },
         "block_check": {},
+        "residents": {"blocks": float(blocks["P1_001N"].sum())},
         "reproduction": {},
         "hex_classified": {},
         "passed": True,
@@ -358,6 +404,8 @@ def stage_hexes(_args: argparse.Namespace) -> None:
         gate["block_check"][f"{t}min"] = float(np.abs(b - rec).max())
         if np.abs(b - rec).max() != 0:
             gate["passed"] = False
+    if round(gate["residents"]["blocks"]) != EXPECTED_RESIDENTS:
+        gate["passed"] = False
     summary: dict = {"hex_files": {}}
     for res in RESOLUTIONS:
         xw = pd.read_parquet(crosswalk_file(res))
@@ -375,6 +423,10 @@ def stage_hexes(_args: argparse.Namespace) -> None:
             },
             "columns": [c for c in hexes.columns if c != "geometry"],
         }
+        residents = float(hexes["P1_001N"].sum())
+        gate["residents"][str(res)] = residents
+        if round(residents) != EXPECTED_RESIDENTS:
+            gate["passed"] = False
         repro: dict = {}
         classified: dict = {}
         for lyr in LAYERS:
@@ -397,15 +449,17 @@ def stage_hexes(_args: argparse.Namespace) -> None:
                         ],
                         dtype=float,
                     )
-                diff = float(np.abs(hx - ref).max())
-                ok = diff <= 1.0
+                raw_diff = float(np.abs(hx - ref).max())
+                diff = float(np.abs(np.rint(hx) - ref).max())
+                ok = diff == 0
                 repro[f"{lyr}/{t}min"] = {
-                    "hex": hx.tolist(),
+                    "hex": np.rint(hx).tolist(),
                     "reference": ref.tolist(),
                     "max_abs_diff": diff,
+                    "max_abs_diff_unrounded": raw_diff,
                     "pass": ok,
                 }
-                if lyr == HEADLINE_LAYER and not ok:
+                if not ok:
                     gate["passed"] = False
                 hc = np.rint(hex_classified_2x2(hexes, t, lyr))
                 s = summarize_2x2(hc)
@@ -417,11 +471,89 @@ def stage_hexes(_args: argparse.Namespace) -> None:
                 }
         gate["reproduction"][str(res)] = repro
         gate["hex_classified"][str(res)] = classified
-    write_json(summary, S7_DIR / "hexes.json")
-    write_json(gate, S7_DIR / "gate.json")
+    write_json(summary, SUMMARY_DIR / "hexes.json")
+    write_json(gate, SUMMARY_DIR / "gate.json")
     if not gate["passed"]:
-        raise SystemExit("GATE FAILED: see results/S7/gate.json")
+        raise SystemExit("GATE FAILED: see results/S7c/gate.json")
     logger.info("Gate passed")
+
+
+def compare_hex_tables(
+    before: pd.DataFrame, after: pd.DataFrame, water_share: pd.Series | None = None
+) -> dict:
+    """Populated-hex counts before and after land clipping.
+
+    ``water_share`` (indexed by h3id) is the share of each hex's area that is
+    water; hexes that lose all residents are split by whether most of the hex
+    is water.
+    """
+    b = before.set_index("h3id")["P1_001N"]
+    a = after.set_index("h3id")["P1_001N"].reindex(b.index.union(after["h3id"]), fill_value=0.0)
+    b = b.reindex(a.index, fill_value=0.0)
+    was, now = b > 0, a > 0
+    gone = was & ~now
+    out = {
+        "populated_before": int(was.sum()),
+        "populated_after": int(now.sum()),
+        "populated_hexes_removed": int(gone.sum()),
+        "populated_hexes_added": int((now & ~was).sum()),
+        "residents_moved": float((b - a).clip(lower=0).sum()),
+        "residents_in_removed_hexes_before": float(b[gone].sum()),
+    }
+    if water_share is not None:
+        ws = water_share.reindex(a.index[gone])
+        out["removed_mostly_water"] = int((ws > 0.5).sum())
+        out["removed_median_water_share"] = float(ws.median()) if len(ws) else None
+    return out
+
+
+def hex_water_share(h3ids: Sequence[str], water: gpd.GeoSeries) -> pd.Series:
+    """Share of each hex's area covered by water polygons (EPSG:26919 areas)."""
+    import shapely
+
+    from h3_utils.relationship import hex_polygons
+
+    hexes = hex_polygons(h3ids, crs=MAP_CRS)
+    geoms = hexes.to_numpy()
+    wg = shapely.make_valid(water.to_crs(MAP_CRS).to_numpy())
+    h_idx, w_idx = shapely.STRtree(wg).query(geoms, predicate="intersects")
+    inter = shapely.area(shapely.intersection(geoms[h_idx], wg[w_idx]))
+    covered = pd.Series(inter).groupby(h_idx).sum().reindex(range(len(geoms)), fill_value=0.0)
+    return pd.Series(
+        (covered.to_numpy() / shapely.area(geoms)).clip(0, 1), index=hexes.index, name="water_share"
+    )
+
+
+def stage_compare(_args: argparse.Namespace) -> None:
+    """Before/after land clipping: populated hexes and the hex-classified RR."""
+    from config.inputs import AREAWATER_INPUTS, input_path
+    from h3_utils.land import read_area_water
+
+    before_dir = HEX_DIR / "s7_unclipped"
+    water = read_area_water([input_path(n) for n in AREAWATER_INPUTS])
+    s7_gate = json.loads((REPO / "results" / "S7" / "gate.json").read_text())
+    s7c_gate = json.loads((SUMMARY_DIR / "gate.json").read_text())
+    out: dict = {"before": "S7 (blocks include water)", "after": "S7c (blocks clipped to land)"}
+    for res in RESOLUTIONS:
+        before = pd.read_parquet(
+            before_dir / f"hexes_res{res}.parquet", columns=["h3id", "P1_001N"]
+        )
+        after = pd.read_parquet(hex_file(res), columns=["h3id", "P1_001N"])
+        gone = set(before.loc[before.P1_001N > 0, "h3id"]) - set(
+            after.loc[after.P1_001N > 0, "h3id"]
+        )
+        ws = hex_water_share(sorted(gone), water)
+        rec = compare_hex_tables(before, after, ws)
+        rec["hex_classified_rr"] = {
+            key: {
+                "before": s7_gate["hex_classified"][str(res)][key]["risk_ratio"]["estimate"],
+                "after": s7c_gate["hex_classified"][str(res)][key]["risk_ratio"]["estimate"],
+                "block": s7c_gate["hex_classified"][str(res)][key]["block_rr"],
+            }
+            for key in s7c_gate["hex_classified"][str(res)]
+        }
+        out[str(res)] = rec
+    write_json(out, SUMMARY_DIR / "before_after.json")
 
 
 # ------------------------------------------------------------------ figures
@@ -435,12 +567,27 @@ INK = "#222222"
 MUTED = "#666666"
 SERIES = {10: "#1f5fa8", 60: "#c2410c"}  # blue / orange, CVD-safe pair
 
-# Approximate city boxes (lon/lat), each about 16 x 13 km.
+# City insets framed on TIGER 2020 county subdivisions (refresh S7c): the frame is the
+# land of the named towns plus INSET_BUFFER_M, widened to the axes' aspect ratio.
+# key -> (title, towns that set the frame, towns labelled).
 INSETS = {
-    "portland": ("Portland", (-70.36, 43.60, -70.17, 43.72)),
-    "lewiston_auburn": ("Lewiston–Auburn", (-70.30, 44.04, -70.11, 44.15)),
-    "bangor": ("Bangor", (-68.88, 44.75, -68.70, 44.86)),
+    "portland": (
+        "Portland",
+        ("Portland", "South Portland", "Westbrook"),
+        ("Portland", "South Portland", "Westbrook", "Falmouth", "Cape Elizabeth"),
+    ),
+    "lewiston_auburn": ("Lewiston–Auburn", ("Lewiston", "Auburn"), ("Lewiston", "Auburn")),
+    "bangor": ("Bangor", ("Bangor", "Brewer"), ("Bangor", "Brewer", "Hampden", "Veazie")),
 }
+INSET_BUFFER_M = 1000.0
+REFERENCE_LAYERS = ("towns", "water")  # add "roads" here once that layer exists
+
+
+def inset_frame(key: str, aspect: float | None = None) -> tuple[float, float, float, float]:
+    """Inset bounds in MAP_CRS from the inset's frame towns."""
+    from visualization.reference_layers import town_frame
+
+    return town_frame(INSETS[key][1], buffer_m=INSET_BUFFER_M, aspect=aspect)
 
 
 def _style():
@@ -477,15 +624,17 @@ def state_outline() -> gpd.GeoSeries:
     return out
 
 
-def _note(fig, extra: str = "") -> None:
+def _note(fig, extra: str = "", y: float = 0.0) -> None:
+    # Hang the note below the figure (va="top"); bbox_inches="tight" keeps it, and it
+    # can no longer run into the colour bar however many lines it wraps to.
     fig.text(
         0.01,
-        0.005,
+        y,
         DATA_NOTE + (" " + extra if extra else ""),
         fontsize=6.5,
         color=MUTED,
         ha="left",
-        va="bottom",
+        va="top",
         wrap=True,
     )
 
@@ -563,6 +712,11 @@ def _colorbar(fig, ax, norm, label: str, fmt=None, extend: str = "neither"):
     return cb
 
 
+def _below(cb, gap_in: float = 0.62) -> float:
+    """Figure y about ``gap_in`` inches under a horizontal colour bar (clears its label)."""
+    return max(cb.ax.get_position().y0 - gap_in / cb.ax.figure.get_figheight(), 0.0)
+
+
 def _legend(ax, handles, framed: bool = False) -> None:
     leg = ax.legend(handles=handles, loc="lower right", frameon=framed, fontsize=8)
     if framed:
@@ -576,6 +730,8 @@ def statewide_maps(hexes: gpd.GeoDataFrame, outline: gpd.GeoSeries) -> list[Path
     from matplotlib.lines import Line2D
     from matplotlib.patches import Patch
     from matplotlib.ticker import PercentFormatter
+
+    from visualization import reference_layers as ref
 
     _style()
     hx = hexes.to_crs(MAP_CRS)
@@ -639,7 +795,8 @@ def statewide_maps(hexes: gpd.GeoDataFrame, outline: gpd.GeoSeries) -> list[Path
                 rasterized=True,
             )
         _, norm = _choropleth(ax, hx, col, vmin, vmax, outline_flag=flag, linewidth_outline=0.5)
-        outline.boundary.plot(ax=ax, color="#9a9a9a", linewidth=0.3, rasterized=True)
+        ref_handles = ref.draw_reference_layers(ax, REFERENCE_LAYERS, scale="state")
+        outline.boundary.plot(ax=ax, color="#9a9a9a", linewidth=0.3, rasterized=True, zorder=5)
         _map_axes(ax)
         ax.set_title(title, loc="left")
         ax.text(
@@ -651,17 +808,52 @@ def statewide_maps(hexes: gpd.GeoDataFrame, outline: gpd.GeoSeries) -> list[Path
             color=MUTED,
             va="bottom",
         )
-        _colorbar(fig, ax, norm, label, fmt, extend)
-        _legend(ax, handles)
+        cb = _colorbar(fig, ax, norm, label, fmt, extend)
+        _legend(ax, [*handles, *ref_handles])
         extra = ""
         if col == "walk_min_mean":
             extra = (
                 f"{(hx.loc[hx.P1_001N > 0, 'no_access_60_share'] * hx.loc[hx.P1_001N > 0, 'P1_001N']).sum() / hx.P1_001N.sum():.1%} "
                 "of residents have no conserved land within 60 min and are not averaged in."
             )
-        _note(fig, extra)
+        _note(fig, f"{TOWN_WATER_NOTE} {extra}".strip(), y=_below(cb))
         paths += _save(fig, name, svg=True)
     return paths
+
+
+INSET_ASPECT = 1.2  # width / height of the inset map frame
+
+
+def _scale_bar(ax, bounds: Sequence[float]) -> None:
+    """A 1, 2 or 5 km bar (about a sixth of the frame width), bottom left on a white box."""
+    from matplotlib.patches import Rectangle
+
+    xmin, ymin, xmax, ymax = bounds
+    km = max(k for k in (1, 2, 5, 10) if k * 1000 <= (xmax - xmin) / 5 or k == 1)
+    length = km * 1000
+    pad = 0.02 * (xmax - xmin)
+    x0, y0 = xmin + 0.04 * (xmax - xmin), ymin + 0.05 * (ymax - ymin)
+    ax.add_patch(
+        Rectangle(
+            (x0 - pad, y0 - pad),
+            length + 2 * pad,
+            0.07 * (ymax - ymin),
+            facecolor="white",
+            edgecolor="none",
+            alpha=0.9,
+            zorder=7,
+        )
+    )
+    ax.plot([x0, x0 + length], [y0, y0], color=INK, lw=2, zorder=8)
+    ax.text(
+        x0 + length / 2,
+        y0 + 0.012 * (ymax - ymin),
+        f"{km} km",
+        ha="center",
+        va="bottom",
+        fontsize=8,
+        zorder=8,
+    )
 
 
 def city_insets(hexes9: gpd.GeoDataFrame, outline: gpd.GeoSeries) -> list[Path]:
@@ -669,71 +861,54 @@ def city_insets(hexes9: gpd.GeoDataFrame, outline: gpd.GeoSeries) -> list[Path]:
     from matplotlib.lines import Line2D
     from matplotlib.patches import Patch
     from matplotlib.ticker import PercentFormatter
-    from shapely.geometry import box
+
+    from visualization import reference_layers as ref
 
     _style()
+    hx_all = hexes9.to_crs(MAP_CRS)
     paths = []
-    for key, (label, bbox) in INSETS.items():
-        frame = gpd.GeoSeries([box(*bbox)], crs="EPSG:4326").to_crs(MAP_CRS)
-        hx = hexes9[hexes9.intersects(box(*bbox))].to_crs(MAP_CRS)
+    for key, (label, frame_towns, label_towns) in INSETS.items():
+        bounds = inset_frame(key, aspect=INSET_ASPECT)
+        xmin, ymin, xmax, ymax = bounds
+        hx = hx_all.cx[xmin:xmax, ymin:ymax]
         fig, ax = plt.subplots(figsize=(7.2, 6.6))
-        outline.clip(frame.total_bounds).plot(ax=ax, color=LAND, linewidth=0)
+        outline.clip(bounds).plot(ax=ax, color=LAND, linewidth=0)
         _, norm = _choropleth(
             ax, hx, "access_10_share", 0, 1, outline_flag="disadvantaged_hex", linewidth_outline=1.0
         )
-        xmin, ymin, xmax, ymax = frame.total_bounds
+        ref_handles = ref.draw_reference_layers(ax, REFERENCE_LAYERS, scale="inset", bounds=bounds)
+        ref.label_towns(ax, label_towns, bounds=bounds)
         ax.set_xlim(xmin, xmax)
         ax.set_ylim(ymin, ymax)
         _map_axes(ax)
-        # 2 km scale bar
-        x0, y0 = xmin + 0.04 * (xmax - xmin), ymin + 0.05 * (ymax - ymin)
-        from matplotlib.patches import Rectangle
-
-        ax.add_patch(
-            Rectangle(
-                (x0 - 300, y0 - 300),
-                2600,
-                0.07 * (ymax - ymin),
-                facecolor="white",
-                edgecolor="none",
-                alpha=0.9,
-                zorder=4,
-            )
-        )
-        ax.plot([x0, x0 + 2000], [y0, y0], color=INK, lw=2, zorder=5)
-        ax.text(
-            x0 + 1000,
-            y0 + 0.012 * (ymax - ymin),
-            "2 km",
-            ha="center",
-            va="bottom",
-            fontsize=8,
-            zorder=5,
-        )
+        _scale_bar(ax, bounds)
+        w_km, h_km = (xmax - xmin) / 1000, (ymax - ymin) / 1000
         ax.set_title(
             f"{label}: residents within a 10-minute walk of conserved land", loc="left", pad=30
         )
         ax.text(
             0,
             1.0,
-            "H3 resolution 9 (about 0.105 km² per hex). Orange outline: more than half of the\n"
-            "hex's residents live in CEJST 2.0 disadvantaged tracts",
+            f"H3 resolution 9 (about 0.105 km² per hex); frame: {', '.join(frame_towns)} "
+            f"+ {INSET_BUFFER_M / 1000:g} km\n(about {w_km:.0f} × {h_km:.0f} km). Orange outline: "
+            "more than half of the hex's residents live in CEJST 2.0 disadvantaged tracts",
             transform=ax.transAxes,
             fontsize=8,
             color=MUTED,
             va="bottom",
         )
-        _colorbar(fig, ax, norm, "Residents within 10 min", PercentFormatter(1.0, decimals=0))
+        cb = _colorbar(fig, ax, norm, "Residents within 10 min", PercentFormatter(1.0, decimals=0))
         _legend(
             ax,
             [
                 Patch(facecolor=LAND, edgecolor="none", label="No residents"),
                 Line2D([], [], color=OUTLINE, lw=1.5, label="Disadvantaged hex"),
+                *ref_handles,
             ],
             framed=True,
         )
-        _note(fig)
-        paths += _save(fig, f"hex_res9_access10_{key}", svg=False)
+        _note(fig, TOWN_WATER_NOTE, y=_below(cb))
+        paths += _save(fig, f"hex_res9_access10_{key}", svg=True)
     return paths
 
 
@@ -873,9 +1048,15 @@ def stage_figures(_args: argparse.Namespace) -> None:
 def main(argv: Sequence[str] | None = None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("stage", choices=["crosswalk", "hexes", "figures"])
+    stages = {
+        "crosswalk": stage_crosswalk,
+        "hexes": stage_hexes,
+        "compare": stage_compare,
+        "figures": stage_figures,
+    }
+    parser.add_argument("stage", choices=list(stages))
     args = parser.parse_args(argv)
-    {"crosswalk": stage_crosswalk, "hexes": stage_hexes, "figures": stage_figures}[args.stage](args)
+    stages[args.stage](args)
 
 
 if __name__ == "__main__":
