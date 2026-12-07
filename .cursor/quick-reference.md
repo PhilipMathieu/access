@@ -1,77 +1,22 @@
-# Quick Reference Guide
+# Quick reference
 
-## Common Commands
+See the "Reproduce v2" section of `README.md` for the full pipeline, in order.
 
-### Environment
 ```bash
-# Create and activate uv virtual environment
-uv venv
-source .venv/bin/activate  # or `.venv\Scripts\activate` on Windows
-
-# Install dependencies
-uv pip install -e .  # Install from pyproject.toml
-# OR
-uv pip install -r requirements.txt
+uv sync                                          # environment (Python 3.13)
+uv run python -I src/fetch_inputs.py verify      # check pinned inputs
+uv run python -I src/fetch_inputs.py fetch       # download what's missing
+uv run python -I -m walk_times.rebuild --help    # walk network and walk times
+uv run python -I src/remerge_v2.py results       # v2 results and grid
+uv run python -I src/visualization/web_tiles.py all   # web-map tiles
+uv run pytest                                    # tests
+./docs/serve.sh                                  # serve the web map locally
 ```
 
-### Data Management
-```bash
-# Download OSMnx graphs
-python src/download_graphs.py
-```
+## Key outputs
 
-### Scripts
-```bash
-# Find nearest OSMnx nodes for Census blocks
-python src/find_centroids.py -g data/graphs/maine_walk.graphml input.shp
-
-# With custom output suffix
-python src/find_centroids.py -g data/graphs/maine_walk.graphml input.shp -o _custom_suffix
-```
-
-## Key File Locations
-
-- **Graphs**: `data/graphs/maine_walk.graphml`, `data/graphs/maine_drive.graphml`
-- **OSMnx Cache**: `./cache/`
-- **Source Code**: `src/`
-- **Notebooks**: `notebooks/` (numbered sequentially)
-- **Documentation**: `docs/index.html`
-- **Project Config**: `pyproject.toml`
-- **Dependencies**: `requirements.txt`
-- **Python Version**: `.python-version`
-
-## Notebook Sequence
-
-1. **0a-0e**: Data download and exploration
-2. **1a-1b**: Walk time calculations
-3. **2**: Block merging
-4. **3**: Block analysis
-5. **4**: Statistical analysis
-6. **5**: Figures
-7. **6-6d**: H3 analysis
-
-## Key Libraries
-
-- `osmnx`: Street networks
-- `geopandas`: Geospatial data
-- `h3pandas`: H3 hexagon indexing
-- `cenpy`: Census API
-- `pandas`, `numpy`: Data manipulation
-- `matplotlib`, `seaborn`: Visualization
-
-## Data Sources
-
-- **OSM**: OpenStreetMap (via OSMnx)
-- **Census**: TIGER/Line, Redistricting Data, Relationship Files
-- **Maine GeoLibrary**: Conserved Lands
-- **CEJST**: Climate Equity and Justice Screening Tool
-
-## Important Notes
-
-- Python 3.13 (specified in `.python-version`)
-- Package manager: `uv`
-- Virtual environment: `.venv/`
-- Coordinate system: EPSG:3857 (Web Mercator)
-- Analysis region: Maine state
-- Primary unit: Census blocks
-- Key threshold: 10-minute walk
+- `results/v2/results.json`, `grid.csv`: the headline 2x2 tables and the full grid.
+- `results/v2/NOTE.md`: the results write-up.
+- `results/v2/permanence.csv`: permanent vs park-only access.
+- `results/v2-padus/`, `results/v2-padus-osm/`: the park sensitivity runs.
+- `docs/data/*.pmtiles`: the tiles for the web map.

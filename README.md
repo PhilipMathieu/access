@@ -116,9 +116,9 @@ uv run pytest
 
 Manual inputs and caveats:
 
-- **Snapshots that can't be fetched again:** the conserved-lands snapshot and the Geofabrik extract are committed under `data/raw/` (manifest `refetchable = false`). PAD-US 4.1 Maine Fee and CEJST 1.0 also can't be fetched again and must come from an archive.
+- **Snapshots that can't be fetched again:** the conserved-lands snapshot and the Geofabrik extract are committed under `data/raw/` (manifest `refetchable = false`). PAD-US 4.1 Maine Fee and CEJST 1.0 also can't be fetched again: CEJST 1.0 is tracked at `archived/cejst-me.zip`, and the PAD-US snapshot and its metadata are attached to the GitHub release [`inputs-2026-12-06`](https://github.com/PhilipMathieu/access/releases/tag/inputs-2026-12-06).
 - **Census residents:** these come from `fetch_inputs.py census`, which needs a Census API key in the environment. The pinned pull is in the manifest.
-- **ParkServe:** step 6 compares park sources and reads TPL ParkServe, which tpl.org lets you download only by hand. Its licence forbids redistribution, so it is excluded from every result, tile and map. Steps 7 and 8 don't need it. Skip step 6 if you don't have the file.
+- **ParkServe:** step 6 compares park sources and reads TPL ParkServe, which tpl.org lets you download only by hand. Its licence forbids redistribution, so it is excluded from every result, tile and map. Steps 7 and 8 don't need it. Skip step 6 if you don't have the file. If you do run it, write to a scratch folder (for example `--out /tmp/park_sources`), not `results/S7e`: its output then contains ParkServe-derived content that must not be committed or published.
 - **Reproducibility:** v2 `results.json`, `grid.json` and `grid.csv` are byte-identical on a rerun. So are the tilesets.
 
 ## Environment Setup
