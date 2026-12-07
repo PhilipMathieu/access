@@ -108,6 +108,12 @@ Strike any you disagree with before approving.
    - **MANOVA:** reported as a secondary result.
    - **"Do not promote/publish" (81 records):** stays allowed; you didn't object.
 
+12. **Decided by you on Dec 6, after reviewing the S7 figures:**
+   - **Map backdrop:** the figures get real town boundaries and water boundaries.
+   - **Water:** blocks are clipped to land before the hex crosswalk, so no one is drawn over water. This changes the maps, not the 2x2.
+   - **Major roads:** may be added later. The code should make adding a reference layer easy.
+   - **Hex flagging:** the res-8 hex-classified RR is reported only as a labelled sensitivity check. This was my recommendation, and you didn't object.
+
 ## What I won't do without asking
 
 - Push the branch, open a PR, merge, or touch `main` or `gh-pages`.
@@ -132,6 +138,7 @@ Dependencies: S1 → S1b → S2 → S3 → S4 → S5 → S7 → S8. S6 runs in p
 | S5b | Apply the post-S5 decisions | general-purpose | S5 | v2 headline on components of at least 100 nodes; EJI `RPL_SER` and `>= 0.75` grid rows; delta table updated | Same gates as S5 |
 | S7 | Hex rollup, figures and sensitivity check | general-purpose | S5 + S6 merged | `h3_utils.rollup`; hex tables at res 8 and 9; hex figures (statewide plus 3 city insets); the hex 2x2; legacy `src/h3utils.py` and the stale notebooks retired | The hex rollup reproduces the block 2x2; I review the figures |
 | S7b | Compare the equity layers | general-purpose | S7 | Why `RPL_SER`, `RPL_EJI` (>0.6666 and >=0.75) and CEJST 2.0 `SN_C` disagree: method table, overlap of flagged populations with access and RR per combination, module and domain drivers (SVM, EBM, HVM), density, figures, written explanation | Population totals reconcile with the grid; every number traces to pinned inputs |
+| S7c | Town and water boundaries on the maps | general-purpose | S7b | Blocks clipped to land before the crosswalk; town and water outlines on the statewide maps and insets; insets framed by towns; a reusable reference-layer hook for roads later | The hex 2x2 is still exact; hex population sums still match; you review the figures |
 | S8 | Publish on the branch | general-purpose | All of the above | Regenerated block, tract and conserved-lands PMTiles plus `hexes.pmtiles`; `map.js` hex layers, zoom switch, popups and `SN_C` filter; README and DATA_DICTIONARY aligned; `results/v2/NOTE.md` | `docs/serve.sh` serves the map and a headless screenshot shows the layers; tests green; final report |
 
 ## Subagent prompt template
