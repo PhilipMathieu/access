@@ -1,5 +1,6 @@
 """Tests for merging module."""
 
+import json
 from unittest.mock import MagicMock, patch
 
 import geopandas as gpd
@@ -304,3 +305,49 @@ class TestAnalysis:
 
         assert isinstance(result, gpd.GeoDataFrame)
         assert output_path.exists()
+
+
+@patch("merging.analysis.process_cejst_data")
+@patch("merging.analysis.gpd.read_parquet")
+def test_create_ejblocks_without_output_path_writes_nothing(
+    mock_read_parquet, mock_process_cejst, tmp_path, monkeypatch
+):
+    """output_path=None returns the table and writes no file (S5 fix)."""
+    from shapely.geometry import box
+
+    blocks = gpd.GeoDataFrame(
+        {
+            "GEOID20": ["230010001001001", "230010001001002"],
+            "ALAND20": [100.0, 200.0],
+            "AC_10": [0.0, 5.0],
+        },
+        geometry=[box(0, 0, 1, 1), box(1, 0, 2, 1)],
+        crs="EPSG:4269",
+    )
+    mock_read_parquet.return_value = blocks
+    mock_process_cejst.return_value = pd.DataFrame(
+        {"TC": [1, 0], "CC": [1, 0], "DISADV": [True, False]},
+        index=pd.Index(blocks["GEOID20"], name="GEOID20"),
+    )
+    pl = tmp_path / "pl.json"
+    pl.write_text(
+        json.dumps(
+            [
+                ["GEO_ID", "P1_001N", "P1_003N", "P2_001N", "P2_002N", "P3_001N"],
+                ["1000000US230010001001001", "10", "8", "10", "1", "7"],
+                ["1000000US230010001001002", "5", "5", "5", "0", "5"],
+            ]
+        )
+    )
+    monkeypatch.chdir(tmp_path)
+    result = create_ejblocks(
+        blocks_path="blocks.parquet",
+        cejst_path="cejst.shp",
+        relationship_file_path="relationship.txt",
+        output_path=None,
+        state_fips="23",
+        census_path=pl,
+    )
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["pl.json"]
+    assert result.loc["230010001001001", "POP_U18"] == 3
+    assert result["DISADV"].tolist() == [True, False]

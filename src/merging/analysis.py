@@ -676,7 +676,10 @@ def create_ejblocks(
     logger.info("Calculating demographics")
     ejblocks = calculate_demographics(ejblocks)
 
-    # Save results
+    # Save results (output_path=None returns without writing; before S5 it
+    # wrote a shapefile literally named "None")
+    if output_path is None:
+        return ejblocks
     logger.info(f"Saving ejblocks to {output_path}")
     if str(output_path).endswith(".parquet"):
         ejblocks.to_parquet(str(output_path))
