@@ -6,12 +6,13 @@
 ## Table of Contents
 
 1. [Project Evolution](#project-evolution)
-2. [Pipeline Overview](#pipeline-overview)
-3. [Step-by-Step Pipeline Walkthrough](#step-by-step-pipeline-walkthrough)
-4. [Key Algorithms and Methodologies](#key-algorithms-and-methodologies)
-5. [Design Decisions and Trade-offs](#design-decisions-and-trade-offs)
-6. [Performance Considerations](#performance-considerations)
-7. [Extending the Pipeline](#extending-the-pipeline)
+2. [The v2 pipeline (2026 refresh)](#the-v2-pipeline-2026-refresh)
+3. [Pipeline Overview (v1)](#pipeline-overview-v1)
+4. [Step-by-Step Pipeline Walkthrough (v1)](#step-by-step-pipeline-walkthrough-v1)
+5. [Key Algorithms and Methodologies](#key-algorithms-and-methodologies)
+6. [Design Decisions and Trade-offs](#design-decisions-and-trade-offs)
+7. [Performance Considerations](#performance-considerations)
+8. [Extending the Pipeline](#extending-the-pipeline)
 
 ---
 
@@ -25,11 +26,17 @@ This project began as a graduate school research project analyzing spatial acces
 - **Phase 3**: Integration with Census and CEJST data
 - **Phase 4**: Statistical analysis and visualization
 
-### Current Architecture (Modular Pipeline)
+### Modular Pipeline (2025)
 - **Modular Design**: Core logic extracted into reusable Python modules
-- **Pipeline Script**: Automated end-to-end processing (`src/run_pipeline.py`)
+- **Pipeline Script**: Automated end-to-end processing (`src/run_pipeline.py`, now legacy)
 - **Multi-State Support**: Configuration system for regional expansion
 - **Performance Optimizations**: Rustworkx integration, parallel processing
+
+### v2 Refresh (2026)
+- **Pinned inputs**: every input is checksummed in `data/manifest.toml`
+- **Staged, reproducible scripts**: each stage has a CLI and writes committed gates under `results/S<n>/`
+- **One multi-source Dijkstra per access group** instead of one search per block
+- **New equity layers** (CEJST 2.0, EJI 2024), H3 hexes on land, park sensitivity runs
 
 ### Key Learnings
 1. **Start with notebooks for exploration**, but migrate to modules for production
@@ -39,7 +46,30 @@ This project began as a graduate school research project analyzing spatial acces
 
 ---
 
-## Pipeline Overview
+## The v2 pipeline (2026 refresh)
+
+The v2 results (`results/v2/NOTE.md`) come from the stage scripts below. The commands, in order, are in [README.md, "Reproduce v2"](README.md#reproduce-v2). Sections 3 and 4 below describe the original v1 pipeline and are kept for history. The v1 modules they name (`find_centroids.py`, `walk_times/calculate.py` and the v1 notebooks' processing scripts) have been removed.
+
+| Stage | Module | What it does |
+| --- | --- | --- |
+| Inputs | `src/fetch_inputs.py` | Downloads and verifies every input pinned in `data/manifest.toml` (URL, SHA-256, licence) into `data/raw/<source>/<date>/` |
+| Network | `walk_times.rebuild polygon/graph` | Builds the walk graph from the pinned Geofabrik extract with the OSMnx walk filter. `--retain-all` keeps every connected component, so islands keep their own paths |
+| Snapping | `walk_times.rebuild snap` (`walk_times/snapping.py`) | Snaps each block centroid (or a representative point when the centroid is outside the block) and each parcel centroid to the nearest node. `--min-component-nodes 100` allows only components of at least 100 nodes, so stray fragments don't create false access |
+| Walk times | `walk_times.rebuild times` (`walk_times/multisource.py`, `access_groups.py`) | For each public-access group, runs one multi-source Dijkstra on the reversed graph (4.5 km/h, 60-minute cutoff). The result is every block's minutes to the nearest parcel of that group. Each access variant (`all_land`, `excl_no_access`, `allowed_only`) is the minimum over its groups |
+| Acres | `walk_times.rebuild acres` (`walk_times/acres.py`) | Acres of conserved land reachable within each trip time |
+| Blocks and results | `src/remerge_v2.py ejblocks/results` | Adds 2020 residents and equity flags to each block, giving `ejblocks`. CEJST 2.0 `SN_C` is assigned by largest 2010-tract overlap, EJI 2024 by 2020 tract. Writes the population-weighted 2x2 tables, RRs and MANOVA (`analysis/results.py`, `analysis/statistical.py`) to `results/v2/` |
+| Hexes | `src/visualization/hex_figures.py` | Spreads residents over H3 res 8/9 cells by each block's land area (`h3_utils/land.py`, `rollup.py`). Hexes are for maps only; the block RR is the headline |
+| Equity layers | `src/analysis/equity_comparison.py` | Shows why the layers disagree: flag overlaps, drivers and density standardization |
+| Parks | `src/analysis/park_sources.py`, `park_sensitivity.py` | Compares park sources (S7e), runs v2-padus and v2-padus-osm (S7f), and writes the permanence table (S8) |
+| Web map | `src/visualization/web_tiles.py` | Builds the four PMTiles in `docs/data/` with tippecanoe |
+
+**Why multi-source Dijkstra:** the question per block is "how many minutes to the *nearest* parcel?". Joining every parcel node to a virtual source and running one search on the reversed graph answers that for all 47,138 blocks at once. It gives exactly the same access flags as one bounded search per block, in minutes instead of hours.
+
+**Why groups rather than variants:** the public-access field has ambiguous values. Routing once per group and taking minima means a change to the access rules needs no rerouting.
+
+---
+
+## Pipeline Overview (v1)
 
 The Access pipeline transforms raw spatial and demographic data into analysis-ready datasets with walk time metrics, demographic characteristics, and equity indicators.
 
@@ -80,7 +110,9 @@ Raw Data Sources
 
 ---
 
-## Step-by-Step Pipeline Walkthrough
+## Step-by-Step Pipeline Walkthrough (v1)
+
+> This walkthrough describes the original v1 pipeline. For v2, see [The v2 pipeline](#the-v2-pipeline-2026-refresh).
 
 ### Step 1: Graph Construction & Node Mapping
 
@@ -106,7 +138,7 @@ Raw Data Sources
 - GraphML format preserves all edge/node attributes
 - Simplification reduces computational load without losing accuracy
 
-#### 1.2 Find Centroids (`src/find_centroids.py`)
+#### 1.2 Find Centroids (v1 `find_centroids.py`, removed; v2: `src/walk_times/snapping.py`)
 
 **What it does**:
 - Calculates centroid for each census block and conserved land polygon
@@ -139,7 +171,7 @@ Raw Data Sources
 
 **Purpose**: Calculate minimum walking time from each census block to each conserved land.
 
-**Module**: `src/walk_times/calculate.py`
+**Module**: v1 `walk_times/calculate.py` (removed). v2 replaces this with one multi-source Dijkstra per access group, in `src/walk_times/multisource.py`
 
 #### 2.1 Algorithm: Bounded Dijkstra
 
@@ -386,10 +418,11 @@ to conserved land within a 10-minute walk.
 - **PMTiles**: Cloud-optimized tile format
 - **Vanilla JavaScript**: No framework dependencies
 
-**Data Pipeline**:
-1. Convert GeoParquet/Shapefile → PMTiles
-2. Separate layers: blocks, conserved lands, CEJST
-3. Client-side rendering with MapLibre
+**Data Pipeline** (v2, `src/visualization/web_tiles.py`):
+1. Write each layer as a GeoJSON sequence at a fixed path (`data/tiles/2026-12-06/`)
+2. Run tippecanoe per layer with explicit zoom ranges, then tile-join multi-layer sets. Builds are byte-reproducible
+3. Tilesets: `hexes` (H3 res 8 below zoom 11, res 9 from zoom 11), `blocks`, `tracts` (CEJST 2.0 and EJI 2024) and `conserved_lands`. Columns are in `DATA_DICTIONARY.md`
+4. Client-side rendering with MapLibre (`docs/js/access-layers.js` is shared by the map and the print view)
 
 **Why PMTiles**:
 - Single file per layer (easier hosting)
@@ -398,7 +431,9 @@ to conserved land within a 10-minute walk.
 - Smaller file sizes than GeoJSON
 
 **Features**:
-- Click for block details
+- Hexes coloured by 10- or 60-minute access, or by disadvantaged share
+- Equity selector (CEJST 2.0, three EJI rules) and an "Include public parks (PAD-US + OSM)" toggle
+- Click for hex or block details
 - Search by address
 - Print/export functionality
 - Mobile-responsive design
