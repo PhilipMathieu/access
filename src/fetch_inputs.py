@@ -13,6 +13,7 @@ Subcommands::
     uv run python -I src/fetch_inputs.py conserved-lands   # new FeatureServer snapshot
     uv run python -I src/fetch_inputs.py census            # 2020 PL block pull
     uv run python -I src/fetch_inputs.py tiger-reference   # TIGER 2020 towns + area water
+    uv run python -I src/fetch_inputs.py park-sources      # NE POS v1.2 + PAD-US 4.1 (S7e)
 
 ``verify`` and ``fetch`` exit non-zero if any entry is missing or its size or
 SHA-256 differs from the manifest. ``conserved-lands`` and ``census`` create a
@@ -419,8 +420,14 @@ def download_layer(
     layer_url: str,
     page_size: int | None = None,
     sleep: Callable[[float], None] = time.sleep,
+    *,
+    where: str = "1=1",
+    out_sr: int = CONSERVED_LANDS_SR,
 ) -> LayerSnapshot:
     """Page through a FeatureServer layer and check the result is complete.
+
+    ``where`` restricts the download (e.g. to one state) and the count check
+    to the same rows; ``out_sr`` is the output CRS.
 
     Raises :class:`CountMismatchError` if the number of features differs from
     a live ``returnCountOnly`` query, if object IDs repeat, or if the layer's
@@ -430,12 +437,15 @@ def download_layer(
     max_records = int(info.get("maxRecordCount") or 1000)
     page_size = min(page_size or max_records, max_records)
     oid = info.get("objectIdField", "OBJECTID")
-    count = arcgis_count(session, layer_url, sleep=sleep)
+    count = arcgis_count(session, layer_url, where=where, sleep=sleep)
 
     features: list[dict[str, Any]] = []
     pages: list[bytes] = []
     crs = None
-    for data, body in iter_arcgis_pages(session, layer_url, page_size, order_by=oid, sleep=sleep):
+    pager = iter_arcgis_pages(
+        session, layer_url, page_size, out_sr=out_sr, order_by=oid, where=where, sleep=sleep
+    )
+    for data, body in pager:
         features.extend(data["features"])
         pages.append(body)
         crs = crs or ((data.get("crs") or {}).get("properties") or {}).get("name")
@@ -667,6 +677,160 @@ def snapshot_tiger_reference(
     return out
 
 
+# ------------------------------------------------------ park sources (S7e)
+
+ZENODO_NEPOS = "https://zenodo.org/api/records/7764284/files"
+NEPOS_LICENCE = "CC-BY-4.0 (Zenodo record 7764284, Harvard Forest / Highstead)"
+PADUS41_LAYER = "https://edits.nationalmap.gov/arcgis/rest/services/PAD-US/PAD_US_4_1/MapServer/0"
+PADUS41_WHERE = "State_Nm='ME'"
+PADUS_LICENCE = (
+    "Public domain (US federal government work, USGS GAP); see the FGDC metadata's "
+    "access and use constraints (padus41_metadata_fgdc)"
+)
+PADUS41_NAME = "padus41_maine_fee"
+# TPL ParkServe is not fetched: tpl.org (download page and Terms of Use) returns
+# HTTP 403 from Cloudflare to automated clients, so its terms could not be read
+# and no download link could be followed (refresh S7e).
+
+
+@dataclass(frozen=True)
+class ParkFileSpec:
+    """One plain-HTTP file for the park-source comparison (refresh S7e)."""
+
+    name: str
+    url: str
+    subdir: str  # under data/raw/, before the date folder
+    filename: str
+    licence: str
+    notes: str
+
+
+def park_source_specs() -> list[ParkFileSpec]:
+    """NE POS v1.2 (geodatabase + metadata) and the PAD-US 4.1 FGDC metadata."""
+    return [
+        ParkFileSpec(
+            name="nepos_v1_2_gdb",
+            url=f"{ZENODO_NEPOS}/NE_POS_v1-2_GDB.zip/content",
+            subdir="nepos_v1_2",
+            filename="NE_POS_v1-2_GDB.zip",
+            licence=NEPOS_LICENCE,
+            notes="New England Protected Open Space v1.2 (Harvard Forest), file geodatabase; "
+            "DOI 10.5281/zenodo.7764284, published 2023-03-23, data compiled May 2021 - "
+            "March 2022. Zenodo md5 f12d079cb5ab07d508ee930bca60d657. Used only for the "
+            "S7e park-source comparison.",
+        ),
+        ParkFileSpec(
+            name="nepos_v1_2_metadata",
+            url=f"{ZENODO_NEPOS}/POS%20Metadata%20v1-2.docx/content",
+            subdir="nepos_v1_2_metadata",
+            filename="POS_Metadata_v1-2.docx",
+            licence=NEPOS_LICENCE,
+            notes="NE POS v1.2 metadata (field definitions, including public access). "
+            "Zenodo md5 d0477819f444d77c120746796dbd230c.",
+        ),
+        ParkFileSpec(
+            name="padus41_metadata_fgdc",
+            url="https://www.sciencebase.gov/catalog/file/get/652d4fc5d34e44db0e2ee45e?f=__disk__"
+            "d8%2F5c%2F20%2Fd85c206a2f30b1d3cc3c85c4e0ac0cfd06370497",
+            subdir="padus41_metadata",
+            filename="PADUS41_MetadataXML_FGDC.xml",
+            licence="Public domain (US federal government work, USGS GAP)",
+            notes="PAD-US 4.1 FGDC metadata from ScienceBase item 652d4fc5d34e44db0e2ee45e "
+            "(PAD-US 4.1 Full Inventory Database, published 2025-03-31; DOI "
+            "10.5066/P96WBCHS). Holds the access and use constraints.",
+        ),
+    ]
+
+
+def snapshot_park_sources(
+    root: Path = REPO,
+    day: str | None = None,
+    session: requests.Session | None = None,
+) -> list[dict[str, Any]]:
+    """Download and pin the S7e park-source candidates, each in its own new folder.
+
+    NE POS v1.2 and the PAD-US metadata are plain files. PAD-US 4.1 itself is
+    snapshotted from the USGS PAD-US 4.1 MapServer (Fee layer, Maine rows),
+    because the ScienceBase state file is served only through a JavaScript
+    file manager. Entries that already verify are left alone.
+    """
+    import geopandas as gpd
+
+    day = day or date.today().isoformat()
+    manifest = root / "data" / "manifest.toml"
+    pinned = {e["name"]: e for e in load_manifest(manifest)} if manifest.exists() else {}
+    session = session or _session()
+    out: list[dict[str, Any]] = []
+
+    def new_folder(subdir: str) -> Path:
+        folder = root / "data" / "raw" / subdir / day
+        if folder.exists() and any(folder.iterdir()):
+            raise ManifestError(f"{folder} already exists and is not empty")
+        return folder
+
+    for spec in park_source_specs():
+        if spec.name in pinned and verify_entry(pinned[spec.name], root)[0]:
+            out.append(pinned[spec.name])
+            continue
+        dest = new_folder(spec.subdir) / spec.filename
+        print(f"GET  {spec.name}: {spec.url}")
+        download_to(session, spec.url, dest)
+        entry = {
+            "name": spec.name,
+            "path": str(dest.relative_to(root)),
+            "url": spec.url,
+            **file_record(dest),
+            "retrieved": day,
+            "licence": spec.licence,
+            "refetchable": True,
+            "kind": "http",
+            "notes": spec.notes,
+        }
+        upsert_entry(entry, manifest)
+        out.append(entry)
+
+    if PADUS41_NAME in pinned and verify_entry(pinned[PADUS41_NAME], root)[0]:
+        out.append(pinned[PADUS41_NAME])
+        return out
+    folder = new_folder("padus41_maine")
+    print(f"GET  {PADUS41_NAME}: {PADUS41_LAYER} where {PADUS41_WHERE}")
+    snap = download_layer(session, PADUS41_LAYER, where=PADUS41_WHERE, out_sr=CONSERVED_LANDS_SR)
+    pages_dir = folder / "pages"
+    pages_dir.mkdir(parents=True)
+    for i, body in enumerate(snap.pages):
+        (pages_dir / f"page_{i:04d}.geojson").write_bytes(body)
+    gdf = gpd.GeoDataFrame.from_features(snap.features, crs=snap.crs or "EPSG:26919")
+    if gdf.crs.to_epsg() != CONSERVED_LANDS_SR:
+        raise ManifestError(f"unexpected CRS {gdf.crs} (wanted EPSG:{CONSERVED_LANDS_SR})")
+    gdf = gdf.sort_values("OBJECTID", kind="mergesort").reset_index(drop=True)
+    dest = folder / "PADUS4_1_Fee_ME.parquet"
+    gdf.to_parquet(dest, index=False)
+    entry = {
+        "name": PADUS41_NAME,
+        "path": str(dest.relative_to(root)),
+        "url": PADUS41_LAYER,
+        **file_record(dest),
+        "retrieved": day,
+        "licence": PADUS_LICENCE,
+        "refetchable": False,
+        "kind": "snapshot",
+        "notes": f"PAD-US 4.1 Fee layer (published 2025-03-31), rows where {PADUS41_WHERE}, "
+        f"paged with resultOffset/resultRecordCount={snap.page_size}, orderByFields=OBJECTID, "
+        f"outSR={CONSERVED_LANDS_SR}, f=geojson; written as GeoParquet by "
+        "`fetch_inputs.py park-sources`. The service has only the Fee layer (no Easement, "
+        "Designation or Proclamation). The ScienceBase Maine state file "
+        "(PADUS4_1_State_ME_GDB_KMZ.zip, 238,154,663 bytes, item 6759abcfd34edfeb8710a004) "
+        "is served only through ScienceBase's JavaScript file manager and was not fetched. "
+        "Raw GeoJSON pages are kept in pages/ next to it.",
+        "record_count": len(snap.features),
+        "live_count": snap.count,
+        "crs": f"EPSG:{CONSERVED_LANDS_SR}",
+    }
+    upsert_entry(entry, manifest)
+    out.append(entry)
+    return out
+
+
 # ---------------------------------------------------------------------- CLI
 
 
@@ -684,6 +848,8 @@ def main(argv: list[str] | None = None) -> int:
     t = sub.add_parser("tiger-reference", help="TIGER 2020 towns and area water for the maps")
     t.add_argument("--date", help="download folder date (default today)")
     t.add_argument("--coastline", action="store_true", help="also fetch the national coastline")
+    k = sub.add_parser("park-sources", help="NE POS v1.2 and PAD-US 4.1 (Maine) for S7e")
+    k.add_argument("--date", help="download folder date (default today)")
     args = parser.parse_args(argv)
 
     if args.cmd == "verify":
@@ -710,6 +876,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.cmd == "tiger-reference":
         for e in snapshot_tiger_reference(day=args.date, coastline=args.coastline):
+            print(f"OK   {e['name']}: {e['size']} bytes, sha256 {e['sha256']}")
+        return 0
+    if args.cmd == "park-sources":
+        for e in snapshot_park_sources(day=args.date):
             print(f"OK   {e['name']}: {e['size']} bytes, sha256 {e['sha256']}")
         return 0
     return 2

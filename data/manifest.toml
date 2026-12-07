@@ -332,3 +332,54 @@ licence = "Public domain (US Census Bureau TIGER/Line)"
 refetchable = true
 kind = "http"
 notes = "TIGER/Line 2020 area hydrography for county 23031. Used to clip blocks to land before the hex crosswalk and to draw water on the maps (refresh S7c)."
+
+[[input]]
+name = "nepos_v1_2_gdb"
+path = "data/raw/nepos_v1_2/2026-12-06/NE_POS_v1-2_GDB.zip"
+url = "https://zenodo.org/api/records/7764284/files/NE_POS_v1-2_GDB.zip/content"
+sha256 = "5c0b3853b7544d9ea12f117ac6145e76776bda99ea32b397256468bf9395af9c"
+size = 59927851
+retrieved = "2026-12-06"
+licence = "CC-BY-4.0 (Zenodo record 7764284, Harvard Forest / Highstead)"
+refetchable = true
+kind = "http"
+notes = "New England Protected Open Space v1.2 (Harvard Forest), file geodatabase; DOI 10.5281/zenodo.7764284, published 2023-03-23, data compiled May 2021 - March 2022. Zenodo md5 f12d079cb5ab07d508ee930bca60d657. Used only for the S7e park-source comparison."
+
+[[input]]
+name = "nepos_v1_2_metadata"
+path = "data/raw/nepos_v1_2_metadata/2026-12-06/POS_Metadata_v1-2.docx"
+url = "https://zenodo.org/api/records/7764284/files/POS%20Metadata%20v1-2.docx/content"
+sha256 = "768384637a49c34c5e838a93c23e254c48fd7fdbb5e6c0e4f21f10f9e5874433"
+size = 21315
+retrieved = "2026-12-06"
+licence = "CC-BY-4.0 (Zenodo record 7764284, Harvard Forest / Highstead)"
+refetchable = true
+kind = "http"
+notes = "NE POS v1.2 metadata (field definitions, including public access). Zenodo md5 d0477819f444d77c120746796dbd230c."
+
+[[input]]
+name = "padus41_metadata_fgdc"
+path = "data/raw/padus41_metadata/2026-12-06/PADUS41_MetadataXML_FGDC.xml"
+url = "https://www.sciencebase.gov/catalog/file/get/652d4fc5d34e44db0e2ee45e?f=__disk__d8%2F5c%2F20%2Fd85c206a2f30b1d3cc3c85c4e0ac0cfd06370497"
+sha256 = "02b26ade9147e16cd0c1e2f2f31c80bb81853dab3327e19fb6430be16bf1cd66"
+size = 90634
+retrieved = "2026-12-06"
+licence = "Public domain (US federal government work, USGS GAP)"
+refetchable = true
+kind = "http"
+notes = "PAD-US 4.1 FGDC metadata from ScienceBase item 652d4fc5d34e44db0e2ee45e (PAD-US 4.1 Full Inventory Database, published 2025-03-31; DOI 10.5066/P96WBCHS). Holds the access and use constraints."
+
+[[input]]
+name = "padus41_maine_fee"
+path = "data/raw/padus41_maine/2026-12-06/PADUS4_1_Fee_ME.parquet"
+url = "https://edits.nationalmap.gov/arcgis/rest/services/PAD-US/PAD_US_4_1/MapServer/0"
+sha256 = "eb2944bc1cf0df1b4d92c055dcc46d097e46e9cef2b56890bf22c5db247e9562"
+size = 23996085
+retrieved = "2026-12-06"
+licence = "Public domain (US federal government work, USGS GAP); see the FGDC metadata's access and use constraints (padus41_metadata_fgdc)"
+refetchable = false
+kind = "snapshot"
+notes = "PAD-US 4.1 Fee layer (published 2025-03-31), rows where State_Nm='ME', paged with resultOffset/resultRecordCount=2000, orderByFields=OBJECTID, outSR=26919, f=geojson; written as GeoParquet by `fetch_inputs.py park-sources`. The service has only the Fee layer (no Easement, Designation or Proclamation). The ScienceBase Maine state file (PADUS4_1_State_ME_GDB_KMZ.zip, 238,154,663 bytes, item 6759abcfd34edfeb8710a004) is served only through ScienceBase's JavaScript file manager and was not fetched. Raw GeoJSON pages are kept in pages/ next to it."
+crs = "EPSG:26919"
+live_count = 6609
+record_count = 6609

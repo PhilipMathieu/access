@@ -29,6 +29,18 @@ AREAWATER_INPUTS = tuple(f"tiger2020_areawater_23{c}" for c in MAINE_COUNTY_FIPS
 # (its water area matches the blocks' AWATER20 to within 0.02%).
 COASTLINE_INPUT = "tiger2020_coastline"
 
+# Park-source candidates (refresh S7e, decision 15). Compared head to head in
+# src/analysis/park_sources.py only; not wired into the walk-time pipeline.
+NEPOS_INPUT = "nepos_v1_2_gdb"  # New England Protected Open Space v1.2 (Harvard Forest)
+NEPOS_MEMBER = "POS.gdb"  # geodatabase folder inside the zip
+NEPOS_LAYER = "POSv1_2_March2022"
+NEPOS_METADATA_INPUT = "nepos_v1_2_metadata"
+PADUS_INPUT = "padus41_maine_fee"  # PAD-US 4.1 Fee, Maine rows, from the USGS MapServer
+PADUS_METADATA_INPUT = "padus41_metadata_fgdc"
+# TPL ParkServe: not pinned. tpl.org (downloads and Terms of Use) refuses automated
+# clients (HTTP 403), so S7e could not read its terms or fetch it.
+PARKSERVE_INPUT: str | None = None
+
 # EJI 2024 "high" cumulative burden: top tertile of the national percentile
 # rank. The EJI 2024 Technical Documentation defines tertiles as the
 # low/medium/high split (glossary, p. 6) and flags "high" as a percentile rank
