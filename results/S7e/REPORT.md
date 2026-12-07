@@ -78,3 +78,26 @@ Share of residents in blocks within 800 m straight-line distance of allowed-acce
 - `024d940` refresh S7e: pin NE POS v1.2 and PAD-US 4.1 (Maine) and add the park-source comparison
 - `8db0ea2` refresh S7e: coverage, additions and reach tables, licences and figure
 - (this report) refresh S7e: session report
+
+## Addendum: TPL ParkServe (2026-05)
+
+The user downloaded the file through the browser link, and the orchestrator ran the curl. It is pinned as `parkserve_2026_05` (1,796,590,657 bytes, SHA-256 `8f17df5c…`). Because tpl.org blocks automated clients, `fetch` prints manual-download steps.
+
+- **Maine contents:** 540 polygons, read in place from the zip.
+  - Access (`Park_Acces`): 539 Open, 1 Restricted.
+  - Park type (`Park_Desig`): LP 360, LREC 81, LCA 60.
+  - Metadata dated 2026-05-18.
+- **Coverage of OSM parks (CL+PAD-US → CL+PAD-US+ParkServe):** Portland 51 → 57; Maine 681 → 689; South Portland, Lewiston, Auburn, Bangor, Augusta and Biddeford unchanged.
+- **What ParkServe adds:** beyond CL+PAD-US, 24 polygons and 173 acres statewide, 21 of them in Portland, and none in South Portland or Lewiston.
+- **Reach (800 m straight-line proxy):** ParkServe matches CL+PAD-US to within 0.2 points everywhere. For example, Maine is 56.9 with CL+ParkServe against 56.8 with CL+PAD-US.
+
+**Licence:** the zip metadata links TPL's Terms of Use (May 2023), which is pinned and was read. It permits one copy for personal, non-commercial use and forbids public display or redistribution without TPL's written consent. `Parks.shp.xml` says the data is "not to be shared external to TPL". The tpl.org web terms page itself was blocked and remains unread.
+
+**Restriction on this branch's S7e outputs:** `additions_*.csv`, `coverage.csv`, `reach.csv`, `facts.json` and `park_sources_sp_lewiston.png` contain ParkServe-derived content. Do not push or publish them until that is resolved.
+
+**Recommendation (subagent):** use CL+PAD-US 4.1, which is public domain, and test CL+OSM as a second sensitivity run. OSM is ODbL: attribution is required, and share-alike applies to derived databases. Keep ParkServe internal.
+
+**Commits:**
+- `096b5c2` pins ParkServe and its terms, and adds it to the comparison.
+- `7ee0ff6` adds ParkServe to the tables, the licences and the figure.
+- Tests: 302 pass.
